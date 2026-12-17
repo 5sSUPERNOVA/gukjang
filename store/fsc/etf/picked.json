@@ -1,0 +1,37 @@
+{
+ "GOLD": {
+  "code": "132030",
+  "name": "KODEX 골드선물(H)",
+  "label": "금",
+  "picked": "20261218",
+  "from": "20200102"
+ },
+ "SILVER": {
+  "code": "144600",
+  "name": "KODEX 은선물(H)",
+  "label": "은",
+  "picked": "20261218",
+  "from": "20200102"
+ },
+ "OIL": {
+  "code": "261220",
+  "name": "KODEX WTI원유선물(H)",
+  "label": "원유",
+  "picked": "20261218",
+  "from": "20200102"
+ },
+ "COPPER": {
+  "code": "138910",
+  "name": "KODEX 구리선물(H)",
+  "label": "구리",
+  "picked": "20261218",
+  "from": "20200102"
+ },
+ "SOY": {
+  "code": "138920",
+  "name": "KODEX 콩선물(H)",
+  "label": "콩",
+  "picked": "20261218",
+  "from": "20200102"
+ }
+}
