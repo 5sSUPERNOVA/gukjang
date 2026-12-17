@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90       # 처음 한 번은 2020년부터 받느라 30분~1시간 걸려요
+    timeout-minutes: 120      # 처음 한 번은 2020년부터 받느라 오래 걸려요(시세 받기는 70분에서 끊고 받은 데까지 저장해요)
     outputs:
       ready: ${{ steps.fsc.outputs.ready }}
     steps:
@@ -58,6 +58,7 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           FSC_LICENSE_CONFIRMED: ${{ vars.FSC_LICENSE_CONFIRMED }}
+          FSC_WORKERS: ${{ vars.FSC_WORKERS }}   # 주식 시세를 동시에 묻는 갈래 수(비워 두면 4)
         run: |
           if [ -z "$DATA_GO_KR_KEY" ] && [ -d store/krx/stock ]; then
             echo "공공데이터포털 키가 없어 구입한 KRX 저장소(store/krx)로 만들어요"; echo "ready=true" >> "$GITHUB_OUTPUT"; exit 0
@@ -67,7 +68,7 @@ jobs:
           code=$?
           set -e
           if [ $code -eq 0 ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
-          if [ $code -eq 3 ]; then echo "::warning::처음 받는 중이라 이번엔 배포하지 않았어요. 받은 데까지는 저장했으니 Run workflow를 한 번 더 눌러 주세요."; fi
+          if [ $code -eq 3 ]; then echo "::warning::시세를 다 받지 못해서 이번엔 배포하지 않았어요(로그의 PARTIAL 줄 참고). 받은 데까지는 저장했으니 Run workflow를 한 번 더 누르거나 다음 자동 실행을 기다려 주세요."; fi
           if [ $code -ne 0 ] && [ $code -ne 3 ]; then exit $code; fi
       - name: 시세 만들기 (정식 데이터만)
         if: steps.fsc.outputs.ready == 'true'

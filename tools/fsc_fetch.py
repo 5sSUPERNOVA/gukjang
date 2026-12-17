@@ -43,9 +43,10 @@
   store/fsc/holidays.txt                 평일인데 시세가 없던 날(휴장일). 다시 묻지 않아요
   거래일 달력은 따로 받지 않아요. 평일마다 주식 시세를 묻고, 닷새가 지나도 비어 있는 평일은 휴장일로 적어 둬요.
 
-끝나는 코드: 0 다 받음, 3 처음 받는 중이라 다음 실행에서 이어 받음(배포는 건너뜀), 2 멈춤(이유를 한국어로 알려줘요)
+끝나는 코드: 0 다 받음, 3 다 받지 못해 다음 실행에서 이어 받음(받은 데까지 저장, 배포는 건너뜀), 2 멈춤(이유를 한국어로 알려줘요)
+주식은 하루치 응답에 5~7초씩 걸려서 여러 날을 동시에 물어요(FSC_WORKERS, 기본 4갈래).
 """
-import argparse, csv, datetime as dt, glob, gzip, io, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, collections, concurrent.futures, csv, datetime as dt, glob, gzip, io, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from krx_import import STOCK_COLS, INDEX_COLS, code_of, mkt_of, load_day, save_day, log  # noqa: E402
 
@@ -86,6 +87,7 @@ STATE = {}
 
 class Stop(Exception): pass
 class Quota(Exception): pass
+class Flaky(Exception): pass   # 포털 연결이 계속 끊김(일시 문제). 그날은 건너뛰고 다음 실행에서 다시 물어요
 
 
 def http(url, timeout=70, tries=4):
@@ -186,6 +188,7 @@ def call(kind, key, params):
         if errs: log(f"  {DATASETS[kind][1]}: {svc}/{op} 주소로 받아요 (앞 주소: {'; '.join(errs)})")
         return items, int(num(body.get("totalCount")) or len(items))
     if denied: raise Stop(AUTH_MSG.format(name=DATASETS[kind][1]) + " (" + "; ".join(errs) + ")")
+    if any("연결 실패" in x for x in errs): raise Flaky(f"{DATASETS[kind][1]} 연결이 계속 끊겼어요: " + "; ".join(errs))
     raise Stop(f"{DATASETS[kind][1]}를 받지 못했어요: " + "; ".join(errs))
 
 
@@ -568,7 +571,7 @@ def write_readme(store):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", default="store/fsc"); ap.add_argument("--start", default=START)
-    ap.add_argument("--end", help="이 날까지만 (기본: 어제)"); ap.add_argument("--budget-min", type=float, default=50)
+    ap.add_argument("--end", help="이 날까지만 (기본: 어제)"); ap.add_argument("--budget-min", type=float, default=70)
     ap.add_argument("--license-only", action="store_true")
     a = ap.parse_args(); t0 = time.time()
     try:
@@ -588,13 +591,35 @@ def main():
         hp = os.path.join(a.store, "holidays.txt"); hol = read_set(hp)
         sh = have(a.store, "stock"); todo = [d for d in weekdays(a.start, end) if d not in sh and d not in hol]
         log(f"주식 시세: 물어볼 평일 {len(todo)}일" + (f" ({todo[0]}~{todo[-1]})" if todo else ""))
-        got, empty, partial = 0, [], None
-        for d in todo:
-            if time.time() - t0 > a.budget_min * 60: partial = d; break
-            recs = stock_day(key, d)
-            if not recs: empty.append(d); continue
-            save_day(os.path.join(a.store, "stock", d[:4], d + ".csv.gz"), STOCK_COLS, recs); got += 1
-            if got % 100 == 0: log(f"  {d}까지 {got}일 받음 ({time.time()-t0:.0f}초)")
+        got, empty, failed, partial = 0, [], [], None
+        workers = max(1, min(8, int(os.environ.get("FSC_WORKERS") or 4)))
+        # 첫날은 혼자 물어서 쓸 주소(V3, V2 …)를 정하고, 그다음부터 여러 날을 동시에 물어요. 결과는 날짜 순서대로 저장해요.
+        queue, it, halt, streak = collections.deque(), iter(todo), None, 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            width = 1
+            while True:
+                while halt is None and partial is None and len(queue) < width:
+                    d = next(it, None)
+                    if d is None: break
+                    if time.time() - t0 > a.budget_min * 60: partial = d; break
+                    queue.append((d, ex.submit(stock_day, key, d)))
+                if not queue: break
+                d, fut = queue.popleft(); width = workers
+                try: recs = fut.result()
+                except (Quota, Stop) as e:
+                    halt = halt or e; continue   # 새로 묻지는 않고, 이미 물어본 날은 마저 받아서 저장해요
+                except Exception as e:           # 연결이 계속 끊긴 날: 저장하지 않고 다음 실행에서 다시 물어요
+                    failed.append(d); streak += 1
+                    log(f"  {d}: 받지 못했어요({str(e)[:100]}). 다음 실행에서 다시 물어봐요")
+                    if streak >= 8 and halt is None: halt = Quota(f"{streak}일 연달아 받지 못했어요(포털 연결 문제로 보여요)")
+                    continue
+                streak = 0
+                if not recs: empty.append(d); continue
+                save_day(os.path.join(a.store, "stock", d[:4], d + ".csv.gz"), STOCK_COLS, recs); got += 1
+                if got % 100 == 0: log(f"  {d}까지 {got}일 받음 ({time.time()-t0:.0f}초, {workers}갈래)")
+        if halt is not None:
+            if got: log(f"  멈추기 전까지 주식 {got}일 저장했어요")
+            raise halt
         sd = sorted(have(a.store, "stock"))
         if not sd: raise Stop("주식 시세를 하나도 받지 못했어요. 인증키와 활용신청, 공공데이터포털 상태를 확인해 주세요.")
         # 비어 있던 평일: 닷새가 지났고 그 뒤 거래일에 시세가 있으면 휴장일로 적어요(포털이 멈췄던 날을 휴장일로 착각하지 않게)
@@ -607,6 +632,8 @@ def main():
         if miss: log(f"  아직 시세가 안 올라온 평일 {len(miss)}일: {', '.join(miss[:8])}{' ...' if len(miss) > 8 else ''} (다음 실행에서 다시 물어봐요)")
         if partial:
             log(f"PARTIAL: 시간이 다 돼서 여기까지 저장했어요({got}일). 다음 실행에서 {partial}부터 이어 받아요."); return 3
+        if failed:
+            log(f"PARTIAL: {len(failed)}일({', '.join(failed[:6])}{' ...' if len(failed) > 6 else ''})을 받지 못해서 이번엔 배포하지 않아요. 받은 데까지 저장했고 다음 실행에서 다시 물어봐요."); return 3
 
         # 2) 지수 (이용허락이 있을 때만, 실패해도 주식은 그대로)
         if INDEX_READY and lic["datasets"]["index"]["allowed"]:
@@ -621,7 +648,7 @@ def main():
             except Exception as e: log(f"  경고: ETF 시세를 다 받지 못했어요({str(e)[:160]}). 받은 데까지만 써요.")   # 주식은 그대로 진행
         log(f"완료: 이번에 주식 {got}일 받음, 저장소 주식 {len(sd)}거래일 ({sd[0]}~{sd[-1]}), 이용허락 {lic['checked']} 확인, {time.time()-t0:.0f}초")
         return 0
-    except Quota as e:
+    except (Quota, Flaky) as e:
         log(f"PARTIAL: {e}. 받은 데까지 저장했어요. 내일 다시 돌면 이어 받아요."); return 3
     except Stop as e:
         log("STOP:", e); return 2
