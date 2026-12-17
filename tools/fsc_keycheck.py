@@ -28,6 +28,27 @@ def shape(raw):
     return out
 
 
+def cls(p):
+    if "%" in p: return "Encoding 꼴(%)"
+    if re.fullmatch(r"[0-9a-fA-F]+", p): return "숫자와 a~f"
+    if re.fullmatch(r"[A-Za-z0-9+/=]+", p): return "영문·숫자·+/="
+    return "다른 글자 섞임"
+
+
+def pieces(k, basdt):
+    """키 안에 빈칸·줄바꿈이 있으면, 조각마다 길이와 글자 종류만 보여 주고 조각 하나씩을 키로 넣어 봐요(값은 안 보여요)."""
+    parts = k.split()
+    if len(parts) < 2: return
+    print(f"빈칸·줄바꿈으로 나뉜 조각 {len(parts)}개: " + ", ".join(f"{i}번 {len(p)}자({cls(p)})" for i, p in enumerate(parts, 1)))
+    tries = [(f"{i}번 조각만 키로 넣으면", p) for i, p in enumerate(parts, 1) if len(p) >= 20] + [("빈칸을 모두 지운 키로 넣으면", "".join(parts))]
+    for label, p in tries:
+        q = urllib.parse.quote(urllib.parse.unquote(p) if "%" in p else p, safe="")
+        for svc, op in F.OPS["stock"]:
+            v, why = ask(svc, op, q, basdt)
+            if v != "주소 없음": break
+        print(f"  {label} → 주식시세정보 {v}: {why}")
+
+
 def last_weekday():
     d = dt.datetime.now(F.KST).date() - dt.timedelta(days=1)
     while d.weekday() >= 5: d -= dt.timedelta(days=1)
@@ -70,6 +91,7 @@ def main():
     forms = [("풀어서 한 번 인코딩(기본)", urllib.parse.quote(urllib.parse.unquote(k) if "%" in k else k, safe=""))]
     if "%" in k: forms.append(("넣은 그대로(Encoding 값)", k))
     basdt = last_weekday(); print("물어본 날짜:", basdt, "(시세가 없는 날이어도 키 판정은 돼요)")
+    pieces(k, basdt)
     seen = {}
     for kind in ("stock", "index", "etf"):
         for label, key_q in forms:
