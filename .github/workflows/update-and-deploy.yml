@@ -31,6 +31,10 @@ jobs:
       ready: ${{ steps.fsc.outputs.ready }}
     steps:
       - uses: actions/checkout@v5
+      - name: 가장 최근 저장 상태로 맞추기 (앞 작업이 끝나길 기다린 작업도 앞 작업이 저장한 시세부터 이어 받아요)
+        run: |
+          git fetch --depth=1 origin "$GITHUB_REF_NAME"
+          git reset --hard FETCH_HEAD
       - name: 한국거래소에서 구입한 원본이 있으면 비공개 저장소인지 확인
         env:
           GH_TOKEN: ${{ github.token }}
