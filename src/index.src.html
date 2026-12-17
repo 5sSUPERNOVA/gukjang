@@ -990,7 +990,7 @@ function finish(){const s=R.s;R.phase='done';const lastI=R.e+P-1;
  if(R.dir&&!R.out&&!R.liq){R.exK=P-1;R.exP=s.c[lastI]}
  let d=0,r=0,e=0;const base=R.m0+R.mAdd;if(R.dir){e=R.liq?0:eq(R.exP);d=e-base;r=d/base}
  const ret=s.c[lastI]/s.o[R.e]-1,hit=(R.rumor.d>0)===(ret>0);
- const res={mode:R.mode,sid:s.id,e:R.e,scen:R.scen?R.scen.id:null,dir:R.dir,lev:R.lev,size:R.size,m:base,pnl:d,roi:r,liq:R.liq,watch:R.watch,exK:R.exK,fees:R.fees,hit,ret,day:todayKey(),no:kDiff(DAY0,todayKey())+1,streak:S.att.streak};
+ const res={mode:R.mode,sid:s.id,e:R.e,scen:R.scen?R.scen.id:null,dir:R.dir,lev:R.lev,size:R.size,m:base,pnl:d,roi:r,liq:R.liq,watch:R.watch,exK:R.exK,exP:R.exP,fees:R.fees,hit,ret,day:todayKey(),no:kDiff(DAY0,todayKey())+1,streak:S.att.streak};
  if(R.mode==='tut'){R.res=res;setTimeout(()=>{if(R.goLobby||!TUT.on){tutAbort();return}result(res);setTimeout(()=>tutOutro(res),1600)},R.fast?0:700);return}
  if(R.dir){S.bal=Math.max(0,Math.round(S.bal+d))}   // 빠른 매매와 오늘의 차트 모두 손익이 내 계좌에 들어가요
  if(R.mode==='daily'){S.daily={day:todayKey(),res};S.bal+=DAILYBONUS}
@@ -1032,27 +1032,55 @@ $('#rLobby').onclick=()=>maybeInterstitial(()=>{R=null;show('lobby')});
 $('#rShare').onclick=()=>shareModal(R.res);
 
 /* share */
-function grid(res){const s=SER[res.sid],o=[];for(let k=0;k<P;k++){const i=res.e+k;if(res.dir&&res.exK!=null&&k>res.exK)o.push('⬛');else if(res.liq&&k===res.exK)o.push('💀');else if(isHalt(s,i))o.push('⬜');else o.push(s.c[i]>=s.o[i]?'🟥':'🟦')}return o.slice(0,10).join('')+'\n'+o.slice(10).join('')}
+/* 공유 칸: 칸 하나 = 게임 속 1거래일(20칸). 색은 그날 '내 포지션'이 번지 잃었는지예요(주가가 오른 날이 아니라).
+   빨강 = 그날 수익(롱은 오른 날, 숏은 내린 날), 파랑 = 그날 손실, 흰색 = 계좌 변동 없음(관망, 청산한 뒤, 거래정지, 보합), 검정 = 강제청산된 날.
+   그날 손익은 전날 종가(첫날은 진입가)에서 그날 종가(정리한 날은 정리 가격)까지 움직임으로 정해요. */
+const MKE={g:'🟥',l:'🟦',n:'⬜',x:'⬛'},MKL={g:'번 날',l:'잃은 날',n:'변동 없음',x:'강제청산'};
+function dayMarks(res){const s=SER[res.sid],o=[];for(let k=0;k<P;k++){const i=res.e+k;
+  if(!res.dir||res.watch||(res.exK!=null&&k>res.exK)){o.push('n');continue}
+  if(res.liq&&k===res.exK){o.push('x');continue}
+  if(isHalt(s,i)&&k!==res.exK){o.push('n');continue}
+  const a=k?s.c[i-1]:s.o[res.e],b=k===res.exK&&res.exP!=null?res.exP:s.c[i],d=res.dir*(b-a);o.push(d>0?'g':d<0?'l':'n')}return o}
+function markCount(m){const c={g:0,l:0,n:0,x:0};m.forEach(k=>c[k]++);return c}
+function grid(res){const m=dayMarks(res).map(k=>MKE[k]);return m.slice(0,10).join('')+'\n'+m.slice(10).join('')}
+function gridKey(res){const c=markCount(dayMarks(res));return ['g','l','n','x'].filter(k=>c[k]).map(k=>MKE[k]+' '+MKL[k]+(k==='x'?'':' '+c[k])).join(' · ')}
 function siteURL(){if(DEV)return '';if(/^https:\/\//.test(DB))return DB+'/';try{if(!CAPN&&/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))return location.origin+location.pathname.replace(/index\.html$/,'')}catch(e){}return ''}   // 공유 글에 붙일 게임 주소 (앱은 app-config.js의 사이트 주소)
 function shareText(res){const s=SER[res.sid],sc=SCEN.find(x=>x.id===res.scen);const head=res.mode==='daily'?`국장생존기 오늘의 차트 #${res.no}`:'국장생존기 빠른 매매';
  const line=res.watch?'관망했어요':`${res.dir>0?'롱':'숏'} ${res.lev}배 ${pct(res.roi)} ${res.liq?'강제청산':'생존'}`;
  const who=res.mode==='daily'?'정체는 직접 풀어보고 확인하세요':`정체: ${(sc&&sc.nm)||s.name} ${dStr(s.d[res.e],false)}${sc?' '+sc.t:''}`;
- const u=siteURL();return `${head}\n${line}\n${grid(res)}\n생존 D+${res.streak||S.att.streak}\n${who}${u?'\n'+u:''}`}
+ const u=siteURL();return `${head}\n${line}\n${grid(res)}\n${gridKey(res)}\n생존 D+${res.streak||S.att.streak}\n${who}${u?'\n'+u:''}`}
 function shareModal(res){const txt=shareText(res);modal(`<h2>결과 공유</h2><p style="font-size:14px;color:var(--ink2)">이미지는 길게 눌러 저장하고, 텍스트는 복사해서 붙여 넣으세요.</p><img id="shareImg" alt="결과 카드"><textarea id="shareTx" readonly>${esc(txt)}</textarea><div class="mrow"><button class="big" id="cp">텍스트 복사</button></div>`);
  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('복사했어요')}catch(e){const t=$('#shareTx');t.focus();t.select();toast('복사가 막혀 있어요. 선택된 글자를 직접 복사해 주세요')}};
  card(res).then(u=>{const im=$('#shareImg');if(im)im.src=u}).catch(()=>{})}
-async function card(res){const W=720,Hh=820,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');try{await document.fonts.load('40px Galmuri11')}catch(e){}
- g.fillStyle='#e5323b';g.fillRect(0,0,W,Hh);g.fillStyle='#fff';g.fillRect(36,170,W-72,Hh-206);
- g.fillStyle='#fff';g.font='700 56px Galmuri11, sans-serif';g.fillText('국장생존기',40,92);g.font='400 30px Galmuri11, sans-serif';g.fillText(res.mode==='daily'?'오늘의 차트 #'+res.no:'빠른 매매',40,140);
- const img=new Image();const svgs=antSVG({mood:res.watch?'n':res.liq?'x':res.roi>0?'h':'s',xmlns:200,anim:false});
- await new Promise(r=>{img.onload=r;img.onerror=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgs)});try{g.drawImage(img,W-250,20,200,212)}catch(e){}
- g.fillStyle='#191a23';g.font='700 46px Galmuri11, sans-serif';g.fillText(res.watch?'관망':(res.dir>0?'롱 ':'숏 ')+res.lev+'배',70,250);
- g.fillStyle=res.liq?'#000':res.roi>=0?'#e5323b':'#1d5fe6';g.font='700 84px Galmuri11, sans-serif';g.fillText(res.watch?'-':pct(res.roi),70,350);
- g.font='400 32px Galmuri11, sans-serif';g.fillText(res.liq?'강제청산':res.watch?'구경 완료':'생존',70,400);
- const s=SER[res.sid];for(let k=0;k<P;k++){const i=res.e+k,x=70+(k%10)*58,y=440+Math.floor(k/10)*64;let col=s.c[i]>=s.o[i]?'#e5323b':'#1d5fe6';if(res.dir&&res.exK!=null&&k>res.exK)col='#c9cad2';if(res.liq&&k===res.exK)col='#000';if(isHalt(s,i))col='#e7e5e0';g.fillStyle=col;g.fillRect(x,y,50,50)}
- g.fillStyle='#191a23';g.font='400 30px Galmuri11, sans-serif';g.fillText('생존 D+'+(res.streak||S.att.streak),70,640);
- g.font='500 26px "Pretendard Variable", sans-serif';g.fillStyle='#5b5f6d';const sc=SCEN.find(x=>x.id===res.scen);g.fillText(res.mode==='daily'?'정체는 직접 풀어보고 확인하세요':`${(sc&&sc.nm)||s.name} ${dStr(s.d[res.e],false)} ${sc?sc.t:''}`,70,700);
- g.fillText('실제 과거 시세로 하는 1분 모의투자',70,752);const u=siteURL().replace(/^https?:\/\//,'').replace(/\/$/,'');if(u){g.fillStyle='#fff';g.font='600 22px "Pretendard Variable", sans-serif';g.textAlign='right';g.fillText(u,W-40,810);g.textAlign='left'}return c.toDataURL('image/png')}
+async function card(res){const W=720,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{await document.fonts.load('40px Galmuri11')}catch(e){}
+ const PX=(w,z)=>`${w} ${z}px Galmuri11, sans-serif`,TX=(w,z)=>`${w} ${z}px "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif`;
+ const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+ const fitF=(t,w,z,min,f)=>{let k=z;g.font=f(k);while(g.measureText(t).width>w&&k>min){k-=2;g.font=f(k)}};
+ const cut=(t,w)=>{if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+ const s=SER[res.sid],sc=SCEN.find(x=>x.id===res.scen),mk=dayMarks(res),cnt=markCount(mk),COL={g:'#e5323b',l:'#1d5fe6',x:'#191a23'};
+ // 위: 결과 화면 머리처럼 먹색 판에 개미와 수익률
+ g.fillStyle='#191a23';g.fillRect(0,0,W,H);
+ const tag=res.mode==='daily'?'오늘의 차트 #'+res.no:'빠른 매매';g.font=PX(400,26);g.fillStyle='#e5323b';rr(40,34,g.measureText(tag).width+36,50,12);g.fill();
+ g.fillStyle='#fff';g.textBaseline='middle';g.fillText(tag,58,60);g.textBaseline='alphabetic';
+ const img=new Image(),svgs=antSVG({mood:res.watch?'n':res.liq?'x':res.roi>0?'h':'s',xmlns:180,anim:false});
+ const glow=g.createRadialGradient(120,214,8,120,214,124);glow.addColorStop(0,'rgba(255,255,255,.17)');glow.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=glow;g.fillRect(0,96,250,242);   // 먹색 바탕에서 개미가 묻히지 않게
+ await new Promise(r=>{img.onload=r;img.onerror=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgs)});try{g.drawImage(img,30,116,180,191)}catch(e){}
+ g.fillStyle='#fff';g.font=PX(700,38);g.fillText(res.watch?'관망':(res.dir>0?'롱 ':'숏 ')+res.lev+'배',236,168);
+ const big=res.watch?'-':pct(res.roi);g.fillStyle=res.watch?'#c9cad2':res.roi>=0?'#ff6b72':'#7fb2ff';fitF(big,W-276,76,40,k=>PX(700,k));g.fillText(big,236,254);
+ g.fillStyle='rgba(255,255,255,.82)';g.font=TX(500,24);g.fillText(res.watch?'이번 판은 구경만 했어요':(res.liq?'강제청산':'생존')+' · 증거금 대비 수익률',236,300);
+ // 아래: 흰 판. 칸 하나 = 1거래일
+ g.fillStyle='#fff';rr(0,338,W,H,28);g.fill();
+ g.fillStyle='#191a23';g.font=PX(700,26);g.fillText('내 포지션 20거래일',46,394);
+ g.fillStyle='#5b5f6d';g.font=TX(500,20);g.textAlign='right';g.fillText('칸 하나 = 하루',W-46,394);g.textAlign='left';
+ g.fillStyle='#f4f4f6';rr(46,412,628,148,18);g.fill();
+ mk.forEach((k,n)=>{const x=64+(n%10)*60,y=430+Math.floor(n/10)*60;rr(x,y,52,52,9);if(k==='n'){g.fillStyle='#fff';g.fill();g.strokeStyle='#d9d7d1';g.lineWidth=2;g.stroke()}else{g.fillStyle=COL[k];g.fill()}
+  if(k==='x'){g.fillStyle='#fff';g.font=PX(400,15);g.textAlign='center';g.textBaseline='middle';g.fillText('청산',x+26,y+27);g.textAlign='left';g.textBaseline='alphabetic'}});
+ let lx=46;g.font=TX(500,21);for(const k of ['g','l','n','x']){rr(lx,584,20,20,5);if(k==='n'){g.fillStyle='#fff';g.fill();g.strokeStyle='#c9cad2';g.lineWidth=2;g.stroke()}else{g.fillStyle=COL[k];g.fill()}g.fillStyle='#5b5f6d';g.fillText(MKL[k],lx+28,601);lx+=28+g.measureText(MKL[k]).width+26}
+ [['번 날',cnt.g+'일','#e5323b'],['잃은 날',cnt.l+'일','#1d5fe6'],['생존','D+'+(res.streak||S.att.streak),'#191a23']].forEach((b,n)=>{const x=46+n*214;g.fillStyle='#f4f4f6';rr(x,630,200,96,16);g.fill();g.fillStyle='#5b5f6d';g.font=TX(500,20);g.fillText(b[0],x+20,664);g.fillStyle=b[2];g.font=PX(700,34);g.fillText(b[1],x+20,708)});
+ g.fillStyle='#5b5f6d';g.font=TX(500,23);g.fillText(cut(res.mode==='daily'?'정체는 직접 풀어보고 확인하세요':`${(sc&&sc.nm)||s.name} ${dStr(s.d[res.e],false)}${sc?' '+sc.t:''}`,628),46,774);
+ // 맨 아래: 빨간 띠
+ g.fillStyle='#e5323b';g.fillRect(0,806,W,H-806);g.fillStyle='#fff';g.font=PX(700,32);g.fillText('국장생존기',46,850);g.font=TX(500,19);g.fillStyle='rgba(255,255,255,.92)';g.fillText('실제 과거 시세로 하는 1분 모의투자',46,880);
+ const u=siteURL().replace(/^https?:\/\//,'').replace(/\/$/,'');if(u){g.fillStyle='#fff';g.font=TX(600,24);g.textAlign='right';g.fillText(u,W-46,866);g.textAlign='left'}return c.toDataURL('image/png')}
 
 /* attendance */
 function attState(){const t=todayKey(),a=S.att;if(a.last===t)return{claimed:true};if(!a.last)return{claimed:false,gap:1};const gap=kDiff(a.last,t);return{claimed:false,gap,broken:gap>1,ins:gap<=3&&(!a.ins||kDiff(a.ins,t)>=7)}}
