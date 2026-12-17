@@ -279,13 +279,21 @@ gukjang-release/
 
 ---
 
-## 8단계. Claude에게 수정 맡기기 (깃허브 연결)
+## 8단계. 고치기와 업데이트 (Claude에게 맡기기)
 
-1단계로 저장소를 만든 뒤에는 Claude가 저장소를 직접 읽고 고칠 수 있어요.
+이 저장소는 Claude 프로젝트 '국장생존기'에 연결돼 있어요. 고칠 점을 말로 시키면 Claude가 고치고 시험한 뒤 깃허브에 올리고, 올라가면 사이트가 자동으로 다시 배포돼요. 다른 Claude 대화에서는 이 저장소를 못 볼 수 있으니 국장생존기 프로젝트에서 말해 주세요.
 
-1. Claude 설정의 커넥터에서 GitHub를 연결해요(claude.ai/customize/connectors/integration-github). 연결 화면에서 이 저장소에 접근을 허락해요.
-2. Claude에게 "아이디/gukjang 저장소 보고 ○○ 고쳐줘"처럼 저장소 이름을 알려 줘요.
-3. Claude는 `src/index.src.html`을 고치고 `python3 src/build.py`로 공개용을 다시 만든 뒤, **내가 올려도 된다고 할 때만** 커밋하고 올려요(push). 올라가면 깃허브 액션이 자동으로 다시 배포해요.
+1. 고칠 점이나 바꿀 기능을 적어요. 화면 캡처나 어떤 화면에서 무엇을 눌렀는지 같이 적으면 빨라요.
+2. Claude가 `src/index.src.html`(게임 원본), `src/scenarios.json`, `tools/`를 고치고, `python3 src/build.py`로 공개용을 다시 만들어 헤드리스 브라우저와 가짜 포털로 시험해요.
+3. 통과하면 `main`에 올려요(push). 올라가면 '시세 갱신과 배포'가 자동으로 돌아 5~10분 뒤 사이트에 반영돼요. Run workflow는 안 눌러도 돼요.
+4. 반영 전에 먼저 보고 싶으면 "PR로 올려 줘"라고 해요. 변경 제안(Pull request)으로 올라가고, 내가 **Merge**를 눌러야 반영돼요.
+5. 잘못 올라갔으면 "되돌려 줘"라고 해요. 전 상태로 되돌린 커밋을 올려서 다시 배포해요.
+
+Claude가 못 하는 일: Run workflow 누르기, 저장소 Settings(Pages, Secrets), Cloudflare, 애드센스·AdMob 계정. 필요하면 무엇을 눌러야 하는지 Claude가 알려 줘요.
+
+직접 고칠 때
+- 깃허브 웹에서 `src/index.src.html`이나 `src/scenarios.json`을 고쳐 Commit하면 돼요. 배포할 때 공개용 `web/index.html`을 원본에서 다시 만들어요.
+- `README.md`만 바꾼 건 배포하지 않아요.
 
 주의
 - 저장소가 공개든 비공개든, 인증키 같은 비밀은 파일 대신 Settings > Secrets 에 넣어요. 애드센스·AdMob ID와 통계 시트 주소는 원래 페이지에서도 보이는 값이라 `app-config.js`에 둬도 돼요.
