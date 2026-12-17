@@ -144,7 +144,7 @@ gukjang-release/
    - 키를 파일에 적지 않고 여기 넣어야 저장소 밖으로 새지 않아요. 켜기 전에 ECOS 이용 조건을 한 번 더 확인해요.
 
 ### 2-3. 미국 EIA (선택)
-키가 없어도 EIA가 공개한 WTI 표 페이지에서 받아요. 더 안정적으로 받고 싶으면 [eia.gov/opendata](https://www.eia.gov/opendata/)에서 이메일로 키를 받아 `EIA_API_KEY`로 넣어요.
+**안 해도 돼요.** 키가 없으면 자동 작업이 EIA가 공개한 [WTI 일별 가격 표](https://www.eia.gov/dnav/pet/hist/RWTCD.htm)를 직접 읽어 와요. 더 안정적으로 받고 싶을 때만 [EIA 키 신청 페이지](https://www.eia.gov/opendata/register.php)에서 이름과 이메일을 넣어 키를 메일로 받고, 저장소 Secrets에 `EIA_API_KEY`로 넣어요.
 
 ### 2-4. 코인 (다음 업데이트 예정)
 - 비트코인·루나 상품과 코인 시나리오 4개(2021년 5월 폭락, FTX, 10만 달러, 루나)는 공개용에서 빠지고, 게임에는 '업데이트 예정'으로 안내돼요. 코인이 들어오면 안내에서 저절로 빠져요.
