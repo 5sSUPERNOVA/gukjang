@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""국장생존기 빌드 스크립트 (파이썬만 있으면 돼요)
+
+src/index.src.html(게임 원본)과 src/scenarios.json(시나리오)을 합쳐 실제로 여는 index.html을 만들어요.
+
+  python3 src/build.py          공개용 → web/index.html
+                                 운영자 화면, 테스트 도구, 예시 브랜드 광고, 자동 테스트 훅이 아예 빠져요.
+  python3 src/build.py --dev    개발용 → dev.html
+                                 위 기능이 다 들어 있어요. 내 컴퓨터(tools/preview.py --dev)나, 깃허브 자동 작업이
+                                 만드는 숨은 주소(README 2-7)로만 열어요. 저장 기록은 공개용과 따로 써요.
+
+원본 속 표시 규칙
+  /*@dev*/ ... /*@/dev*/       개발용에만 남는 부분
+  /*@hook*/ ... /*@/hook*/     개발용과 자동 테스트(--hook)에만 남는 부분
+  <!--@pub--> ... <!--@/pub--> 공개용에만 남는 부분 (app-config.js와 애드센스 불러오기)
+"""
+import argparse, json, os, re, sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+ap = argparse.ArgumentParser()
+ap.add_argument("--dev", action="store_true", help="개발용 빌드")
+ap.add_argument("--hook", action="store_true", help="공개용에 자동 테스트 훅만 남김 (배포 금지)")
+ap.add_argument("--out", help="저장할 파일 경로")
+a = ap.parse_args()
+
+src = open(os.path.join(here, "index.src.html"), encoding="utf-8").read()
+scen = json.load(open(os.path.join(here, "scenarios.json"), encoding="utf-8"))
+
+def block(s, pat, keep):
+    return re.sub(pat, (lambda m: m.group(1)) if keep else "", s, flags=re.S)
+
+out = block(src, r"/\*@dev\*/(.*?)/\*@/dev\*/", a.dev)
+out = block(out, r"/\*@hook\*/(.*?)/\*@/hook\*/", a.dev or a.hook)
+out = block(out, r"<!--@pub-->\n?(.*?)<!--@/pub-->\n?", not a.dev)
+out = out.replace("__DEV__", "true" if a.dev else "false")
+if out.count("__SCEN__") != 1: sys.exit("원본에 __SCEN__ 자리가 하나여야 해요")
+out = out.replace("__SCEN__", json.dumps(scen, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
+left = re.findall(r"/\*@/?(?:dev|hook)\*/|<!--@/?pub-->", out)
+if left: sys.exit(f"표시가 짝이 안 맞아요: {left[:3]}")
+if not a.dev:
+    for bad in ("테스트 도구", "운영자 화면", "잔고 +1,000만") + (() if a.hook else ("window.__gj",)):
+        if bad in out: sys.exit(f"공개용에 개발용 기능이 남았어요: {bad}")
+dst = a.out or os.path.join(here, "..", "dev.html" if a.dev else os.path.join("web", "index.html"))
+os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+open(dst, "w", encoding="utf-8").write(out)
+print(("개발용" if a.dev else "공개용") + (" + 테스트 훅" if a.hook and not a.dev else ""), "빌드 완료:", os.path.normpath(dst), f"{len(out):,}자")

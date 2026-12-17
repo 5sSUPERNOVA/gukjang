@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.gukjang",
+  "appName": "국장생존기",
+  "webDir": "www",
+  "ios": { "contentInset": "never" }
+}

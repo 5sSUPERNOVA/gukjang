@@ -1,0 +1,40 @@
+# 맥이 없어도 Codemagic(월 500분 무료 맥 빌드)에서 iOS 앱을 만들어 TestFlight에 올리는 설정 예시예요.
+# 저장소 맨 위에 이 파일을 두고, Codemagic에서 저장소를 연결한 뒤 'ios-release' 워크플로를 돌려요.
+# 처음 한 번은 Codemagic 화면에서 App Store Connect API 키 연결과 서명 설정이 필요해요(README 6단계).
+workflows:
+  ios-release:
+    name: 국장생존기 iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: gukjang-asc        # Codemagic 팀 설정에서 만든 App Store Connect 키 이름으로 바꿔요
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.gukjang   # app/capacitor.config.json의 appId와 똑같이
+      vars:
+        XCODE_PROJECT: "app/ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        ADMOB_IOS_APP_ID: "ca-app-pub-3940256099942544~1458002511"   # 내 AdMob 앱 ID로 바꿔요
+      node: 24
+      xcode: latest
+    scripts:
+      - name: 의존성 설치
+        script: cd app && npm install
+      - name: iOS 프로젝트 만들기 (저장소에 app/ios 폴더가 없을 때만)
+        script: cd app && ( [ -d ios ] || npm run ios:add )
+      - name: 웹 파일 복사, 동기화, Info.plist 패치
+        script: cd app && npm run ios:sync
+      - name: 빌드 번호 올리기 (TestFlight는 같은 빌드 번호를 두 번 받지 않아요)
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" "$XCODE_PROJECT/project.pbxproj"
+      - name: 서명 프로필 적용
+        script: xcode-project use-profiles
+      - name: IPA 빌드
+        script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
