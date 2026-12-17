@@ -4,6 +4,9 @@ name: 인증키 점검
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/fsc_keycheck.py', '.github/workflows/key-check.yml']   # 점검 도구를 고치면 한 번 저절로 돌아요
 
 permissions:
   contents: read
