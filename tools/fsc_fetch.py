@@ -125,7 +125,18 @@ def day_of(r): return re.sub(r"[^0-9]", "", str(g(r, "basDt") or ""))[:8]
 
 
 AUTH_MSG = ("공공데이터포털 인증키가 거절됐어요. ① DATA_GO_KR_KEY에 '일반 인증키'를 넣었는지 ② {name} 화면에서 '활용신청'을 했는지 "
-            "③ 키 발급이나 활용신청 직후라면 1시간쯤 뒤에 다시 돌려 보세요.")
+            "③ 키 발급이나 활용신청 직후라면 1시간쯤 뒤에 다시 돌려 보세요. "
+            "괄호 안 SERVICE_KEY_IS_NOT_REGISTERED는 키가 아직 등록 전이거나 잘못 복사된 것, SERVICE_ACCESS_DENIED는 그 데이터 활용신청이 안 된 거예요.")
+
+
+def denied_why(code, txt, reason=""):
+    """인증 거절 응답에서 원인 단서(HTTP 상태, 오류 코드 이름)만 뽑아요. 인증키는 응답에 없어서 로그에 안 남아요."""
+    bits = []
+    if code and code != 200: bits.append(f"HTTP {code}")
+    if reason: bits.append(f"코드 {reason}")
+    m = re.search(r"(SERVICE_[A-Z_]+|Unauthorized|Forbidden)", txt or "")
+    if m: bits.append(m.group(1))
+    return ", ".join(bits) or "자세한 이유 없음"
 
 
 def call(kind, key, params):
@@ -142,7 +153,7 @@ def call(kind, key, params):
         reason = reason.group(1) if reason else ""
         if reason == "22" or "LIMITED_NUMBER_OF_SERVICE_REQUESTS" in txt: raise Quota("오늘 쓸 수 있는 호출 수를 다 썼어요")
         if reason in ("20", "30", "31", "32", "33") or code in (401, 403) or "SERVICE_KEY_IS_NOT_REGISTERED" in txt or "SERVICE_ACCESS_DENIED" in txt:
-            denied = True; errs.append(f"{svc}/{op}: 인증 거절"); continue
+            denied = True; errs.append(f"{svc}/{op}: 인증 거절({denied_why(code, txt, reason)})"); continue
         if code in (400, 404) or not txt or reason == "12":
             errs.append(f"{svc}/{op}: 주소 없음({code})"); continue
         try: d = json.loads(txt)
@@ -151,7 +162,7 @@ def call(kind, key, params):
         resp = d.get("response", d) if isinstance(d, dict) else {}
         hd = resp.get("header") or {}; rc = str(hd.get("resultCode", "00")).strip()
         if rc == "22": raise Quota("오늘 쓸 수 있는 호출 수를 다 썼어요")
-        if rc in ("20", "30", "31", "32", "33"): denied = True; errs.append(f"{svc}/{op}: 인증 거절 {rc}"); continue
+        if rc in ("20", "30", "31", "32", "33"): denied = True; errs.append(f"{svc}/{op}: 인증 거절(코드 {rc} {str(hd.get('resultMsg', ''))[:60]})"); continue
         if rc == "03": STATE[kind] = (svc, op); return [], 0  # 자료 없음
         if rc not in ("00", "0", "000", "0000"):
             errs.append(f"{svc}/{op}: {rc} {hd.get('resultMsg', '')}"); continue
