@@ -1,0 +1,23 @@
+# 공공데이터포털 인증키가 주식·지수·증권상품(ETF) 시세 API에서 통하는지 한 줄씩만 물어보고 이유를 알려 줘요.
+# 키 값은 로그에 나오지 않아요. Actions 탭 > 인증키 점검 > Run workflow 로 돌려요. 시세를 저장하거나 배포하지 않아요.
+name: 인증키 점검
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: 인증키 점검 (키 값은 출력하지 않아요)
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 tools/fsc_keycheck.py
