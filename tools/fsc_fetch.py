@@ -2,7 +2,8 @@
 """금융위원회 공공데이터(공공데이터포털)로 국내 주식, 지수, 원자재 선물 ETF의 일별 시세를 받아 store/fsc 에 쌓아요 (파이썬 표준 라이브러리만).
 
   python3 tools/fsc_fetch.py                  store/fsc 를 어제까지 채워요. 처음엔 2020년 1월부터 받아서 30분~1시간 걸려요
-  python3 tools/fsc_fetch.py --license-only   이용허락범위만 확인해요
+  python3 tools/fsc_fetch.py --license-only   이용허락범위만 확인해요(기록 파일은 안 바꿔요)
+  python3 tools/fsc_fetch.py --license-only --quick   한 번씩 짧게만 물어요(게임만 바뀐 배포에서 써요. 포털이 답을 안 하면 전에 통과한 기록으로 판단)
 
 쓰는 데이터 (금융위원회가 한국거래소 자료를 받아 공개, 무료)
   금융위원회_주식시세정보      https://www.data.go.kr/data/15094808/openapi.do   꼭 필요해요
@@ -234,16 +235,17 @@ def lic_text(lic):
     return ""
 
 
-def read_license(did):
+def read_license(did, quick=False):
     """공공데이터포털에서 한 데이터의 (이용허락범위 칸, 안내문, 수정일)을 읽어요. 목록 JSON이 안 되면 화면(HTML)에서 찾아요."""
+    t, n = (12, 1) if quick else (40, 3)   # quick: 포털이 멈춘 새벽에도 배포가 오래 기다리지 않게
     try:
-        code, txt = http(f"{PORTAL}/catalog/{did}/openapi.json", timeout=40, tries=3)
+        code, txt = http(f"{PORTAL}/catalog/{did}/openapi.json", timeout=t, tries=n)
         d = json.loads(txt)
         text = lic_text(d.get("license"))
         if text.strip(): return text.strip(), str(d.get("description") or ""), d.get("dateModified"), "json"
     except Exception:
         pass
-    code, html = http(f"{PORTAL}/data/{did}/openapi.do", timeout=40, tries=3)
+    code, html = http(f"{PORTAL}/data/{did}/openapi.do", timeout=t, tries=n)
     plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html or "")))
     m = re.search(r"이용허락범위\s*[:|]?\s*(\[[^\]]{3,300}\]|[^|]{3,160})", plain)
     if not m: raise ValueError(f"이용허락범위를 찾지 못했어요(HTTP {code})")
@@ -251,7 +253,7 @@ def read_license(did):
     return m.group(1).strip(), plain, md.group(1) if md else None, "html"
 
 
-def license_gate(store, verbose=True):
+def license_gate(store, verbose=True, quick=False, save=True):
     """데이터마다 이용허락범위(칸)와 안내문을 공공데이터포털에서 읽어요.
     ok:         상업적 이용·변경을 막지 않음 → 받음
     restricted: 칸에 상업적 이용금지·비영리·변경금지 → 그 데이터는 안 받음 (주식이면 멈춤)
@@ -267,7 +269,7 @@ def license_gate(store, verbose=True):
     for kind, (did, name, need) in DATASETS.items():
         rec = {"name": name, "url": f"https://www.data.go.kr/data/{did}/openapi.do", "license": "", "status": "unknown"}
         try:
-            text, note, modified, via = read_license(did)
+            text, note, modified, via = read_license(did, quick)
             st = judge(text)
             hits = sorted(set(m.group(0) for m in RESTRICT_NOTE.finditer(note)))
             if st == "ok" and hits: st = "conflict"
@@ -314,8 +316,9 @@ def license_gate(store, verbose=True):
                note="주식·지수·증권상품 시세: 공공누리 제1유형(출처표시) + 제3자 권리(저작권 표시, 동일조건 변경허락). 원자료 한국거래소. 금융위원회가 공공데이터포털에 개방.")
     if not prev.get("first_ok"): rec.update(first_ok=today, first=snap)      # 처음 통과한 날의 기록은 그대로 남겨요
     rec["datasets"] = {k: {kk: v.get(kk) for kk in ("name", "url", "license", "status", "sa", "allowed", "first_ok")} for k, v in got.items()}
-    os.makedirs(store, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
+    if save:
+        os.makedirs(store, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f: json.dump(rec, f, ensure_ascii=False, indent=1)
     return rec
 
 
@@ -572,11 +575,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", default="store/fsc"); ap.add_argument("--start", default=START)
     ap.add_argument("--end", help="이 날까지만 (기본: 어제)"); ap.add_argument("--budget-min", type=float, default=70)
-    ap.add_argument("--license-only", action="store_true")
+    ap.add_argument("--license-only", action="store_true"); ap.add_argument("--quick", action="store_true")
     a = ap.parse_args(); t0 = time.time()
     try:
         log("이용허락범위 확인")
-        lic = license_gate(a.store)
+        lic = license_gate(a.store, quick=a.quick, save=not a.license_only)
         if a.license_only: log("확인 끝: 주식 시세는 받아서 써도 되는 상태예요"); return 0
         key = os.environ.get("DATA_GO_KR_KEY", "").strip()
         if not key: raise Stop("DATA_GO_KR_KEY가 비어 있어요. 공공데이터포털 인증키를 깃허브 Secrets에 넣어 주세요(README 2-1).")

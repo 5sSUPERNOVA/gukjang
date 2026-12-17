@@ -1,5 +1,7 @@
 # 공개용 게임을 원본에서 다시 만들고, 공공데이터포털에서 국내 주식, 지수, 원자재 선물 ETF 시세를 받고(이용허락범위를 확인한 뒤),
 # 정식 이용 허락이 있는 데이터로만 시세를 만든 뒤 깃허브 페이지에 배포해요.
+# 게임만 바뀐 푸시는 시세를 다시 받지 않고 이용허락범위만 짧게 확인한 뒤, 지금 시세 그대로 몇 분 안에 배포해요.
+# 시세를 다 받지 못한 날(포털이 응답하지 않는 날)도 게임은 지난번 시세로 배포돼요. 이용허락범위가 막히면 언제든 배포하지 않아요.
 # 저장소 > Settings > Pages > Build and deployment > Source 를 'GitHub Actions'로 바꿔 두세요.
 # 저장소 > Settings > Secrets and variables > Actions 에 DATA_GO_KR_KEY (필수), EIA_API_KEY (선택)를 넣어요.
 # 개발용 페이지가 필요하면 DEV_PAGE (선택, 남이 못 맞힐 긴 이름)를 넣어요. 그 이름.html로 같은 시세의 개발용이 함께 배포돼요(README 2-7).
@@ -29,6 +31,7 @@ jobs:
     timeout-minutes: 120      # 처음 한 번은 2020년부터 받느라 오래 걸려요(시세 받기는 70분에서 끊고 받은 데까지 저장해요)
     outputs:
       ready: ${{ steps.fsc.outputs.ready }}
+      deploy: ${{ steps.fsc.outputs.deploy }}
     steps:
       - uses: actions/checkout@v5
       - name: 가장 최근 저장 상태로 맞추기 (앞 작업이 끝나길 기다린 작업도 앞 작업이 저장한 시세부터 이어 받아요)
@@ -50,25 +53,54 @@ jobs:
           python-version: '3.12'
       - name: 공개용 게임 만들기 (src 원본 → web/index.html, 운영자 화면과 테스트 도구는 빠짐)
         run: python3 src/build.py
+      - name: 이번에 할 일 정하기 (게임만 바뀐 푸시면 시세는 다시 받지 않아요. 시세 파일이나 시세 만드는 도구가 바뀌었으면 시세부터 받아요)
+        id: kind
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          quick=false
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ -f web/manifest.json ] && [ -n "${BEFORE//0/}" ]; then
+            if git fetch -q --depth=1 origin "$BEFORE" && files=$(git -c core.quotePath=false diff --name-only "$BEFORE" "$GITHUB_SHA"); then
+              printf '이번 푸시에서 바뀐 파일:\n%s\n' "$files"
+              if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Eq '^(store/|data_in/|tools/update_data\.py$|tools/krx_import\.py$)'; then quick=true; fi
+            fi
+          fi
+          echo "quick=$quick" >> "$GITHUB_OUTPUT"
+          if [ "$quick" = true ]; then echo "게임만 바뀐 푸시예요. 시세는 지금 것 그대로 두고 바로 배포해요(시세는 평일 14:10 자동 실행과 Run workflow 때 받아요)."; fi
       - name: (선택) 구입한 KRX 원본 가져오기
         run: |
           if find data_in/krx -type f ! -name 'README.txt' 2>/dev/null | grep -q .; then python3 tools/krx_import.py; else echo "구입한 KRX 파일 없음: 건너뜀"; fi
-      - name: 국내 시세 받기 (공공데이터포털 주식 + 지수 + 원자재 선물 ETF. 주식시세정보 이용허락범위가 막혀 있으면 여기서 멈추고 배포하지 않아요)
+      - name: 국내 시세 받기 (공공데이터포털 주식 + 지수 + 원자재 선물 ETF. 게임만 바뀐 푸시는 이용허락범위만 확인. 주식시세정보 이용허락범위가 막혀 있으면 여기서 멈추고 배포하지 않아요)
         id: fsc
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           FSC_LICENSE_CONFIRMED: ${{ vars.FSC_LICENSE_CONFIRMED }}
           FSC_WORKERS: ${{ vars.FSC_WORKERS }}   # 주식 시세를 동시에 묻는 갈래 수(비워 두면 4)
+          QUICK: ${{ steps.kind.outputs.quick }}
         run: |
           if [ -z "$DATA_GO_KR_KEY" ] && [ -d store/krx/stock ]; then
-            echo "공공데이터포털 키가 없어 구입한 KRX 저장소(store/krx)로 만들어요"; echo "ready=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "공공데이터포털 키가 없어 구입한 KRX 저장소(store/krx)로 만들어요"; echo "ready=true" >> "$GITHUB_OUTPUT"; echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           set +e
+          if [ "$QUICK" = true ]; then
+            python3 tools/fsc_fetch.py --license-only --quick   # 막혀 있으면 2로 끝나서 배포하지 않아요
+            code=$?
+            set -e
+            if [ $code -ne 0 ]; then exit $code; fi
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           python3 tools/fsc_fetch.py
           code=$?
           set -e
-          if [ $code -eq 0 ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
-          if [ $code -eq 3 ]; then echo "::warning::시세를 다 받지 못해서 이번엔 배포하지 않았어요(로그의 PARTIAL 줄 참고). 받은 데까지는 저장했으니 Run workflow를 한 번 더 누르거나 다음 자동 실행을 기다려 주세요."; fi
+          if [ $code -eq 0 ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
+          if [ $code -eq 3 ]; then
+            if [ -f web/manifest.json ]; then
+              echo "deploy=true" >> "$GITHUB_OUTPUT"
+              echo "::warning::시세를 다 받지 못해서 시세는 지난번 그대로 두고 게임만 배포해요(로그의 PARTIAL 줄 참고). 받은 데까지는 저장했고 다음 실행에서 이어 받아요."
+            else
+              echo "::warning::처음 받는 중이라 이번엔 배포하지 않았어요(로그의 PARTIAL 줄 참고). 받은 데까지는 저장했으니 Run workflow를 한 번 더 누르거나 다음 자동 실행을 기다려 주세요."
+            fi
+          fi
           if [ $code -ne 0 ] && [ $code -ne 3 ]; then exit $code; fi
       - name: 시세 만들기 (정식 데이터만)
         if: steps.fsc.outputs.ready == 'true'
@@ -104,7 +136,7 @@ jobs:
           echo "::error::저장소에 계속 새 변경이 올라와서 시세를 저장하지 못했어요. 조금 뒤 Run workflow를 한 번 더 눌러 주세요."
           exit 1
       - name: (선택) 개발용 페이지를 숨은 주소로 만들기 (비밀 값 DEV_PAGE가 있을 때만. 저장소에는 안 올라가고 사이트에만 배포돼요)
-        if: steps.fsc.outputs.ready == 'true'
+        if: steps.fsc.outputs.deploy == 'true'
         env:
           DEV_PAGE: ${{ secrets.DEV_PAGE }}
         run: |
@@ -115,13 +147,13 @@ jobs:
           python3 src/build.py --dev --out "web/$DEV_PAGE.html" > /dev/null
           echo "개발용 페이지를 만들었어요. 주소는 로그에 남기지 않아요(README 2-7)."
       - uses: actions/upload-pages-artifact@v5
-        if: steps.fsc.outputs.ready == 'true'
+        if: steps.fsc.outputs.deploy == 'true'
         with:
           path: web
 
   deploy:
     needs: build
-    if: needs.build.outputs.ready == 'true'
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
