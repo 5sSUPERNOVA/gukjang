@@ -77,12 +77,31 @@ jobs:
           ENABLE_FX: ${{ vars.ENABLE_FX }}
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
         run: python3 tools/update_data.py --out web --prev web/manifest.json
-      - name: 바뀐 내용 저장
+      - name: 바뀐 내용 저장 (받는 사이 저장소에 다른 변경이 올라왔으면 그 위에 이번 시세를 다시 얹어 올려요)
         run: |
           git config user.name "gukjang-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A web store
-          git diff --cached --quiet || (git commit -q -m "시세 갱신 $(TZ=Asia/Seoul date +%F)" && git push)
+          if git diff --cached --quiet; then echo "바뀐 시세가 없어요"; exit 0; fi
+          git commit -q -m "시세 갱신 $(TZ=Asia/Seoul date +%F)"
+          for i in 1 2 3 4; do
+            if git push -q origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            echo "받는 사이 저장소에 다른 변경이 올라와서, 그 위에 이번 시세를 다시 얹어요 ($i/4)"
+            sleep $((i * 5))
+            mine=$(git rev-parse HEAD)
+            git -c core.quotePath=false diff --name-only -z --no-renames --diff-filter=d HEAD~1 HEAD > "$RUNNER_TEMP/keep"
+            git -c core.quotePath=false diff --name-only -z --no-renames --diff-filter=D HEAD~1 HEAD > "$RUNNER_TEMP/gone"
+            git fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+            git reset -q --hard FETCH_HEAD
+            if [ -s "$RUNNER_TEMP/keep" ]; then xargs -0 git checkout "$mine" -- < "$RUNNER_TEMP/keep"; fi
+            if [ -s "$RUNNER_TEMP/gone" ]; then xargs -0 git rm -q --ignore-unmatch -- < "$RUNNER_TEMP/gone"; fi
+            python3 src/build.py > /dev/null   # 새로 올라온 src로 공개용 게임을 다시 만들어요
+            git add -A web store
+            if git diff --cached --quiet; then echo "새 변경 위에서는 바뀐 시세가 없어요"; exit 0; fi
+            git commit -q -m "시세 갱신 $(TZ=Asia/Seoul date +%F)"
+          done
+          echo "::error::저장소에 계속 새 변경이 올라와서 시세를 저장하지 못했어요. 조금 뒤 Run workflow를 한 번 더 눌러 주세요."
+          exit 1
       - name: (선택) 개발용 페이지를 숨은 주소로 만들기 (비밀 값 DEV_PAGE가 있을 때만. 저장소에는 안 올라가고 사이트에만 배포돼요)
         if: steps.fsc.outputs.ready == 'true'
         env:
