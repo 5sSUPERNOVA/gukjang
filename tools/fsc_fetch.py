@@ -129,6 +129,17 @@ AUTH_MSG = ("공공데이터포털 인증키가 거절됐어요. ① DATA_GO_KR_
             "괄호 안 SERVICE_KEY_IS_NOT_REGISTERED는 키가 아직 등록 전이거나 잘못 복사된 것, SERVICE_ACCESS_DENIED는 그 데이터 활용신청이 안 된 거예요.")
 
 
+def pick_key(key):
+    """Secrets에 키와 함께 다른 글자(이름표, 날짜 등)가 빈칸이나 줄바꿈으로 붙어 들어간 경우,
+    키 모양인 조각이 딱 하나면 그것만 써요(64자 16진수, 또는 40자 넘는 영문·숫자·+/=% 조각). 값은 로그에 안 남겨요."""
+    if not re.search(r"\s", key): return key
+    toks = [t for t in key.split() if re.fullmatch(r"[0-9a-fA-F]{64}|[A-Za-z0-9+/=%]{40,}", t)]
+    if len(toks) == 1:
+        log("참고: DATA_GO_KR_KEY에 키 말고 다른 글자도 들어 있어서 키 모양인 부분만 골라 썼어요. Secrets 값을 키만 남게 고쳐 두면 좋아요.")
+        return toks[0]
+    return key
+
+
 def denied_why(code, txt, reason=""):
     """인증 거절 응답에서 원인 단서(HTTP 상태, 오류 코드 이름)만 뽑아요. 인증키는 응답에 없어서 로그에 안 남아요."""
     bits = []
@@ -566,6 +577,7 @@ def main():
         if a.license_only: log("확인 끝: 주식 시세는 받아서 써도 되는 상태예요"); return 0
         key = os.environ.get("DATA_GO_KR_KEY", "").strip()
         if not key: raise Stop("DATA_GO_KR_KEY가 비어 있어요. 공공데이터포털 인증키를 깃허브 Secrets에 넣어 주세요(README 2-1).")
+        key = pick_key(key)
         if "%" in key: key = urllib.parse.unquote(key)   # Encoding 키를 넣었을 때
         write_readme(a.store)
         today = dt.datetime.now(KST).date()

@@ -38,15 +38,19 @@ def cls(p):
 def pieces(k, basdt):
     """키 안에 빈칸·줄바꿈이 있으면, 조각마다 길이와 글자 종류만 보여 주고 조각 하나씩을 키로 넣어 봐요(값은 안 보여요)."""
     parts = k.split()
-    if len(parts) < 2: return
+    if len(parts) < 2: return None
     print(f"빈칸·줄바꿈으로 나뉜 조각 {len(parts)}개: " + ", ".join(f"{i}번 {len(p)}자({cls(p)})" for i, p in enumerate(parts, 1)))
-    tries = [(f"{i}번 조각만 키로 넣으면", p) for i, p in enumerate(parts, 1) if len(p) >= 20] + [("빈칸을 모두 지운 키로 넣으면", "".join(parts))]
-    for label, p in tries:
+    tries = [(f"{i}번 조각만 키로 넣으면", f"{i}번 조각({len(p)}자)", p) for i, p in enumerate(parts, 1) if len(p) >= 20]
+    tries.append(("빈칸을 모두 지운 키로 넣으면", "빈칸을 모두 지운 값", "".join(parts)))
+    good = None
+    for label, short, p in tries:
         q = urllib.parse.quote(urllib.parse.unquote(p) if "%" in p else p, safe="")
         for svc, op in F.OPS["stock"]:
             v, why = ask(svc, op, q, basdt)
             if v != "주소 없음": break
         print(f"  {label} → 주식시세정보 {v}: {why}")
+        if v == "정상" and good is None: good = short
+    return good
 
 
 def last_weekday():
@@ -91,7 +95,7 @@ def main():
     forms = [("풀어서 한 번 인코딩(기본)", urllib.parse.quote(urllib.parse.unquote(k) if "%" in k else k, safe=""))]
     if "%" in k: forms.append(("넣은 그대로(Encoding 값)", k))
     basdt = last_weekday(); print("물어본 날짜:", basdt, "(시세가 없는 날이어도 키 판정은 돼요)")
-    pieces(k, basdt)
+    good_piece = pieces(k, basdt)
     seen = {}
     for kind in ("stock", "index", "etf"):
         for label, key_q in forms:
@@ -110,6 +114,9 @@ def main():
         elif not v: msg = "모든 주소가 '없음'으로 나와요. 주소가 바뀌었을 수 있어요(Claude에게 알려 주세요)"
         else: msg = "다른 이유로 막혔어요: " + ", ".join(sorted(set(v)))
         print(f"판정 {NAMES[kind]}: {msg}")
+    if good_piece:
+        print(f"결론: 키 자체는 정상이고 등록도 돼 있어요. Secrets의 DATA_GO_KR_KEY에 키 말고 다른 글자가 빈칸·줄바꿈으로 같이 들어가 있어요. "
+              f"{good_piece}만 남겨 주세요. (시세 갱신 작업은 키 모양인 부분만 골라 쓰니 지금도 돌아가요)"); return 1
     if ok == {"stock", "index", "etf"}:
         print("결론: 키가 정상이에요. '시세 갱신과 배포'를 다시 돌리면 돼요."); return 0
     if not ok and all("키 미등록" in v for v in seen.values()):
