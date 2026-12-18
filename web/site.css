@@ -38,9 +38,10 @@ strong{color:var(--ink)}
 .num{font-variant-numeric:tabular-nums}
 .tbl{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.55}
-th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;overflow-wrap:break-word}   /* 표 칸은 낱말 단위로만 줄바꿈(한 글자씩 세로로 쪼개지지 않게). 넘치면 .tbl 안에서 옆으로 밀어 봐요 */
+@media (max-width:420px){th,td{padding:8px 9px}}
 tr:last-child td{border-bottom:0}
-th{background:var(--soft);font-weight:700;color:var(--ink);white-space:nowrap}
+th{background:var(--soft);font-weight:700;color:var(--ink)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .box{background:var(--soft);border-radius:14px;padding:14px 18px;margin:18px 0}
 .box p:first-child{margin-top:0}.box p:last-child{margin-bottom:0}
