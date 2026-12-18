@@ -353,7 +353,7 @@ body.ingame #topStat{display:none}
 .rkbar{display:flex;height:9px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--line)}.rkbar i{display:block;height:100%}.rkbar .l{background:var(--red)}.rkbar .s{background:var(--blue)}.rkbar .w{background:#9ba0ad}
 .rkl{display:block;font-size:13px;color:var(--ink2)}.rkl .u{color:var(--red)}.rkl .d{color:var(--blue)}
 .rk .chip{margin-top:8px;min-height:36px}
-.rkt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.rkt th{font-weight:400;color:var(--ink2);text-align:left;padding:4px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.rkt td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}.rkt td:last-child,.rkt th:last-child{text-align:right;white-space:nowrap}.rkt td:first-child{width:42px;font:400 15px var(--px)}.rkt tr.me td{background:var(--soft);font-weight:700}.rkt tr.gap td{border-bottom:0;color:var(--ink2);text-align:center;padding:2px}
+.rkt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.rkt th{font-weight:400;color:var(--ink2);text-align:left;padding:4px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.rkt td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}.rkt td:last-child,.rkt th:last-child{text-align:right;white-space:nowrap}.rkt td:nth-child(3){white-space:nowrap}.rkt td:first-child{width:42px;font:400 15px var(--px)}.rkt tr.me td{background:var(--soft);font-weight:700}.rkt tr.gap td{border-bottom:0;color:var(--ink2);text-align:center;padding:2px}
 .rkh2{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:92px;margin-top:10px}.rkh2 i{display:block;background:#c9cad2;border-radius:4px 4px 0 0;min-height:2px}.rkh2 i.dn{background:#9db8f5}.rkh2 i.up{background:#f3a3a7}.rkh2 i.me{outline:2px solid var(--ink);outline-offset:1px}
 .rkx{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:11px;line-height:1.2;color:var(--ink2);text-align:center;margin-top:4px;word-break:keep-all}
 .rklev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rklev span{font-size:13px;padding:3px 8px;border-radius:8px;background:var(--soft)}
@@ -469,6 +469,7 @@ textarea{width:100%;min-height:150px;font:15px/1.5 var(--tx);color:var(--ink);ba
 <div id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 
 <style>
+#achT{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:50;display:grid;gap:6px;width:min(440px,calc(100% - 24px));pointer-events:none}   /* 업적 알림은 결과 화면 아래 버튼 바로 위에(제목·손익을 가리지 않게) */
 #toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;display:grid;gap:6px;width:min(440px,calc(100% - 24px));pointer-events:none}
 .toast{background:var(--toast);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:up .2s ease-out}
 .toast.r{background:var(--red)}.toast.b{background:var(--blue)}.toast.n{background:#2a2d39}.toast.g{background:#f0b40f;color:#2b1b00;font-weight:700}
@@ -578,7 +579,7 @@ body.noscroll{overflow:hidden}
 #coach .ctip .nx{margin-top:8px;min-height:40px}
 @media (prefers-reduced-motion:reduce){#coach .ring{animation:none}}
 </style>
-<div id="toasts" aria-live="polite"></div>
+<div id="toasts" aria-live="polite"></div><div id="achT" aria-live="polite"></div>
 <div id="story" hidden></div>
 <div id="coach" hidden></div>
 <div id="fx" aria-hidden="true"></div>
@@ -823,7 +824,7 @@ function antMood(el,m){el.innerHTML=antSVG({mood:m})}
 /* ---------- ui helpers ---------- */
 function toast(t,c=''){const box=$('#toasts');while(box.children.length>=2)box.firstChild.remove();const d=document.createElement('div');d.className='toast '+c;d.textContent=t;box.append(d);setTimeout(()=>d.remove(),2500)}
 let mOpen=false,mClose=null;
-function modal(html,onClose){$('#sheet').innerHTML=`<button class="x" data-close aria-label="닫기">×</button>`+html;$('#modal').hidden=false;mOpen=true;mClose=onClose||null;$('#sheet').scrollTop=0}
+function modal(html,onClose){{const t=$('#achT');if(t)t.textContent=''}$('#sheet').innerHTML=`<button class="x" data-close aria-label="닫기">×</button>`+html;$('#modal').hidden=false;mOpen=true;mClose=onClose||null;$('#sheet').scrollTop=0}
 function closeModal(){if(!mOpen)return;$('#modal').hidden=true;mOpen=false;const f=mClose;mClose=null;if(f)f()}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
@@ -987,7 +988,7 @@ function rewardFX(amount,from,opt){opt=opt||{};const tier=rewardTier(amount);
   a.onfinish=()=>{p.remove();if(i%3===0)beep(2200+Math.random()*400,.03,'square',.012)}}}
 
 /* ---------- screens ---------- */
-function show(id){for(const s of ['lobby','game','result'])$('#'+s).hidden=s!==id;document.body.classList.toggle('ingame',id==='game');window.scrollTo(0,0);if(id==='lobby')lobby();else{stopBoard();bannerOff();liveOff()}}
+function show(id){for(const s of ['lobby','game','result'])$('#'+s).hidden=s!==id;if(id!=='result'){const t=$('#achT');if(t)t.textContent=''}document.body.classList.toggle('ingame',id==='game');window.scrollTo(0,0);if(id==='lobby')lobby();else{stopBoard();bannerOff();liveOff()}}
 function balTxt(t){const el=$('#bal');el.textContent=t;el.style.fontSize=t.length>19?'16px':t.length>16?'19px':''}
 function topBar(){CU++;balTxt(man(S.bal));$('#dn b').textContent=(S.att.streak||0)+'일';const ic=$('#bSnd');ic.querySelectorAll('.w').forEach(p=>p.hidden=!S.set.snd);ic.querySelector('.x').hidden=S.set.snd}
 $('#bSnd').onclick=()=>{S.set.snd=!S.set.snd;save();topBar();if(S.set.snd)sfx.coin()};
@@ -1498,8 +1499,10 @@ const ACHM=Object.fromEntries(ACH.map(a=>[a.k,a]));
 function achCheck(res){const out=[];for(const a of ACH){if(S.ach[a.k])continue;let ok=false;try{ok=a.g?a.pg()>=a.g:!!a.ok(res)}catch(e){}
   if(ok){S.ach[a.k]=todayKey();out.push(a.k);if(a.rw&&!S.own.acc.includes(a.rw))S.own.acc.push(a.rw)}}
  if(out.length&&!S.eq.tman)S.eq.title=out[out.length-1];return out}   // 칭호를 직접 고른 적이 없으면 새 업적 칭호를 바로 달아요
-function achToast(){const L=R&&R.newAch;if(!L||!L.length)return;R.newAch=null;const res=R.res;
- setTimeout(()=>{L.forEach((k,i)=>setTimeout(()=>{if($('#result').hidden||!R||R.res!==res)return;const a=ACHM[k];sfx.win();toast(`업적 달성: ${a.nm}${a.rw?` · 보상 ${ACC[a.rw].nm}`:''}`,'g')},i*1400))},res&&res.mode==='daily'?2600:1500)}   // 정체 공개를 본 뒤에
+function achPop(t){const box=$('#achT');while(box.children.length>=2)box.firstChild.remove();const d=document.createElement('div');d.className='toast g';d.textContent=t;box.append(d);setTimeout(()=>d.remove(),2800)}
+function achToast(){const L=R&&R.newAch;if(!L||!L.length)return;R.newAch=null;const res=R.res,q=L.slice();
+ const nx=()=>{if($('#result').hidden||!R||R.res!==res)return;if(mOpen){setTimeout(nx,600);return}const k=q.shift();if(!k)return;const a=ACHM[k];sfx.win();achPop(`★ 업적 달성: ${a.nm}${a.rw?` · 보상 ${ACC[a.rw].nm}`:''}`);if(q.length)setTimeout(nx,1400)};
+ setTimeout(nx,res&&res.mode==='daily'?2600:1500)}   // 정체 공개를 본 뒤에
 function ttlUI(){const el=$('#ttl');if(!el)return;const a=ACHM[S.eq.title],sv=S.st.surv||0;el.hidden=!a&&sv<1;
  el.innerHTML=(a?`<b>${esc(a.nm)}</b>`:'')+(a&&sv?'<span class="sep"> · </span>':'')+(sv?`<span class="sv">청산 없이 ${fi(sv)}판</span>`:'');el.classList.remove('two');if(a&&sv&&el.scrollWidth>el.clientWidth+1)el.classList.add('two');el.setAttribute('aria-label',(a?'칭호 '+a.nm+', ':'')+'강제청산 없이 이어 간 판 '+sv+'판. 누르면 업적')}
 $('#ttl').onclick=()=>recModal('ach');
