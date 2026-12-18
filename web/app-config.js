@@ -63,4 +63,4 @@ window.GUKJANG_DATA_BASE = '';
 
 /* 오늘의 차트 순위표 서버 주소 (README 9단계, 서버 코드는 worker/ 폴더).
    비워 두면 순위표가 안 보이고 아무것도 보내지 않아요. 이용자는 메뉴 > 설정에서 순위표 올리기를 끌 수 있어요. */
-window.GUKJANG_RANK = { api: '' };
+window.GUKJANG_RANK = { api: 'https://api.gukjang.net' };   // 12/18 서버 켬
