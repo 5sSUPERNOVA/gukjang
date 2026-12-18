@@ -42,9 +42,16 @@ if (!t.j || !t.j.ok || t.j.a.roi !== a.roi || t.j.b.roi !== b.roi) { console.err
 const META = JSON.parse(fs.readFileSync(new URL('../../web/stocks.json', import.meta.url), 'utf8')), mid = new Set(META.map(m => m.id)), dec = new Map();
 for (const x of SC) { const r = D.find(y => y.id === x.s); if (r && !dec.has(x.s)) dec.set(x.s, decode(r)); }
 const SL = st.stScenList(SC, id => dec.get(id) || null, id => mid.has(id), 40);
-const today = t.j.today, daily = st.stDaily(SL, today).id;
+const today = t.j.today, daily = st.stDaily(SL, today, SC).id;
 if (daily !== t.j.daily) { console.error('::error::오늘의 차트가 게임과 달라요', daily, t.j.daily); process.exit(1); }
 const v = await get('/v1/daily?day=' + today + '&scen=' + daily);
 console.log('board', v.s, JSON.stringify(v.j).slice(0, 400));
 if (!v.j || !v.j.ok) process.exit(1);
-console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트(${daily})가 게임과 같아요. 오늘 참가 ${v.j.n}명`);
+const m = Math.floor(today / 100), sv = await get('/v1/season?m=' + m);   // 월 시즌 순위
+console.log('season', sv.s, JSON.stringify(sv.j).slice(0, 300));
+if (!sv.j || !sv.j.ok || sv.j.m !== m) { console.error('::error::월 시즌 순위를 못 읽었어요'); process.exit(1); }
+const op = await fetch(base + '/v1/ops', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify({ v: 2, app: 'gukjang', day: String(today), plat: 'web', first: 0, c: {} }) });   // 빈 보고(숫자를 더하지 않아요)
+const oj = await op.json().catch(() => null);
+console.log('ops', op.status, JSON.stringify(oj));
+if (!oj || !oj.ok) { console.error('::error::운영 통계 받는 곳이 응답하지 않아요'); process.exit(1); }
+console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트(${daily})가 게임과 같아요. 오늘 참가 ${v.j.n}명, 이달 시즌 ${sv.j.n}명`);

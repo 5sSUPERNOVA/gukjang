@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>국장생존기 운영 통계</title>
+<style>
+body{margin:0;background:#f4f5f8;color:#191a23;font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 8px}
+.sm{color:#5b5f6e;font-size:13.5px;margin:4px 0}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+input,select,button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #cfd2dc;background:#fff;color:inherit}
+input{flex:1 1 220px}button{background:#191a23;color:#fff;border-color:#191a23;cursor:pointer}
+#msg{min-height:1.6em;color:#5b5f6e}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.tile{background:#fff;border-radius:14px;padding:12px 14px}.tile span{display:block;color:#5b5f6e;font-size:13px}.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums;margin-top:2px}.tile small{color:#5b5f6e;font-size:12px}
+.wrap{overflow-x:auto;background:#fff;border-radius:14px;padding:4px 6px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+caption{text-align:left;color:#5b5f6e;font-size:13px;padding:8px 6px 4px}
+th,td{padding:7px 8px;border-bottom:1px solid #eceef3;white-space:nowrap}th{font-weight:600;color:#5b5f6e;text-align:right}th:first-child,td:first-child{text-align:left}td{text-align:right}
+tr:last-child td{border-bottom:0}
+</style>
+</head>
+<body>
+<main>
+<h1>국장생존기 운영 통계</h1>
+<p class="sm">운영자만 보는 화면이에요. 깃허브 비밀 값 <code>STATS_KEY</code>에 넣은 값을 적으면 순위표 서버에서 날짜별 합계를 불러와요. 적은 값은 이 브라우저에만 저장돼요. 만드는 법은 README 7단계에 있어요.</p>
+<p class="sm">이용자 기기 번호 없이 하루 합계만 모아요. 메뉴에서 '익명 이용 통계 보내기'를 끈 이용자는 빠져요. 날짜는 이용자 기기의 날짜예요.</p>
+<form id="f"><input id="k" type="password" autocomplete="off" placeholder="STATS_KEY" aria-label="STATS_KEY"><select id="n" aria-label="기간"><option value="14">최근 14일</option><option value="35" selected>최근 35일</option><option value="90">최근 90일</option><option value="400">최근 400일</option></select><button>불러오기</button></form>
+<p id="msg" role="status"></p>
+<section id="out"></section>
+</main>
+<script src="app-config.js"></script>
+<script>
+const API=String((window.GUKJANG_RANK||{}).api||'https://api.gukjang.net').replace(/\/+$/,'');
+const $=s=>document.querySelector(s),K='gukjang-stats-key';
+const PL={reward_margin:'추가 증거금',reward_ticket:'분석기 이용권',reward_ipo:'공모주 청약',reward_grant:'재기 지원금',reward_insurance:'휴장일 보험',reward:'보상형',next:'판 사이',tv:'객장 TV',ticker:'시세 전광판',strip:'차트 광고띠',rewarded:'보상형 대기 화면',interstitial:'전면 광고 자리'};
+const PV={admob:'AdMob',h5:'H5(애드센스)',house:'직판',none:'없음'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fi=n=>Math.round(n||0).toLocaleString('ko-KR'),pc=(a,b)=>b?(a/b*100).toFixed(a/b<.1?1:0)+'%':'-',md=k=>`${Math.floor(k/100)%100}/${k%100}`;
+const kN=k=>Math.round(Date.UTC(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100)/864e5),kOf=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()*10000+(t.getUTCMonth()+1)*100+t.getUTCDate()};
+const msg=t=>{$('#msg').textContent=t};
+$('#k').value=localStorage.getItem(K)||'';
+$('#f').onsubmit=e=>{e.preventDefault();load()};
+if($('#k').value)load();
+async function load(){const key=$('#k').value.trim();if(!key){msg('STATS_KEY를 적어 주세요.');return}localStorage.setItem(K,key);msg('불러오는 중이에요…');$('#out').innerHTML='';
+ try{const r=await fetch(`${API}/v1/stats?days=${$('#n').value}`,{headers:{authorization:'Bearer '+key}});const j=await r.json().catch(()=>null);
+  if(r.status===404)return msg('서버에 STATS_KEY가 아직 없어요. README 7단계대로 깃허브 비밀 값을 넣고 순위표 서버 배포를 다시 돌려 주세요.');
+  if(r.status===401)return msg('STATS_KEY가 맞지 않아요.');
+  if(!j||!j.ok)throw new Error('HTTP '+r.status);
+  msg(`${md(j.from)}~${md(j.to)} 불러옴`);draw(j)}catch(e){msg('불러오지 못했어요: '+e.message)}}
+function draw(j){const D=new Map(j.days.map(x=>[x.day,x.c])),Q=new Map((j.daily||[]).map(x=>[x.day,x]));
+ const days=[...new Set([...D.keys(),...Q.keys()])].sort((a,b)=>b-a);
+ if(!days.length){$('#out').innerHTML='<p>아직 모인 숫자가 없어요.</p>';return}
+ const c=d=>D.get(d)||{},g=(d,k)=>c(d)[k]||0,sum=(cc,re)=>Object.entries(cc).filter(([k])=>re.test(k)).reduce((a,[,v])=>a+v,0);
+ const all={};for(const d of days)for(const [k,v] of Object.entries(c(d)))all[k]=(all[k]||0)+v;
+ const ret=d=>{const n=kOf(kN(d)+1);return D.has(n)?[g(n,'u:ret1'),g(d,'u:dau')]:null};   // 다음 날 다시 온 기기 / 그날 방문 기기
+ // 요약: 오늘을 뺀 최근 7일
+ const today=j.to,last7=days.filter(d=>d<today).slice(0,7),avg=f=>last7.length?last7.reduce((a,d)=>a+f(d),0)/last7.length:0;
+ const r7=last7.map(ret).filter(Boolean),rN=r7.reduce((a,x)=>a+x[0],0),rD=r7.reduce((a,x)=>a+x[1],0);
+ const pos=sum(all,/^g:pos:/),liq=sum(all,/^g:liq:/),dq=Q.size?[...Q.values()].reduce((a,x)=>a+x.n,0):0,dau=sum(all,/^u:dau$/);
+ let h=!last7.length?`<h2>최근 7일 (오늘 빼고)</h2><p class="sm">아직 지난 날 숫자가 없어요. 내일부터 요약이 나와요.</p>`:`<h2>최근 ${last7.length}일 (오늘 빼고)</h2><div class="tiles">
+  <div class="tile"><span>하루 방문 기기</span><b>${fi(avg(d=>g(d,'u:dau')))}</b><small>새 기기 하루 ${fi(avg(d=>g(d,'u:new')))}</small></div>
+  <div class="tile"><span>다음 날 다시 온 비율</span><b>${pc(rN,rD)}</b><small>${fi(rN)} / ${fi(rD)}</small></div>
+  <div class="tile"><span>하루 끝낸 판</span><b>${fi(avg(d=>sum(c(d),/^g:fin:/)))}</b><small>방문 기기당 ${(avg(d=>sum(c(d),/^g:fin:/))/Math.max(1,avg(d=>g(d,'u:dau')))).toFixed(1)}판</small></div>
+  <div class="tile"><span>오늘의 차트 참여</span><b>${pc(avg(d=>g(d,'g:fin:daily')),avg(d=>g(d,'u:dau')))}</b><small>방문 기기 중 끝낸 비율</small></div>
+  <div class="tile"><span>강제청산 비율 (기간 전체)</span><b>${pc(liq,pos)}</b><small>포지션을 잡은 ${fi(pos)}판 중</small></div>
+ </div>`;
+ h+=`<h2>날짜별</h2><div class="wrap"><table><caption>다음 날 다시 온 비율 = 다음 날 '어제도 온' 기기 / 그날 방문 기기. 순위표 참가는 서버가 받은 오늘의 차트 결과 수.</caption><tr><th>날짜</th><th>방문 기기</th><th>새 기기</th><th>다음 날 다시 옴</th><th>빠른 매매</th><th>오늘의 차트</th><th>관망</th><th>강제청산</th><th>순위표 참가</th></tr>`+
+  days.map(d=>{const r=ret(d),p=sum(c(d),/^g:pos:/),q=Q.get(d);return `<tr><td>${md(d)}</td><td>${fi(g(d,'u:dau'))}</td><td>${fi(g(d,'u:new'))}</td><td>${r?pc(r[0],r[1]):'-'}</td><td>${fi(g(d,'g:fin:quick'))}</td><td>${fi(g(d,'g:fin:daily'))}</td><td>${fi(sum(c(d),/^g:watch:/))}</td><td>${p?pc(sum(c(d),/^g:liq:/),p):'-'}</td><td>${q?fi(q.n)+(q.pos?` (청산 ${pc(q.liq,q.pos)})`:''):'-'}</td></tr>`}).join('')+'</table></div>';
+ // 레버리지 분포
+ const levs=[...new Set(Object.keys(all).filter(k=>/^g:lev:/.test(k)).map(k=>+k.split(':')[3]))].sort((a,b)=>a-b),lq=sum(all,/^g:lev:quick:/),ld=sum(all,/^g:lev:daily:/);
+ if(levs.length)h+=`<h2>고른 레버리지 (기간 전체)</h2><div class="wrap"><table><tr><th>레버리지</th><th>빠른 매매</th><th>오늘의 차트</th></tr>${levs.map(l=>`<tr><td>${l}배</td><td>${fi(all['g:lev:quick:'+l])} (${pc(all['g:lev:quick:'+l]||0,lq)})</td><td>${fi(all['g:lev:daily:'+l])} (${pc(all['g:lev:daily:'+l]||0,ld)})</td></tr>`).join('')}</table></div>`;
+ // 광고
+ const rw={};for(const [k,v] of Object.entries(all)){const m=/^n:(ro|rv|rs):([a-z0-9]+):(.+)$/.exec(k);if(!m)continue;const id=m[2]+'|'+m[3];rw[id]=rw[id]||{ro:0,rv:0,rs:0,pv:m[2],pl:m[3]};rw[id][m[1]]+=v}
+ const rws=Object.values(rw).sort((a,b)=>b.ro-a.ro);
+ if(rws.length)h+=`<h2>보상형 광고 (기간 전체)</h2><div class="wrap"><table><tr><th>자리</th><th>광고</th><th>제안</th><th>끝까지 시청</th><th>건너뜀</th><th>시청률</th></tr>${rws.map(x=>`<tr><td>${esc(PL[x.pl]||x.pl)}</td><td>${esc(PV[x.pv]||x.pv)}</td><td>${fi(x.ro)}</td><td>${fi(x.rv)}</td><td>${fi(x.rs)}</td><td>${pc(x.rv,x.rv+x.rs)}</td></tr>`).join('')}</table></div>`;
+ const it=Object.entries(all).filter(([k])=>/^n:it:/.test(k));
+ if(it.length)h+=`<h2>판 사이 전면 광고 (기간 전체)</h2><div class="wrap"><table><tr><th>광고</th><th>횟수</th></tr>${it.map(([k,v])=>`<tr><td>${esc(PV[k.split(':')[2]]||k.split(':')[2])}</td><td>${fi(v)}</td></tr>`).join('')}</table></div>`;
+ const hs={};for(const [k,v] of Object.entries(all)){const m=/^h:(i|c):([a-z_]+):(.+)$/.exec(k);if(!m)continue;const b=m[3];hs[b]=hs[b]||{i:0,c:0,pl:{}};hs[b][m[1]]+=v;if(m[1]==='i')hs[b].pl[m[2]]=(hs[b].pl[m[2]]||0)+v}
+ const hl=Object.entries(hs).sort((a,b)=>b[1].i-a[1].i);
+ if(hl.length)h+=`<h2>직판 광고주 (기간 전체)</h2><div class="wrap"><table><caption>광고주에게 노출 수를 보고할 때 이 숫자를 써요. 실제 광고 수익은 애드센스·AdMob 화면이 정답이에요.</caption><tr><th>광고주</th><th>노출</th><th>클릭</th><th>클릭률</th><th>자리별 노출</th></tr>${hl.map(([b,x])=>`<tr><td>${esc(b)}</td><td>${fi(x.i)}</td><td>${fi(x.c)}</td><td>${pc(x.c,x.i)}</td><td>${esc(Object.entries(x.pl).map(([p,n])=>(PL[p]||p)+' '+fi(n)).join(', '))}</td></tr>`).join('')}</table></div>`;
+ $('#out').innerHTML=h}
+</script>
+</body>
+</html>

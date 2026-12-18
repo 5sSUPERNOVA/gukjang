@@ -2,15 +2,19 @@
    - POST /v1/daily   오늘의 차트 결과 올리기. 게임이 보낸 수익률은 믿지 않고, 매매 기록(acts)을 차트 데이터로 다시 계산해요.
                       정산 규칙은 게임과 같은 src/settle.js를 그대로 써요.
    - GET  /v1/daily?day=20261218&scen=…&dev=…   상위 10명, 롱·숏·관망 분포, 레버리지 분포, 수익률 분포, 내 순위
+   - GET  /v1/season?m=202612&dev=…   월 시즌 순위(이달·지난달). 날마다 끝내기 10점 + 그날 앞선 비율로 0~40점(settle.js stSeaPts), 달마다 새로 세요
+   - POST /v1/ops     익명 운영 통계(하루 횟수). 기기 번호 없이 날짜별 항목 합계에만 더해요
+   - GET  /v1/stats   운영 통계 보기. 비밀 값 STATS_KEY가 있을 때만 열려요(Authorization: Bearer …)
    - GET  /health, /v1/selftest   배포 확인용
    저장하는 것: 날짜, 차트, 익명 기기 번호, 자동 닉네임, 달고 있는 칭호(게임의 칭호 목록에 있는 이름표만), 방향·레버리지·수익률. IP는 날마다 바뀌는 해시로 바꿔
-   하루 올리기 횟수 제한에만 써요(원래 IP는 저장하지 않아요). 35일이 지나면 지워요. */
+   하루 올리기 횟수 제한에만 써요(원래 IP는 저장하지 않아요). 35일이 지나면 지워요.
+   시즌 점수(달, 기기 번호, 닉네임, 칭호, 점수, 참가 일수)는 다음 달 말까지 두고 지워요. 운영 통계는 날짜별 항목 합계만 400일 둬요. */
 import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
 
-const { stSim, stNick, stDaily, stScenList, ST } = settle;
+const { stSim, stNick, stDaily, stScenList, stSeaPts, ST } = settle;
 const VERSION = 1, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
@@ -18,15 +22,28 @@ const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net'];
 const SC = new Map(SCEN.map(x => [x.id, x]));
 const DEVRE = /^[0-9a-f]{16,40}$/;
 const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
-const ttlOf = v => (typeof v === 'string' && TTL.has(v) ? v : '');
+const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([at])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미) 또는 t(시즌 상위 10%)
+const ttlOf = v => {
+  if (typeof v !== 'string') return '';
+  if (TTL.has(v)) return v;
+  const m = SEAKEY.exec(v); if (!m) return '';
+  const mm = +(m[1] + m[2]); return mm >= SEA_M0 && mm <= monOf(kst(Date.now() + DAY)) ? v : '';
+};
 
 const kNum = k => Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / DAY);
 const kst = ms => { const d = new Date(ms + 9 * 3600e3); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 const hex = u => [...u].map(b => b.toString(16).padStart(2, '0')).join('');
+const keyOf = n => { const t = new Date(n * DAY); return t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); };
+const addDay = (k, n) => keyOf(kNum(k) + n);
+const monOf = k => Math.floor(k / 100);
+const prevMon = m => (m % 100 === 1 ? m - 89 : m - 1);   // 202701 → 202612
+const lastDay = m => addDay((m % 100 === 12 ? m + 89 : m + 1) * 100 + 1, -1);   // 그 달 마지막 날
+const SEA_M0 = monOf(ST.S0), OPSMAX = 500, OPSKEYS = 600, OPSKEEP = 400;
+const OPKEY = /^[a-tv-z]{1,2}(:[0-9a-zA-Z가-힣ㄱ-ㅎ ._-]{1,30}){1,4}$/;   // 게임이 세는 항목 이름(u:로 시작하는 건 서버가 세요)
 
 function cors(req) {
   const o = req.headers.get('origin') || '';
-  const h = { 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' };
+  const h = { 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400', vary: 'origin' };
   if (ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) h['access-control-allow-origin'] = o;
   return h;
 }
@@ -99,7 +116,7 @@ async function submit(req, env) {
   const now = Date.now(), day = +b.day, sc = SC.get(String(b.scen || '')), dir = +b.dir, lev = +b.lev, dev = String(b.dev || ''), nk = Math.max(0, Math.min(9999, b.nk | 0));
   if (!sc) return bad(req, 'scen');
   if (![kst(now - DAY), kst(now), kst(now + DAY)].includes(day)) return bad(req, 'day');
-  if (stDaily(await scenList(env), day).id !== sc.id) return bad(req, 'not daily');   // 그날의 오늘의 차트만 받아요
+  if (stDaily(await scenList(env), day, SCEN).id !== sc.id) return bad(req, 'not daily');   // 그날의 오늘의 차트만 받아요
   if (!DEVRE.test(dev)) return bad(req, 'dev');
   if (![1, 0, -1].includes(dir)) return bad(req, 'dir');
   if (dir && !(day >= DLEV_FROM ? DLEVS : LEVS).includes(lev)) return bad(req, 'lev');
@@ -116,10 +133,40 @@ async function view(req, env, url) {
   const out = await rank(env).view(day, sc.id, DEVRE.test(dev) ? dev : '');
   return json(req, out, 200, { 'cache-control': 'private, max-age=15' });
 }
+async function season(req, env, url) {
+  const m = +url.searchParams.get('m'), dev = url.searchParams.get('dev') || '', cm = monOf(kst(Date.now()));
+  if (!(m === cm || m === prevMon(cm)) || m < SEA_M0) return bad(req, 'month');   // 이달과 지난달만
+  const out = await rank(env).season(m, DEVRE.test(dev) ? dev : '');
+  return json(req, out, 200, { 'cache-control': 'private, max-age=30' });
+}
+async function opsPost(req, env) {   // 게임이 하루 횟수를 보내요(sendBeacon). 기기 번호는 받지도 저장하지도 않아요
+  const txt = await req.text(); if (txt.length > 8192) return bad(req, 'size');
+  let b; try { b = JSON.parse(txt); } catch (e) { return bad(req, 'json'); }
+  if (!b || b.app !== 'gukjang' || !(b.v === 1 || b.v === 2)) return bad(req, 'app');
+  const today = kst(Date.now()), day = +b.day;
+  if (!Number.isInteger(day) || day < addDay(today, -7) || day > addDay(today, 1)) return bad(req, 'day');
+  const c = {}; let n = 0;
+  if (b.c && typeof b.c === 'object') for (const k of Object.keys(b.c)) { if (n >= 60) break; const x = Math.floor(+b.c[k]); if (OPKEY.test(k) && x >= 1 && x <= 5000) { c[k] = x; n++; } }
+  const first = b.first === 1 || b.first === true, g = Math.floor(+b.gap), gap = b.v === 2 && first && g >= 0 && g <= 3650 ? g : null;
+  const plat = ['web', 'ios', 'android'].includes(b.plat) ? b.plat : 'web';
+  return json(req, await rank(env).ops(day, plat, first, gap, c, req.headers.get('cf-connecting-ip') || ''));
+}
+async function same(a, b) {   // 비밀 값 비교 (해시끼리, 걸리는 시간이 같게)
+  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
+  const x = await h(a), y = await h(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
+async function stats(req, env, url) {   // 운영자만: 깃허브 비밀 값 STATS_KEY를 넣었을 때만 열려요. web/stats.html이 불러요
+  const key = String(env.STATS_KEY || '');
+  if (key.length < 12) return json(req, { ok: false, err: 'off' }, 404);
+  const got = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!got || !(await same(got, key))) return json(req, { ok: false, err: 'auth' }, 401);
+  const n = Math.max(1, Math.min(OPSKEEP, Math.floor(+url.searchParams.get('days')) || 35));
+  return json(req, await rank(env).stats(n));
+}
 async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러서 게임과 같은 값이 나오는지 봐요
   const sc = SC.get('covid_ss') || SCEN[0], { s, e } = await chart(env, sc);
   const a = stSim(s, e, 1, 5, []), b = stSim(s, e, -1, 10, [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]);
-  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today: kst(Date.now()), daily: stDaily(await scenList(env), kst(Date.now())).id, scen_n: (await scenList(env)).length });
+  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today: kst(Date.now()), daily: stDaily(await scenList(env), kst(Date.now()), SCEN).id, scen_n: (await scenList(env)).length });
 }
 
 export default {
@@ -131,6 +178,9 @@ export default {
       if (url.pathname === '/v1/selftest') return await selftest(req, env);
       if (url.pathname === '/v1/daily' && req.method === 'POST') return await submit(req, env);
       if (url.pathname === '/v1/daily' && req.method === 'GET') return await view(req, env, url);
+      if (url.pathname === '/v1/season' && req.method === 'GET') return await season(req, env, url);
+      if (url.pathname === '/v1/ops' && req.method === 'POST') return await opsPost(req, env);
+      if (url.pathname === '/v1/stats' && req.method === 'GET') return await stats(req, env, url);
       return json(req, { ok: false, err: 'not found' }, 404);
     } catch (e) {
       return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500);
@@ -147,6 +197,21 @@ function add(g, r) {
   let lo = 0, hi = g.rois.length; while (lo < hi) { const m = (lo + hi) >> 1; if (g.rois[m] >= r.roi) lo = m + 1; else hi = m; }
   g.rois.splice(lo, 0, r.roi);   // 큰 수익률부터
   if (g.top.length < 10 || r.roi > g.top[g.top.length - 1].roi) { g.top.push({ nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, roi: r.roi, liq: !!r.liq }); g.top.sort((a, b) => b.roi - a.roi); if (g.top.length > 10) g.top.length = 10; }
+}
+/* 그날 결과 → 시즌 점수. 같은 기기가 그날 여러 차트에 있으면(드문 경우) 높은 점수 하나만 */
+function ptsOf(g, out) {
+  const R = g.rois, n = R.length;
+  for (const [dev, x] of g.devs) {
+    let p = 10;
+    if (x.dir && n && x.roi != null) {
+      let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (R[m] > x.roi) a = m + 1; else b = m; }   // 나보다 높은 사람 수
+      let c = a, d = n; while (c < d) { const m = (c + d) >> 1; if (R[m] >= x.roi) c = m + 1; else d = m; }   // 나보다 높거나 같은 사람 수
+      p = stSeaPts(n - c, c - a, n);
+    }
+    const o = out.get(dev);
+    if (!o || p > o.p) out.set(dev, { p, nick: x.nick, ttl: x.ttl || '' });
+  }
+  return out;
 }
 const EDGES = [-0.5, -0.2, 0, 0.2, 0.5, 1];   // 수익률 분포 칸: -50% 아래, -50~-20, -20~0, 0~20, 20~50, 50~100, 100% 이상
 function board(g, dev) {
@@ -171,7 +236,9 @@ export class Rank extends DurableObject {
       try { this.sql.exec("ALTER TABLE sub ADD COLUMN ttl TEXT NOT NULL DEFAULT ''"); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
       this.meta('schema', 2);
     }
-    this.G = new Map();
+    this.sql.exec('CREATE TABLE IF NOT EXISTS spts (m INTEGER NOT NULL, dev TEXT NOT NULL, nick TEXT NOT NULL, ttl TEXT NOT NULL, pts INTEGER NOT NULL, days INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (m, dev))');   // 월 시즌 점수 (끝난 날만 더해 둠)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ops (day INTEGER PRIMARY KEY, c TEXT NOT NULL)');   // 운영 통계: 날짜별 항목 합계(JSON) 한 줄
+    this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.ver = 0;
   }
   meta(k, v) {
     if (v === undefined) { const r = this.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray(); return r.length ? r[0].v : null; }
@@ -195,8 +262,83 @@ export class Rank extends DurableObject {
   clean() {   // 하루 한 번: 35일 지난 결과, 이틀 지난 횟수 기록을 지워요
     const today = kst(Date.now()); if (this._clean === today) return; this._clean = today;
     if (this.meta('clean') === String(today)) return; this.meta('clean', today);
+    try { this.fold(); } catch (e) { console.log('fold', String((e && e.message) || e)); }   // 지우기 전에 끝난 날의 시즌 점수부터 더해 둬요(실패해도 순위표 올리기는 계속)
     this.sql.exec('DELETE FROM sub WHERE day < ?', kst(Date.now() - KEEP * DAY));
     this.sql.exec('DELETE FROM lim WHERE day < ?', kst(Date.now() - 2 * DAY));
+    this.sql.exec('DELETE FROM spts WHERE m < ?', prevMon(monOf(today)));   // 시즌 점수는 지난달까지만
+    this.sql.exec('DELETE FROM ops WHERE day < ?', kst(Date.now() - OPSKEEP * DAY));
+  }
+  /* ---------- 월 시즌 ---------- */
+  scensOf(d) {   // 그날 결과가 있는 차트들 (보통 오늘의 차트 하나)
+    let s = this.DS.get(d);
+    if (!s) { s = new Set(this.sql.exec('SELECT DISTINCT scen FROM sub WHERE day = ?', d).toArray().map(r => r.scen)); this.DS.set(d, s); while (this.DS.size > 6) this.DS.delete(this.DS.keys().next().value); }
+    return s;
+  }
+  dayPts(d) { const out = new Map(); for (const sc of this.scensOf(d)) ptsOf(this.group(d, sc), out); return out; }
+  sfin() { return +(this.meta('sfin') || 0) || addDay(ST.S0, -1); }   // 시즌 점수에 더한 마지막 날
+  fold() {   // 결과가 더 올라올 수 없는 날(오늘 - 2일까지)을 시즌 점수 표에 한 번씩 더해요
+    const lim = kst(Date.now() - 2 * DAY); let f = this.sfin();
+    if (f >= lim) return;
+    if (kNum(lim) - kNum(f) > KEEP + 2) f = addDay(lim, -(KEEP + 1));   // 오래 쉬었으면 결과가 남아 있는 날부터
+    while (f < lim) {
+      const d = addDay(f, 1), m = monOf(d), P = this.dayPts(d);
+      this.ctx.storage.transactionSync(() => {
+        for (const [dev, x] of P) this.sql.exec('INSERT INTO spts (m, dev, nick, ttl, pts, days, last) VALUES (?, ?, ?, ?, ?, 1, ?) ON CONFLICT (m, dev) DO UPDATE SET pts = pts + excluded.pts, days = days + 1, nick = excluded.nick, ttl = excluded.ttl, last = excluded.last', m, dev, x.nick, x.ttl, x.p, d);
+        this.meta('sfin', d);
+      });
+      f = d;
+    }
+  }
+  season(m, dev) {
+    this.fold();
+    const sf = this.sfin(), last = lastDay(m), fin = sf >= last, key = sf + '|' + (fin ? 0 : this.ver);
+    let L = this.SL.get(m);
+    if (!L || L.key !== key) {
+      const T = new Map(), mk = m + '|' + sf;
+      let rows = this.SM.get(mk);
+      if (!rows) { rows = this.sql.exec('SELECT dev, nick, ttl, pts, days FROM spts WHERE m = ?', m).toArray(); this.SM.set(mk, rows); while (this.SM.size > 3) this.SM.delete(this.SM.keys().next().value); }
+      for (const r of rows) T.set(r.dev, { nick: r.nick, ttl: r.ttl, pts: r.pts, days: r.days });
+      if (!fin) {   // 아직 결과가 올라오는 날(어제·오늘)은 메모리의 순위로 바로 더해요
+        const end = Math.min(last, kst(Date.now() + DAY));
+        for (let d = addDay(Math.max(sf, addDay(m * 100 + 1, -1)), 1); d <= end; d = addDay(d, 1)) {
+          for (const [dv, x] of this.dayPts(d)) { const t = T.get(dv); if (t) { t.pts += x.p; t.days++; t.nick = x.nick; t.ttl = x.ttl; } else T.set(dv, { nick: x.nick, ttl: x.ttl, pts: x.p, days: 1 }); }
+        }
+      }
+      const arr = [...T].map(([dv, x]) => Object.assign({ dev: dv }, x)).sort((a, b) => b.pts - a.pts || b.days - a.days || (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0));
+      L = { key, arr, idx: new Map(arr.map((x, i) => [x.dev, i])) };
+      this.SL.set(m, L); while (this.SL.size > 2) this.SL.delete(this.SL.keys().next().value);
+    }
+    const A = L.arr, n = A.length, rk = i => { let a = 0, b = i; while (a < b) { const q = (a + b) >> 1; if (A[q].pts > A[i].pts) a = q + 1; else b = q; } return a + 1; };
+    const o = { ok: true, m, final: fin, n, from: m === SEA_M0 ? ST.S0 : m * 100 + 1, to: last, top: A.slice(0, 10).map((x, i) => ({ rank: rk(i), nick: x.nick, ttl: x.ttl, pts: x.pts, days: x.days })) };
+    const i = dev ? L.idx.get(dev) : undefined;
+    if (i !== undefined) { const x = A[i], r = rk(i); o.me = { rank: r, nick: x.nick, ttl: x.ttl, pts: x.pts, days: x.days, t: fin && n >= 10 && r <= Math.ceil(n * 0.1) }; }   // t: 시즌 상위 10% 칭호를 받을 수 있는지
+    return o;
+  }
+  /* ---------- 운영 통계 ---------- */
+  ops(day, plat, first, gap, c, ip) {
+    const t = kst(Date.now());
+    if (!this.OPL || this.OPL.day !== t) this.OPL = { day: t, m: new Map() };   // IP별 하루 횟수 상한(메모리에서만 세고 저장하지 않아요)
+    const k0 = this.OPL.m.get(ip) || 0; this.OPL.m.set(ip, k0 + 1);
+    if (k0 >= OPSMAX) return { ok: true, skip: 1 };
+    const keys = Object.keys(c); if (!keys.length && !first) return { ok: true };
+    let C = this.OPC.get(day);
+    if (!C) { const r = this.sql.exec('SELECT c FROM ops WHERE day = ?', day).toArray(); C = r.length ? JSON.parse(r[0].c) : {}; this.OPC.set(day, C); while (this.OPC.size > 3) this.OPC.delete(this.OPC.keys().next().value); }
+    let nk = Object.keys(C).length;
+    const add = (k, n) => { if (C[k] === undefined) { if (nk >= OPSKEYS) return; nk++; } C[k] = (C[k] || 0) + n; };
+    for (const k of keys) add(k, c[k]);
+    if (first) {   // 그 기기의 그날 첫 보고: 방문 기기 수, 새 기기, 지난 방문에서 며칠 만에 왔는지(게임이 계산해서 보내요)
+      add('u:dau', 1); add('u:dau:' + plat, 1);
+      if (gap != null) add(gap === 0 ? 'u:new' : gap === 1 ? 'u:ret1' : gap <= 7 ? 'u:ret7' : 'u:back', 1);
+    }
+    this.sql.exec('INSERT INTO ops (day, c) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET c = excluded.c', day, JSON.stringify(C));
+    this.clean();
+    return { ok: true };
+  }
+  stats(n) {
+    const from = kst(Date.now() - (n - 1) * DAY);
+    const days = this.sql.exec('SELECT day, c FROM ops WHERE day >= ? ORDER BY day', from).toArray().map(r => ({ day: r.day, c: JSON.parse(r.c) }));
+    const daily = this.sql.exec('SELECT day, COUNT(*) AS n, SUM(CASE WHEN dir <> 0 THEN 1 ELSE 0 END) AS pos, SUM(liq) AS liq FROM sub WHERE day >= ? GROUP BY day ORDER BY day', from).toArray();
+    return { ok: true, from, to: kst(Date.now()), days, daily };
   }
   async submit(row, ip) {
     const g = this.group(row.day, row.scen), dup = g.devs.has(row.dev);
@@ -206,6 +348,8 @@ export class Rank extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO sub (day, scen, dev, nick, ttl, dir, lev, roi, liq, half, auto, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', row.day, row.scen, row.dev, row.nick, row.ttl, row.dir, row.lev, row.roi, row.liq ? 1 : 0, row.half ? 1 : 0, row.auto, Date.now());
       this.sql.exec('INSERT INTO lim (day, ip, n) VALUES (?, ?, 1) ON CONFLICT (day, ip) DO UPDATE SET n = n + 1', row.day, ipk);
       add(g, row);
+      const ds = this.DS.get(row.day); if (ds) ds.add(row.scen);
+      this.ver++;
       this.clean();
     }
     const o = board(g, row.dev); o.dup = dup; return o;   // 같은 기기가 같은 날 두 번 올리면 처음 것만 남아요

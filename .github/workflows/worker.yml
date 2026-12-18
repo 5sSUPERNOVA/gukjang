@@ -1,6 +1,7 @@
 # 순위표 서버(worker/ 폴더)를 Cloudflare에 올려요. 무료 요금(Workers + Durable Objects)으로 돌아가요.
 # 저장소 > Settings > Secrets and variables > Actions 에 CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID 를 넣어요 (README 9단계).
 # 비밀 값이 없으면 배포를 건너뛰어요(실패로 나오지 않아요). 순위표 서버 주소: https://api.gukjang.net
+# 같은 서버가 월 시즌 순위와 익명 운영 통계도 받아요. STATS_KEY(선택)를 넣으면 운영 통계 보기가 열려요 (README 7단계).
 name: 순위표 서버 배포
 
 on:
@@ -67,6 +68,25 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: CLOUDFLARE_API_TOKEN="$CF_T" CLOUDFLARE_ACCOUNT_ID="$CF_A" npx --yes wrangler@4 deploy
+      # (선택) 운영 통계 보기(gukjang.net/stats.html)용 열쇠. 깃허브 Secrets에 STATS_KEY를 넣으면 서버에도 넣어요.
+      # 없으면 통계 보기만 꺼져 있고, 통계 모으기는 그대로 돼요 (README 7단계). 값과 계정 정보는 로그에 찍지 않아요.
+      - name: 운영 통계 보기 열쇠 넣기 (있을 때만)
+        if: steps.key.outputs.ok == '1'
+        working-directory: worker
+        env:
+          SK: ${{ secrets.STATS_KEY }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          SK="$(printf %s "$SK" | tr -d '[:space:]')"
+          if [ -z "$SK" ]; then echo "STATS_KEY가 없어서 운영 통계 보기는 꺼 둬요(통계 모으기는 그대로)"; exit 0; fi
+          if [ ${#SK} -lt 12 ]; then echo "::warning::STATS_KEY가 ${#SK}자라 너무 짧아요(12자 이상). 통계 보기는 꺼 둬요"; exit 0; fi
+          echo "::add-mask::$SK"
+          if printf %s "$SK" | CLOUDFLARE_API_TOKEN="$CF_T" CLOUDFLARE_ACCOUNT_ID="$CF_A" npx --yes wrangler@4 secret put STATS_KEY > /tmp/sk.log 2>&1; then
+            echo "STATS_KEY를 서버에 넣었어요(${#SK}자)"
+          else
+            echo "::warning::STATS_KEY를 서버에 넣지 못했어요. 순위표는 그대로 돌아가요"
+            grep -iE "error|✘" /tmp/sk.log | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/(가림)/g' | tail -3 || true
+          fi
       - name: 서버 확인 (새 주소는 인증서가 나오는 데 몇 분 걸릴 수 있어요)
         if: steps.key.outputs.ok == '1'
         run: node worker/test/live-check.mjs https://api.gukjang.net

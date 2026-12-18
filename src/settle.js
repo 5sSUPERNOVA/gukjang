@@ -2,7 +2,7 @@
    게임은 판 중간의 이벤트(강제청산, 손절·익절 선) 시점을 stHit로 찾고,
    서버(worker/)는 stSim으로 매매 기록을 처음부터 다시 계산해 순위표 수익률을 정해요.
    이 파일을 바꾸면 게임과 서버가 함께 바뀌어요. */
-var ST = { P: 20, FEE: 0.001, FUND: 0.005, DAY0: 20261215 };   // DAY0: 오늘의 차트 #1인 날
+var ST = { P: 20, FEE: 0.001, FUND: 0.005, DAY0: 20261215, S0: 20261218 };   // DAY0: 오늘의 차트 #1인 날, S0: 월 시즌 점수를 세기 시작한 날(순위표를 연 날)
 
 /* 한 캔들 안의 가격 경로: 시가 → (저가·고가 중 먼저 닿는 쪽) → 종가, 세 구간을 같은 시간씩 */
 function stCpts(s, i) { var o = s.o[i], h = s.h[i], l = s.l[i], c = s.c[i]; return c >= o ? [o, l, h, c] : [o, h, l, c]; }
@@ -94,25 +94,49 @@ function stSim(s, e, dir, lev, acts) {
 function stScenList(SC, ser, meta, H) {
   return SC.filter(function (sc) { var s = ser(sc.s); if (s) { var e = s.d.indexOf(stKNum(+sc.e)); return e >= H && e + ST.P <= s.n; } return !!meta(sc.s); });
 }
-/* 오늘의 차트: 날짜(YYYYMMDD)마다 시나리오 하나. 한 바퀴(n일) 동안 모든 시나리오가 한 번씩 나오고, 바퀴마다 순서를 새로 섞어요.
-   바퀴가 바뀔 때 지난 바퀴 마지막 m일의 차트가 새 바퀴 첫 m일에 또 나오지 않게 가운데 칸과만 바꿔요(끝 m칸은 그대로 둬서 다음 바퀴 계산과 맞아요) */
+/* 오늘의 차트: 날짜(YYYYMMDD)마다 시나리오 하나. 한 바퀴 동안 모든 시나리오가 한 번씩 나오고, 바퀴마다 순서를 새로 섞어요.
+   바퀴가 바뀔 때 지난 바퀴 마지막 m일의 차트가 새 바퀴 첫 m일에 또 나오지 않게 가운데 칸과만 바꿔요(끝 m칸은 그대로 둬서 다음 바퀴 계산과 맞아요).
+   새 차트: add(YYYYMMDD)가 있는 시나리오는 그날 오늘의 차트로 처음 나와요(모두가 처음 보는 차트). 그날은 기존 순서를 하루 쉬고,
+   다음 바퀴부터 다른 차트와 같이 섞여요. 그래서 새 차트를 더해도 지난날·오늘·새 차트 전날까지의 오늘의 차트는 그대로예요(add는 늘 이틀 뒤부터).
+   SC: 시세가 있는 시나리오(stScenList), ALL: 시나리오 전체. 새 차트 날짜는 시세가 늦게 들어와도 순서가 흔들리지 않게 ALL에서 세요 */
 function stKNum(k) { return Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / 864e5); }
-function stDaily(SC, t) {
-  var n = SC.length, dn = stKNum(t) - stKNum(ST.DAY0), cy = Math.floor(dn / n), k = dn - cy * n;
-  var ord = function (c) {
-    var h = function (id) { var x = (2166136261 ^ c) >>> 0; for (var i = 0; i < id.length; i++) { x ^= id.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; };
-    return SC.slice().sort(function (a, b) { return h(a.id) - h(b.id) || (a.id < b.id ? -1 : 1); });
+function stDaily(SC, t, ALL) {
+  var tn = stKNum(t), d0 = stKNum(ST.DAY0), A = ALL || SC, has = {}, deb = {}, dd = [], i, j;
+  SC.forEach(function (x) { has[x.id] = 1; });
+  A.forEach(function (x) { if (x.add) { var n = stKNum(+x.add); if (!deb[n]) dd.push(n); deb[n] = 1; } });
+  dd.sort(function (a, b) { return a - b; });
+  var byId = function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; };
+  if (deb[tn]) { var nw = SC.filter(function (x) { return x.add && stKNum(+x.add) === tn; }).sort(byId); if (nw.length) return nw[0]; }   // 새 차트 날
+  var bi = function (n) { var k = n - d0; for (var q = 0; q < dd.length && dd[q] < n; q++) if (dd[q] >= d0) k--; return k; };   // 새 차트 날을 뺀 기존 차트 날 번호
+  var base = SC.filter(function (x) { return !x.add; }), NEWS = A.filter(function (x) { return x.add; }).map(function (x) { return { x: x, b: bi(stKNum(+x.add)) }; });
+  var pool = function (s) { return base.concat(NEWS.filter(function (o) { return o.b < s; }).map(function (o) { return o.x; })); };   // 새 차트는 나온 날 뒤에 시작하는 바퀴부터
+  var ord = function (L, c) {
+    var h = function (id) { var x = (2166136261 ^ c) >>> 0; for (var q = 0; q < id.length; q++) { x ^= id.charCodeAt(q); x = Math.imul(x, 16777619) >>> 0; } return x; };
+    return L.slice().sort(function (a, b) { return h(a.id) - h(b.id) || (a.id < b.id ? -1 : 1); });
   };
-  var o = ord(cy), m = Math.min(7, Math.floor(n / 3));
+  var dn = bi(tn), s = 0, cy = 0, P = pool(0), prev = null;
+  if (!P.length) return SC[0];
+  if (dn < 0) { cy = Math.floor(dn / P.length); s = cy * P.length; }   // DAY0 전 날짜(쓰지 않지만 예전과 같게)
+  else while (dn >= s + P.length) { prev = P; s += P.length; cy++; P = pool(s); }
+  var o = ord(P, cy), n = P.length, m = Math.min(7, Math.floor(n / 3));
   if (cy > 0 && m > 0) {
-    var tail = {}; ord(cy - 1).slice(n - m).forEach(function (x) { tail[x.id] = 1; });
-    for (var i = 0, j = m; i < m; i++) if (tail[o[i].id]) { while (j < n - m && tail[o[j].id]) j++; if (j < n - m) { var w = o[i]; o[i] = o[j]; o[j] = w; j++; } }
+    var tail = {}, pv = ord(prev || P, cy - 1); pv.slice(pv.length - m).forEach(function (x) { tail[x.id] = 1; });
+    for (i = 0, j = m; i < m; i++) if (tail[o[i].id]) { while (j < n - m && tail[o[j].id]) j++; if (j < n - m) { var w = o[i]; o[i] = o[j]; o[j] = w; j++; } }
   }
-  return o[k];
+  var k = dn - s;
+  for (i = 0; i < n; i++) { var c = o[(k + i) % n]; if (has[c.id]) return c; }   // 시세가 아직 없는 새 차트 자리는 다음 차트로
+  return SC[0];
 }
 /* 순위표 닉네임: 기기 번호(dev)와 바꾼 횟수(nk)로만 정해요. 직접 쓰는 이름이 없어서 욕설·개인정보 걱정이 없어요 */
+/* 월 시즌 점수: 오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 다른 사람 중 몇 %를 앞섰는지(수익률이 같으면 반씩)로 0~40점 더.
+   L: 나보다 낮은 사람 수, E: 나와 같은 사람 수(나 포함), n: 포지션을 잡고 끝낸 사람 수. 1등 50점, 꼴찌 10점, 혼자면 30점.
+   크게 걸어 1등을 해도 하루 50점이 끝이라 매일 꾸준히 하는 사람이 앞서요 */
+function stSeaPts(L, E, n) { return 10 + (n > 1 ? Math.round(40 * (L + (E - 1) / 2) / (n - 1)) : n === 1 ? 20 : 0); }
+/* 개근 개미 시즌 칭호: 그 달에 오늘의 차트를 끝낸 날 수. 첫 시즌(2026년 12월)은 12/18부터라 10일 */
+function stNeed(m) { return m === Math.floor(ST.S0 / 100) ? 10 : 20; }
+
 var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '꼼꼼한', '씩씩한', '반짝이는', '묵묵한', '부지런한', '대담한', '신중한', '유쾌한', '차분한', '날쌘', '끈질긴', '배짱 있는', '눈치 빠른', '계획적인', '낙천적인'];
 var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
 function stHash(t) { var x = 2166136261 >>> 0; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
 function stNick(dev, nk) { var k = String(dev) + ':' + (nk | 0), h = stHash(k), g = stHash('#' + k); return ST_ADJ[h % ST_ADJ.length] + ' ' + ST_NOUN[Math.floor(h / ST_ADJ.length) % ST_NOUN.length] + ' ' + (1000 + g % 9000); }
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed };
