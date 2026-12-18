@@ -2,6 +2,9 @@
 // 쓰는 법: node worker/test/live-check.mjs https://api.gukjang.net
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import dns from 'node:dns';
+// 깃허브 러너는 IPv6로 밖에 못 나가요(ENETUNREACH). 새 주소는 IPv4부터 써 봐요.
+dns.setDefaultResultOrder('ipv4first');
 const require = createRequire(import.meta.url);
 const st = require('../../src/settle.js');
 const base = (process.argv[2] || 'https://api.gukjang.net').replace(/\/+$/, '');
@@ -12,12 +15,12 @@ async function get(p) {
   return { s: r.status, j, t: t.slice(0, 300), acao: r.headers.get('access-control-allow-origin') };
 }
 let up = false;
-for (let i = 0; i < 48 && !up; i++) {
+for (let i = 0; i < 90 && !up; i++) {   // 새 주소는 DNS가 퍼지는 데 몇 분 걸려요(최대 15분 기다려요)
   try { const h = await get('/health'); if (h.j && h.j.ok) { up = true; console.log('health', JSON.stringify(h.j), 'cors', h.acao); break; } console.log('health', h.s, h.t); }
   catch (e) { console.log('아직 안 열림:', String((e && e.cause && e.cause.code) || (e && e.message) || e)); }
   await sleep(10000);
 }
-if (!up) { console.error('::error::8분 안에 서버 주소가 열리지 않았어요. Cloudflare > Workers & Pages > gukjang-api > Settings > Domains & Routes에서 api.gukjang.net 상태를 봐 주세요.'); process.exit(1); }
+if (!up) { console.error('::error::15분 안에 서버 주소가 열리지 않았어요. Cloudflare > Workers & Pages > gukjang-api > Settings > Domains & Routes에서 api.gukjang.net 상태를 봐 주세요.'); process.exit(1); }
 
 const kNum = k => Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / 864e5);
 function decode(r) {
