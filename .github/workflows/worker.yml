@@ -49,6 +49,18 @@ jobs:
         if: steps.key.outputs.ok == '1'
         with:
           node-version: '22'
+      # Cloudflare는 계정에 workers.dev 주소가 있어야 Worker를 올려 줘요(우리는 그 주소를 쓰지 않고 api.gukjang.net만 써요).
+      # 그 주소는 대시보드에서 Workers & Pages 화면을 처음 열 때 저절로 생겨요. 주소 이름은 로그에 찍지 않아요.
+      - name: workers.dev 주소 확인
+        if: steps.key.outputs.ok == '1'
+        run: |
+          c="$(curl -s -H "Authorization: Bearer $CF_T" "https://api.cloudflare.com/client/v4/accounts/$CF_A/workers/subdomain" \
+            | python3 -c 'import json,sys;d=json.load(sys.stdin);print("ok" if d.get("success") else ",".join(str(e.get("code")) for e in (d.get("errors") or [])) or "?")' 2>/dev/null || echo "?")"
+          case "$c" in
+            ok) echo "workers.dev 주소가 있어요" ;;
+            *10007*) echo "::error::Cloudflare 계정에 workers.dev 주소가 아직 없어요. 대시보드 주소창에서 dash.cloudflare.com/(계정 ID)/workers/onboarding 을 열어 주소를 만든 뒤 다시 돌려 주세요 (README 9단계)"; exit 1 ;;
+            *) echo "::notice::workers.dev 주소를 확인하지 못했어요(코드 $c). 그대로 올려 볼게요" ;;
+          esac
       - name: Cloudflare에 올리기
         if: steps.key.outputs.ok == '1'
         working-directory: worker
