@@ -110,6 +110,13 @@ jobs:
           ENABLE_FX: ${{ vars.ENABLE_FX }}
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
         run: python3 tools/update_data.py --out web --prev web/manifest.json
+      - uses: actions/setup-node@v5
+        if: steps.fsc.outputs.deploy == 'true'
+        with:
+          node-version: '22'
+      - name: 오늘의 차트 일정 고정 (web/daily/날짜.json, 앞으로 4일까지. 이미 고정한 날은 바꾸지 않아요. 게임과 순위표 서버가 이 파일을 같이 읽어요)
+        if: steps.fsc.outputs.deploy == 'true'
+        run: node tools/daily.mjs --out web
       - name: 바뀐 내용 저장 (받는 사이 저장소에 다른 변경이 올라왔으면 그 위에 이번 시세를 다시 얹어 올려요)
         run: |
           git config user.name "gukjang-bot"
@@ -161,3 +168,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # 배포 뒤 확인: 순위표 서버가 방금 올린 사이트의 오늘 고정 일정을 읽어서 그 차트로 확인·정산하는지 봐요.
+  # 실패해도 사이트는 이미 배포됐어요(게임과 서버는 같은 규칙으로 계산해서 순위표는 돌아가요). 실패 알림으로 알려 주는 용도예요.
+  check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: 방금 배포한 상태로 맞추기 (봇이 저장한 시세·일정 포함)
+        run: |
+          git fetch --depth=1 origin "$GITHUB_REF_NAME"
+          git reset --hard FETCH_HEAD
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: 순위표 서버가 고정 일정으로 도는지 확인
+        run: node worker/test/live-check.mjs https://api.gukjang.net --need-pin
