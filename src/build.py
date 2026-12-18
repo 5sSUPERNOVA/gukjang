@@ -12,7 +12,10 @@ src/index.src.html(게임 원본), src/scenarios.json(시나리오), src/settle.
 원본 속 표시 규칙
   /*@dev*/ ... /*@/dev*/       개발용에만 남는 부분
   /*@hook*/ ... /*@/hook*/     개발용과 자동 테스트(--hook)에만 남는 부분
-  <!--@pub--> ... <!--@/pub--> 공개용에만 남는 부분 (app-config.js와 애드센스 불러오기)
+  <!--@pub--> ... <!--@/pub--> 공개용에만 남는 부분 (app-config.js와 애드센스 불러오기, 첫 화면 아래 소개 글, 글 링크)
+
+공개용(web/index.html)을 만들 때는 글 페이지(src/pages/ → web/guide/, web/learn/ …)와
+sitemap.xml, robots.txt도 src/pages.py로 같이 만들고 링크가 깨졌는지 확인해요.
 """
 import argparse, json, os, re, sys
 
@@ -51,3 +54,9 @@ dst = a.out or os.path.join(here, "..", "dev.html" if a.dev else os.path.join("w
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
 open(dst, "w", encoding="utf-8").write(out)
 print(("개발용" if a.dev else "공개용") + (" + 테스트 훅" if a.hook and not a.dev else ""), "빌드 완료:", os.path.normpath(dst), f"{len(out):,}자")
+if not a.dev and not a.hook and not a.out:   # 공개용 기본 빌드일 때만 글 페이지도 다시 만들어요 (테스트 빌드는 건드리지 않아요)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gj_pages", os.path.join(here, "pages.py"))
+    pg = importlib.util.module_from_spec(spec); spec.loader.exec_module(pg)
+    ps = pg.build(os.path.normpath(os.path.join(here, "..", "web")))
+    print(f"글 페이지 {len(ps)}개, sitemap.xml, robots.txt 완료")

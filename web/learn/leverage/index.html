@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>레버리지와 강제청산: 몇 % 움직이면 끝날까 | 국장생존기</title>
+<meta name="description" content="레버리지가 손익을 몇 배로 키우는지, 레버리지별로 몇 % 반대로 가면 강제청산되는지 표로 정리하고, 갭 위험과 신용거래·반대매매, 레버리지 ETF가 제자리걸음에서 잃는 이유까지 설명해요.">
+<link rel="canonical" href="https://gukjang.net/learn/leverage/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="국장생존기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="레버리지와 강제청산: 몇 % 움직이면 끝날까">
+<meta property="og:description" content="레버리지가 손익을 몇 배로 키우는지, 레버리지별로 몇 % 반대로 가면 강제청산되는지 표로 정리하고, 갭 위험과 신용거래·반대매매, 레버리지 ETF가 제자리걸음에서 잃는 이유까지 설명해요.">
+<meta property="og:url" content="https://gukjang.net/learn/leverage/">
+<meta name="theme-color" content="#e5323b">
+<meta name="google-adsense-account" content="ca-pub-8639659848381173">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="../../site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://gukjang.net/"},{"@type":"ListItem","position":2,"name":"국장 교실","item":"https://gukjang.net/learn/"},{"@type":"ListItem","position":3,"name":"레버리지와 강제청산","item":"https://gukjang.net/learn/leverage/"}]}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"레버리지와 강제청산: 몇 % 움직이면 끝날까","description":"레버리지가 손익을 몇 배로 키우는지, 레버리지별로 몇 % 반대로 가면 강제청산되는지 표로 정리하고, 갭 위험과 신용거래·반대매매, 레버리지 ETF가 제자리걸음에서 잃는 이유까지 설명해요.","inLanguage":"ko","datePublished":"2026-12-18","dateModified":"2026-12-18","mainEntityOfPage":"https://gukjang.net/learn/leverage/","author":{"@type":"Organization","name":"국장생존기","url":"https://gukjang.net/"},"publisher":{"@type":"Organization","name":"국장생존기","url":"https://gukjang.net/"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="sh">
+ <div class="sh-in"><a class="logo" href="../../">국장생존기</a><a class="play" href="../../">게임 하기</a></div>
+ <nav class="snav" aria-label="사이트 메뉴"><a href="../../guide/">게임 방법</a><a href="../../learn/" aria-current="page">국장 교실</a><a href="../../glossary/">용어 사전</a><a href="../../faq/">자주 묻는 질문</a><a href="../../about/">소개</a></nav>
+</header>
+<main id="main">
+<article>
+<nav class="crumb" aria-label="현재 위치"><a href="../../">홈</a> › <a href="../../learn/">국장 교실</a> › <span aria-current="page">레버리지와 강제청산</span></nav>
+<h1>레버리지와 강제청산: 몇 % 움직이면 끝날까</h1>
+<p class="meta">고친 날 2026. 12. 18. · 읽는 데 2분</p>
+<p class="lead">레버리지는 지렛대라는 뜻이에요. 내 돈보다 큰 금액을 굴려서 같은 가격 변화로 더 큰 손익을 내는 방법이에요. 벌 때도 커지지만 잃을 때도 똑같이 커져서, 가격이 조금만 반대로 가도 판이 끝날 수 있어요.</p>
+
+<h2>증거금과 포지션</h2>
+<p>이번 거래에 거는 내 돈이 <strong>증거금</strong>, 실제로 굴리는 금액이 <strong>포지션</strong>이에요. 증거금 100만 원으로 5배 레버리지를 쓰면 포지션은 500만 원이에요. 이제 가격이 1% 움직이면 손익은 500만 원의 1%인 5만 원, 증거금 기준으로는 5%예요. <strong>내 손익률 = 가격 변화율 × 레버리지</strong>로 기억하면 돼요.</p>
+
+<h2>레버리지별 청산 거리</h2>
+<p>손실이 증거금만큼 커지면 더 버틸 돈이 없어서 포지션이 강제로 정리돼요. 이게 <strong>강제청산</strong>이고, 그 가격이 <strong>청산가</strong>예요. 수수료를 빼고 보면 청산가까지의 거리는 '100 ÷ 레버리지' %예요.</p>
+<div class="tbl"><table>
+<tr><th class="n">레버리지</th><th class="n">가격 1%에 내 손익</th><th class="n">청산까지 반대 방향 거리</th><th class="n">100에 롱을 잡았다면 청산가</th></tr>
+<tr><td class="n">1배</td><td class="n">1%</td><td class="n">100%</td><td class="n">0 (사실상 없음)</td></tr>
+<tr><td class="n">2배</td><td class="n">2%</td><td class="n">50%</td><td class="n">50</td></tr>
+<tr><td class="n">3배</td><td class="n">3%</td><td class="n">약 33.3%</td><td class="n">약 66.7</td></tr>
+<tr><td class="n">5배</td><td class="n">5%</td><td class="n">20%</td><td class="n">80</td></tr>
+<tr><td class="n">10배</td><td class="n">10%</td><td class="n">10%</td><td class="n">90</td></tr>
+<tr><td class="n">20배</td><td class="n">20%</td><td class="n">5%</td><td class="n">95</td></tr>
+<tr><td class="n">50배</td><td class="n">50%</td><td class="n">2%</td><td class="n">98</td></tr>
+</table></div>
+<p>숏은 방향만 반대예요. 100에서 5배 숏을 잡았다면 120이 청산가예요.</p>
+<p>국내 주식은 하루에 최대 ±30%까지 움직여요. 그래서 3배까지는 하한가 하루만으로는 청산까지 가지 않지만, 5배부터는 하루 만에 청산될 수 있어요. 국장에서 하루 10% 움직임은 드물지 않아서, 10배 이상은 매일이 아슬아슬해요.</p>
+
+<h2>갭은 청산가를 건너뛰어요</h2>
+<p>장이 닫힌 사이 큰 소식이 나오면 다음 날 시가가 전날 종가와 크게 벌어져 열려요. 청산가가 95인데 다음 날 90에서 시작하면, 95에서 멈추지 않고 90에서 정리돼요. 실제 선물이나 차액결제거래(CFD)에서는 이때 손실이 증거금보다 커져 빚이 남을 수도 있어요.</p>
+
+<h2>실제 시장의 레버리지</h2>
+<ul>
+<li><strong>신용거래</strong>: 증권사에서 돈을 빌려 주식을 사요. 이자를 내야 하고, 주가가 떨어져 담보 가치가 증권사가 정한 비율 아래로 내려가면 담보를 더 넣으라는 연락을 받아요. 못 넣으면 증권사가 주식을 강제로 팔아요. 이걸 <strong>반대매매</strong>라고 해요.</li>
+<li><strong>미수거래</strong>: 결제일까지 돈을 채우기로 하고 가진 돈보다 많이 사는 거래예요. 결제일까지 못 채우면 역시 반대매매가 나가요.</li>
+<li><strong>선물</strong>: 처음부터 증거금으로 거래하는 상품이에요. 매일 손익을 정산하고, 증거금이 기준 아래로 떨어지면 채워 넣어야 해요.</li>
+<li><strong>레버리지 ETF</strong>: 지수의 하루 수익률을 2배로 따라가는 상품이에요. 하루 기준이라 여러 날 들고 있으면 결과가 '그 기간 지수 수익률의 2배'와 달라져요.</li>
+</ul>
+<div class="box"><p><strong>레버리지 ETF가 제자리걸음에서 잃는 이유.</strong> 지수가 첫날 10% 오르고 다음 날 10% 내리면 지수는 100 → 110 → 99로 1% 빠져요. 하루 수익률을 2배로 따라가는 ETF는 100 → 120 → 96으로 4% 빠져요. 오르내림이 클수록 이 차이가 커져요.</p></div>
+
+<h2>레버리지를 다룰 때 지킬 것</h2>
+<ol>
+<li>들어가기 전에 청산가부터 확인하세요. '얼마 벌까'보다 '어디서 끝나나'가 먼저예요.</li>
+<li>그 종목이 평소 하루에 몇 % 움직이는지 보고, 청산까지 거리를 그보다 넉넉히 두세요.</li>
+<li>잃은 뒤 바로 배율을 올려 만회하려고 하지 마세요. 연속으로 잃을 때 계좌가 가장 빨리 비어요.</li>
+</ol>
+
+<div class="game">
+<ul>
+<li>레버리지는 1·2·3·5·10·20배이고, 메뉴 &gt; 설정의 극한 모드를 켜면 50배까지 골라요. 오늘의 차트는 순위표가 배율 싸움이 되지 않게 5배까지예요.</li>
+<li>진입 전 요약에 건 돈, 굴리는 돈, 청산까지 남은 %, 수수료가 미리 나와요. 수수료(포지션의 0.1%)와 10배 초과 고배율 비용(건 돈의 0.5%) 때문에 청산가는 위 표보다 조금 가까워요. 20배라면 약 4.9%예요.</li>
+<li>청산가에 가까워지면 판마다 한 번 추가 증거금 20%를 받아 청산가를 밀어낼 수 있어요.</li>
+<li>게임에서는 갭으로 청산가를 건너뛰어도 건 돈보다 더 잃지는 않아요.</li>
+</ul>
+</div>
+</article>
+<nav class="pn" aria-label="이전 글과 다음 글"><a class="prev" href="../../learn/moving-average/"><small>이전 글</small>이동평균선 보는 법</a><a class="next" href="../../learn/stop-loss/"><small>다음 글</small>손절·익절과 물타기</a></nav>
+<aside class="cta"><div><b>읽은 걸 차트로 겪어 보기</b><span>실제 국장 과거 차트로 하는 1분 모의투자 게임이에요. 종목과 날짜는 판이 끝나야 공개돼요.</span></div><a href="../../">게임 하러 가기</a></aside>
+</main>
+<footer class="sf"><div class="sf-in">
+ <nav aria-label="사이트 안내"><a href="../../about/">소개</a><a href="../../privacy.html">개인정보처리방침</a><a href="../../data-license.txt">시세 파일 이용 조건</a><a href="../../about/#contact">문의</a></nav>
+ <p>국장생존기는 모의투자 게임이에요. 투자 권유가 아니며, 게임머니는 실제 돈이나 상품으로 바꿀 수 없어요. 글은 시장 제도와 게임을 이해하도록 돕는 참고 자료이고, 제도는 바뀔 수 있으니 실제 거래 전에는 한국거래소와 증권사 안내를 확인해 주세요.</p>
+ <p>시세: 금융위원회, 공공데이터포털 (공공누리 제1유형, 원자료 한국거래소)</p>
+ <p>© 2026 국장생존기</p>
+</div></footer>
+</body>
+</html>
