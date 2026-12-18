@@ -18,6 +18,7 @@ build.py가 공개용 게임(web/index.html)을 만들 때 이것도 같이 불�
   order        국장 교실 글 순서(숫자). 있으면 국장 교실 목록, 이전·다음 글에 들어가요
   short        국장 교실 목록과 이전·다음 글에 쓰는 짧은 제목
   summary      국장 교실 목록 카드에 나오는 한 줄 소개
+  group        국장 교실 목록에서 묶는 갈래 (아래 GROUPS의 이름 가운데 하나, order가 있으면 꼭 써요)
 본문 속 {{learn_cards}}는 국장 교실 글 카드 목록으로 바뀌어요.
 링크는 상대 주소로 써요(예: ../glossary/#vi). 만든 뒤 깨진 링크와 없는 #이름이 있으면 멈춰요.
 """
@@ -27,6 +28,8 @@ SITE = "https://gukjang.net/"
 PUB_ID = "ca-pub-8639659848381173"   # 애드센스 게시자 ID (app-config.js web.client와 같은 값, 공개 값)
 NAV = [("guide/", "게임 방법", "guide"), ("learn/", "국장 교실", "learn"), ("glossary/", "용어 사전", "glossary"),
        ("faq/", "자주 묻는 질문", "faq"), ("about/", "소개", "about")]
+# 국장 교실 갈래: 목록에 이 순서로 나오고, 같은 갈래 글은 order 순서대로 모여요. (이름, 목록의 #주소)
+GROUPS = [("차트 읽기", "chart"), ("위험 관리", "risk"), ("시장 제도", "rules"), ("지수와 상품", "products")]
 here = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(here, "pages")
 
@@ -76,11 +79,13 @@ def read_minutes(body):
 
 
 def learn_cards(learn, rel):
-    items = []
-    for p in learn:
-        items.append(f'<a class="card" href="{rel}{p["path"]}"><i>{int(p["order"])}</i><b>{esc(p.get("short") or p["title"])}</b>'
-                     f'<span>{esc(p.get("summary", ""))}</span></a>')
-    return '<div class="cards">' + "".join(items) + "</div>"
+    out = []
+    for name, gid in GROUPS:
+        items = [f'<a class="card" href="{rel}{p["path"]}"><i>{int(p["order"])}</i><b>{esc(p.get("short") or p["title"])}</b>'
+                 f'<span>{esc(p.get("summary", ""))}</span></a>' for p in learn if p.get("group") == name]
+        if items:
+            out.append(f'<h2 class="lg" id="{gid}">{esc(name)} <small>{len(items)}편</small></h2><div class="cards">' + "".join(items) + "</div>")
+    return "".join(out)
 
 
 def jsonld(obj):
@@ -147,7 +152,7 @@ def render(p, learn):
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="sh">
  <div class="sh-in"><a class="logo" href="{home}">국장생존기</a><a class="play" href="{home}">게임 하기</a></div>
- <nav class="snav" aria-label="사이트 메뉴">{nav}</nav>
+ <div class="snav-w"><nav class="snav" aria-label="사이트 메뉴">{nav}</nav></div>
 </header>
 <main id="main">
 <article>
@@ -212,6 +217,12 @@ def build(out):
             sys.exit(f"주소가 겹쳐요: {p['path']} ({seen[p['path']]}, {p['file']})")
         seen[p["path"]] = p["file"]
     learn = sorted((p for p in pages if p.get("order")), key=lambda p: float(p["order"]))
+    names = [g for g, _ in GROUPS]
+    for p in learn:
+        if p.get("group") not in names:
+            sys.exit(f"{p['file']}: 머리말 group이 '{p.get('group', '')}'예요. {', '.join(names)} 가운데 하나를 써 주세요")
+    if [p["path"] for p in learn] != [p["path"] for g in names for p in learn if p["group"] == g]:
+        sys.exit("국장 교실 order가 갈래 순서와 달라요: 같은 갈래 글끼리 번호가 이어지게 써 주세요")
     os.makedirs(out, exist_ok=True)
     shutil.copyfile(os.path.join(SRC, "site.css"), os.path.join(out, "site.css"))
     written = []
