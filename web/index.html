@@ -209,6 +209,9 @@ body.ingame #topStat{display:none}
 #cv{display:block;width:100%;height:max(230px,min(44vh,380px))}
 #game.brief #cv{height:clamp(160px,calc(100vh - 505px),340px)}   /* 진입 전: 진입 버튼까지 한 화면에 */
 @supports (height:100svh){#game.brief #cv{height:clamp(160px,calc(100svh - 505px),340px)}}
+#game.act #cv{height:clamp(190px,calc(100vh - 430px),380px)}   /* 판이 도는 동안: 버튼과 자동 정리 줄까지 한 화면에 */
+@supports (height:100svh){#game.act #cv{height:clamp(190px,calc(100svh - 430px),380px)}}
+@supports selector(:has(a)){#game.act:has(#pAdd:not([hidden])) #cv{height:clamp(170px,calc(100svh - 486px),380px)}}
 @media (max-height:720px){   /* 키가 작은 폰(사파리 주소창이 보일 때 포함): 머리 칸과 버튼을 조금 줄여 차트를 지켜요 */
  body.ingame #top{padding-top:8px;padding-bottom:8px}body.ingame #top .ib{width:38px;height:38px}body.ingame #top h1{font-size:22px}
  #brief{gap:8px;padding-top:8px}.dir button{min-height:50px}.opt .chip{min-height:40px}.entry{gap:6px;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}.entry .big{min-height:48px}
@@ -270,12 +273,17 @@ body.ingame #topStat{display:none}
 .link{border:0;background:none;color:var(--ink2);text-decoration:underline;min-height:44px;font-size:14px}
 .pbtn{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .pbtn button[hidden]{display:none}
-.pbtn button{border:2px solid var(--edge);background:var(--paper);border-radius:12px;min-height:56px;font-size:15px;font-weight:700;line-height:1.2;padding:4px}
+.pbtn button{border:2px solid var(--edge);background:var(--paper);border-radius:12px;min-height:56px;font-size:15px;font-weight:700;line-height:1.2;padding:4px;word-break:keep-all}
 .pbtn button small{display:block;font-weight:400;font-size:12px;color:var(--ink2)}
 .pbtn .x{background:var(--inv);border-color:var(--inv);color:var(--onInv)}
 .pbtn .x small{color:inherit;opacity:.78}
 .pbtn button:disabled{opacity:.35}
-.pbtn .ad{border-color:#ef7d00;background:var(--tintY);animation:adhot 1.1s ease-in-out 3}
+.adw{width:100%;margin-top:8px;min-height:48px;border:2px solid #ef7d00;border-radius:12px;background:var(--tintY);color:var(--ink);font-size:15px;font-weight:700;animation:adhot 1.1s ease-in-out 3}
+.adw small{display:block;font-weight:400;font-size:12.5px;color:var(--ink2)}.adw[hidden]{display:none}
+#play .auto{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:nowrap}#play .auto .chip{min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap}
+#play .auto .albl{font-size:13px;color:var(--ink2);white-space:nowrap;margin-right:2px}#play .auto #pSpd{margin-left:auto}
+#play .auto .chip.set{border-color:#ef7d00;color:var(--ink)}#play .auto #pTP.set{border-color:#2e9e5b}
+#pMsg{margin:6px 0 0;font-size:13px;color:var(--ink2);min-height:18px}
 @keyframes adhot{50%{box-shadow:0 0 0 4px rgba(239,125,0,.35)}}
 </style>
 <section id="game" hidden>
@@ -303,10 +311,12 @@ body.ingame #topStat{display:none}
   <div class="pane" id="play" hidden>
     <div class="pbtn">
       <button class="x" id="pExit">지금 정리<small>현재가로 끝내기</small></button>
-      <button id="pAvg">증거금 더 넣기<small>50% · 물타기</small></button>
-      <button class="ad" id="pAdd" hidden>추가 증거금<small>광고 보고 +20%</small></button>
+      <button id="pHalf">절반 정리<small>반은 지금 확정</small></button>
+      <button id="pAvg">더 넣기<small>50% · 물타기</small></button>
     </div>
-    <div class="row"><button class="chip" id="pSpd">속도 1배</button><span class="sub" id="pMsg" style="font-size:13px;color:var(--ink2)"></span></div>
+    <button class="adw" id="pAdd" hidden>추가 증거금 받기 <small>광고 보고 증거금 +20%, 청산가가 멀어져요</small></button>
+    <div class="row auto"><span class="albl" data-term="손절 · 익절 선">자동 정리</span><button class="chip" id="pSL">손절 끔</button><button class="chip" id="pTP">익절 끔</button><button class="chip" id="pSpd">속도 1배</button></div>
+    <p class="sub" id="pMsg"></p>
   </div>
 </section>
 
@@ -331,6 +341,8 @@ body.ingame #topStat{display:none}
 #cvR{display:block;width:100%;height:220px;margin-top:12px;border-radius:12px}
 .reveal .aft{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.55}
 .reveal .aft b{font-weight:700}
+.reveal .bline{margin:6px 0 0;padding:8px 12px;border-radius:12px;border:1px dashed var(--line2);font-size:14px;line-height:1.55;color:var(--ink2)}.reveal .bline b{color:var(--ink);font-weight:700}
+.reveal .bline i{font-style:normal;display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:var(--soft);color:var(--ink);font:400 12px/18px var(--px)}
 .tip{margin:12px 16px 0;padding:12px 14px;border-left:4px solid var(--red);background:var(--tintR);border-radius:0 12px 12px 0;font-size:15px}
 .rbtn{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:.75fr 1fr 1.35fr;gap:8px;margin-top:16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line)}
 .rbtn button{min-height:52px;border-radius:14px;font:700 17px/1.1 var(--px);border:2px solid var(--edge);background:var(--paper);color:var(--ink);padding:0 6px}
@@ -341,7 +353,7 @@ body.ingame #topStat{display:none}
 </style>
 <section id="result" hidden>
   <div class="rhead"><div id="antR"></div><div><h2 id="rTitle"></h2><div class="pnl num" id="rPnl"></div><div class="sub" id="rSub"></div><div class="rbonus" id="rBonus" hidden></div></div></div>
-  <div class="reveal"><small id="rWhen"></small><h3 id="rName"></h3><small id="rScen"></small><p class="aft" id="rAft"></p><p id="rStory"></p><canvas id="cvR" aria-label="정체가 공개된 전체 차트"></canvas></div>
+  <div class="reveal"><small id="rWhen"></small><h3 id="rName"></h3><small id="rScen"></small><p class="aft" id="rAft"></p><p class="bline" id="rBase" hidden></p><p id="rStory"></p><canvas id="cvR" aria-label="정체가 공개된 전체 차트"></canvas></div>
   <div class="tip" id="rTip"></div>
   <div class="dl" id="rDl"></div>
   <div class="rbtn"><button id="rLobby">로비</button><button id="rShare">공유하기</button><button class="pri" id="rNext">한 판 더</button></div>
@@ -572,6 +584,121 @@ body.noscroll{overflow:hidden}
 const DEV=false;
 const DVX=(()=>{try{return JSON.parse(localStorage.getItem('gukjang-dev')||'{}')||{}}catch(e){return {}}})();
 const SCEN=[{"id":"covid_ss","s":"005930","e":"20200303","t":"코로나 폭락장","st":"코로나19가 전 세계로 번지며 2020년 3월 19일 삼성전자는 장중 42,300원까지 밀렸다. 이 폭락장에서 개인투자자들이 삼성전자를 대거 사들인 일이 '동학개미운동'으로 불렸다.","ls":"공포가 극에 달한 날이 바닥이었다. 다만 바닥은 지나고 나서야 보인다.","nw":[["20200312","WHO, 코로나19 팬데믹 선언"]],"nm":null,"tag":""},{"id":"ss_9man","s":"005930","e":"20201211","t":"9만전자","st":"개인 매수세가 몰리며 2021년 1월 11일 장중 96,800원을 찍었다. '10만전자' 기대가 쏟아졌지만, 이 가격을 종가로 다시 넘은 건 4년 9개월 뒤인 2025년 10월이었다.","ls":"모두가 같은 방향을 볼 때가 가장 위험할 수 있다.","nw":[["20210107","코스피, 사상 첫 3,000선 마감"]],"nm":null,"tag":""},{"id":"ss_5man","s":"005930","e":"20220901","t":"5만전자","st":"미국의 가파른 금리 인상과 반도체 업황 둔화 우려 속에 2022년 9월 30일 장중 51,800원까지 내려앉았다.","ls":"물타기는 바닥을 맞혀야만 통한다. 계속 내려가면 손실만 커진다.","nw":[],"nm":null,"tag":""},{"id":"ss_2026","s":"005930","e":"20260602","t":"7배 랠리의 꼭대기","st":"2025년 초 5만원대였던 삼성전자는 2026년 6월 19일 장중 374,500원까지 약 7배 올랐다. 그 뒤 반년 만에 고점의 절반 수준으로 내려왔다.","ls":"급등 뒤 첫 급락이 조정인지 추세 전환인지는 아무도 모른다. 비중 조절이 답이다.","nw":[],"nm":null,"tag":""},{"id":"kospi_covid","s":"KOSPI","e":"20200303","t":"서킷브레이커 두 번","st":"2020년 3월 13일과 19일, 코스피가 장중 8% 넘게 빠지며 서킷브레이커가 발동했다. 19일 종가 1,457.64가 이 폭락장의 바닥이었고, 지수는 10개월 뒤 3,000을 넘었다.","ls":"서킷브레이커는 시장 전체가 잠시 숨을 고르라는 신호다.","nw":[["20200312","WHO, 코로나19 팬데믹 선언"]],"nm":null,"tag":""},{"id":"kospi_3000","s":"KOSPI","e":"20201209","t":"삼천피","st":"2021년 1월 7일 코스피가 사상 처음 3,000선 위에서 마감했다(3,031.68). 코로나 바닥이던 1,457에서 1년도 안 돼 두 배 넘게 오른 셈이다.","ls":"지수가 신기록을 쓰면 '이제 끝물인가' 논쟁이 꼭 따라온다.","nw":[["20210107","코스피, 사상 첫 3,000선 마감"]],"nm":null,"tag":""},{"id":"kospi_black","s":"KOSPI","e":"20240715","t":"블랙먼데이","st":"2024년 8월 5일 미국 경기침체 우려와 엔캐리 트레이드 청산 공포가 겹치며 코스피가 8.77% 폭락했다. 2020년 3월 이후 처음으로 서킷브레이커가 발동했다.","ls":"폭락 다음 날 반등(+3.3%)도 컸다. 패닉 매도와 패닉 매수는 한 끗 차이다.","nw":[["20240805","미국 경기침체 공포, 아시아 증시 동반 폭락"]],"nm":null,"tag":""},{"id":"kospi_5000","s":"KOSPI","e":"20260102","t":"오천피","st":"코스피는 2025년 10월 27일 처음 4,000선 위에서 마감한 뒤, 2026년 1월 27일 5,000선마저 넘어섰다(5,084.85).","ls":"숫자가 바뀔 때마다 '이번엔 다르다'는 말이 나온다.","nw":[["20260127","코스피, 사상 첫 5,000선 마감"]],"nm":null,"tag":""},{"id":"k200_black","s":"KPI200","e":"20240715","t":"선물 블랙먼데이","st":"코스피200 지수는 2024년 8월 5일 하루에만 9.1% 빠졌다. 지수선물에 10배 넘는 레버리지를 실었다면 이 하루로 증거금이 사라졌을 것이다.","ls":"선물 10배면 지수가 10%만 반대로 가도 원금이 전부 사라진다.","nw":[["20240805","미국 경기침체 공포, 아시아 증시 동반 폭락"]],"nm":null,"tag":"선물"},{"id":"hynix_black","s":"000660","e":"20240712","t":"반도체의 이틀","st":"SK하이닉스는 2024년 8월 2일 10.4%, 이어진 블랙먼데이(5일)에 9.9% 떨어졌다. 이틀 만에 19% 넘게 빠진 것이다.","ls":"좋은 회사도 시장 전체가 무너지는 날엔 같이 무너진다.","nw":[["20240805","미국 경기침체 공포, 아시아 증시 동반 폭락"]],"nm":null,"tag":""},{"id":"ecopro_peak","s":"086520","e":"20230707","t":"2차전지 광풍","st":"2023년 에코프로는 연초 대비 한때 14배 가까이 올라 1주 가격이 100만원을 넘는 '황제주'가 됐다. 7월 26일 장중 고점을 찍은 뒤 다음 날 하루에만 19.8% 급락했다. (차트는 이후 액면분할을 반영한 수정주가)","ls":"모두가 아는 테마의 끝은 보통 거래량이 가장 터진 날 근처에 있다.","nw":[["20230726","2차전지 종목 장중 급등락"]],"nm":null,"tag":""},{"id":"posco_peak","s":"005490","e":"20230706","t":"포스코 급등락","st":"2차전지 투자 열기가 철강주까지 번지며 POSCO홀딩스는 2023년 7월 26일 장중 76만4,000원을 찍었다. 그러나 같은 날 63만원에 마감해 고점 대비 17.5% 밀렸다.","ls":"장대 윗꼬리는 '여기서 판 사람이 많다'는 흔적이다.","nw":[["20230726","2차전지 종목 장중 급등락"]],"nm":null,"tag":""},{"id":"sg_daesung","s":"016710","e":"20230406","t":"SG증권발 하한가","st":"2023년 4월 24일 SG증권 창구에서 매도 물량이 쏟아지며 대성홀딩스 등 8개 종목이 동반 하한가를 맞았다. 대성홀딩스는 4거래일 연속 하한가로 13만원대에서 2만원대까지 떨어졌고, 주가조작 의혹 수사로 이어졌다.","ls":"하한가가 연달아 나오면 팔고 싶어도 못 판다. 사려는 사람이 없으니까.","nw":[["20230424","SG증권 창구 매도 폭탄, 8개 종목 동반 하한가"]],"nm":null,"tag":""},{"id":"youngpoong","s":"006740","e":"20231005","t":"영풍제지 사태","st":"2023년 10월 18일 영풍제지(현 블루산업개발)가 갑자기 하한가로 떨어진 뒤 매매가 정지됐다. 거래가 재개되자 6거래일 연속 하한가가 이어졌다. 주가조작 의혹이 불거진 종목이다. (수정주가)","ls":"하한가, 거래정지, 다시 하한가. 출구가 없는 차트도 있다.","nw":[],"nm":"영풍제지","tag":""},{"id":"lk99","s":"065350","e":"20230724","t":"초전도체 테마","st":"2023년 여름 '상온 초전도체 LK-99' 논란이 번지며 관련주로 묶인 신성델타테크가 한 달 새 상한가를 여러 번 기록했다. 과열로 매매정지가 반복됐고, 재현 실패 소식이 이어지며 롤러코스터를 탔다.","ls":"테마주는 실적이 아니라 기대로 움직인다. 기대가 꺼질 때도 똑같이 빠르다.","nw":[],"nm":null,"tag":""},{"id":"seonam_lk99","s":"294630","e":"20230725","t":"초전도체 롤러코스터","st":"초전도 선재를 만드는 서남은 2023년 8월 LK-99 테마에 올라타 상한가와 하한가를 번갈아 기록했다.","ls":"상한가 다음 날 하한가. 테마주의 하루는 길다.","nw":[],"nm":null,"tag":""},{"id":"shinpoong","s":"019170","e":"20200901","t":"치료제 기대감","st":"코로나 치료제 개발 기대가 몰리며 신풍제약은 2020년 6월 2만원 안팎에서 9월 21일 장중 21만4,000원까지 10배 넘게 올랐다.","ls":"임상 결과가 나오기 전의 주가는 전부 기대다.","nw":[],"nm":null,"tag":""},{"id":"seegene","s":"096530","e":"20200303","t":"진단키트 대박","st":"코로나19 확산으로 진단키트 수요가 폭증하며 씨젠은 2020년 2~3월에만 상한가를 네 번 기록했다.","ls":"실적이 실제로 터지는 테마는 드물다. 이건 그 드문 경우였다.","nw":[["20200312","WHO, 코로나19 팬데믹 선언"]],"nm":null,"tag":""},{"id":"hmm_2021","s":"011200","e":"20210503","t":"해운 운임 폭등","st":"코로나 이후 물류 대란으로 해상운임이 치솟자 HMM은 2020년 11월 9천원대에서 2021년 5월 28일 장중 51,100원까지 올랐다.","ls":"업황 고점은 보통 실적 발표가 가장 좋을 때 온다.","nw":[],"nm":null,"tag":""},{"id":"kakao_fire","s":"035720","e":"20220930","t":"데이터센터 화재","st":"2022년 10월 15일(토) 판교 데이터센터 화재로 카카오톡 등 주요 서비스가 장시간 멈췄다. 다음 거래일인 17일 카카오 주가는 장중 46,500원까지 밀렸다.","ls":"주말 악재는 월요일 시초가에 한꺼번에 반영된다.","nw":[["20221017","주말 데이터센터 화재로 카카오 서비스 장애"]],"nm":null,"tag":""},{"id":"hanmi_hbm","s":"042700","e":"20240523","t":"HBM 장비 랠리","st":"AI 반도체 핵심 부품인 HBM 장비 기대감 속에 한미반도체는 2024년 상반기에만 연초 대비 3배 넘게 올라 6월 14일 장중 196,200원을 기록했다.","ls":"추세가 강할 때 숏은 계좌를 태운다.","nw":[],"nm":null,"tag":""},{"id":"btc_519","s":"BTCUSDT","e":"20210504","t":"코인 대폭락","st":"2021년 5월 19일 비트코인은 하루 사이 장중 3만 달러까지 밀렸다. 한 달여 전 6만4천 달러대였던 가격이 반토막 난 것이다.","ls":"코인은 24시간 열려 있다. 자는 동안에도 청산될 수 있다.","nw":[["20210519","중국발 가상자산 규제 공포"]],"nm":null,"tag":""},{"id":"btc_ftx","s":"BTCUSDT","e":"20221028","t":"FTX 파산","st":"2022년 11월 대형 가상자산 거래소 FTX가 유동성 위기 끝에 파산을 신청했다. 비트코인은 11월 9일 하루에만 14% 넘게 떨어졌다.","ls":"거래소도 망할 수 있다. 레버리지는 그 위에 한 겹 더 얹는 위험이다.","nw":[["20221108","대형 거래소 FTX 유동성 위기"],["20221111","FTX 파산 신청"]],"nm":null,"tag":""},{"id":"btc_100k","s":"BTCUSDT","e":"20241120","t":"10만 달러","st":"비트코인이 2024년 12월 5일 사상 처음 10만 달러를 넘어섰다. 2022년 11월 1만5천 달러대에서 2년 만에 6배 넘게 오른 셈이다.","ls":"신고가 돌파 직후의 변동성은 롱과 숏 모두를 청산시킨다.","nw":[["20241205","비트코인, 사상 첫 10만 달러 돌파"]],"nm":null,"tag":""},{"id":"luna","s":"LUNAUSDT","e":"20220424","t":"테라·루나 사태","st":"2022년 5월 스테이블코인 UST가 1달러 고정에 실패하자 자매 코인 루나가 무너졌다. 80달러대였던 가격은 일주일 만에 0.0001달러 아래로 떨어졌다.","ls":"숏이 정답인 차트도 있다. 다만 바닥이 어디인지는 아무도 모른다.","nw":[["20220509","스테이블코인 UST, 1달러 고정 붕괴"]],"nm":null,"tag":""},{"id":"usdkrw_2022","s":"USDKRW","e":"20220901","t":"킹달러","st":"미국이 기준금리를 가파르게 올리자 달러가 초강세를 보였다. 9월 1일 1,354.9원이던 원/달러 환율은 9월 28일 1,439.9원에 마감해 그해 가장 높은 종가를 찍었고, 10월 25일에는 장중 1,444.2원까지 올랐다(서울 외환시장 15:30 종가, 한국은행 ECOS).","ls":"환율은 하루 1%만 움직여도 큰 뉴스다. 그래서 환율 레버리지는 더 무섭다.","nw":[],"nm":null,"tag":""},{"id":"wti_2022","s":"DCOILWTICO","e":"20220210","t":"전쟁과 유가","st":"2022년 2월 24일 러시아가 우크라이나를 침공한 뒤 국제유가가 치솟아, WTI가 3월 8일 배럴당 123.64달러에 마감했다.","ls":"지정학 뉴스로 오른 가격은 뉴스가 식으면 빠르게 되돌린다.","nw":[["20220224","러시아, 우크라이나 침공"]],"nm":null,"tag":""},{"id":"wti_2020","s":"DCOILWTICO","e":"20200220","t":"유가 전쟁","st":"코로나로 원유 수요가 급감하는 와중에 산유국 감산 합의가 깨지자, 2020년 3월 9일 WTI가 하루 만에 24.5% 폭락했다. 한 달 뒤인 4월 20일에는 사상 처음으로 마이너스 가격(FRED 현물 기준 -36.98달러)에 마감했다.","ls":"원자재도 하루에 4분의 1이 사라질 수 있다.","nw":[["20200309","산유국 감산 합의 결렬, 유가 폭락"]],"nm":null,"tag":""},{"id":"gold_2020","s":"GOLD","e":"20200717","t":"금값 2,000달러","st":"코로나19 이후 각국이 돈을 풀고 금리가 바닥으로 내려가자 금값이 치솟아, 국제 금 현물이 2020년 8월 7일 온스당 2,072.50달러로 사상 최고를 찍었다. 그런데 바로 다음 거래일인 11일(미국 시간) 하루에 5% 넘게 떨어졌다. 2013년 6월 이후 가장 나쁜 하루였다.","ls":"안전자산이라는 금도 하루에 5%씩 빠질 수 있다. 신고가 근처에서 레버리지를 키우면 더 아프다.","nw":[["20200812","간밤 국제 금값, 7년 만의 최대 하루 낙폭"]]},{"id":"silver_2020","s":"SILVER","e":"20200717","t":"은값 롤러코스터","st":"2020년 3월 바닥에서 출발한 국제 은값은 8월 초까지 두 배 넘게 올랐다. 그러다 8월 11일(미국 시간) 장중 13.8% 폭락하며 2008년 10월 이후 가장 큰 하루 낙폭을 기록했다.","ls":"은은 금보다 훨씬 거칠게 움직인다. 오를 때 빨랐던 만큼 내릴 때도 빠르다.","nw":[["20200812","간밤 국제 은값 하루 13% 넘게 폭락"]]},{"id":"gold_2025","s":"GOLD","e":"20250926","t":"금값 4,000달러 시대","st":"2025년 금값은 쉬지 않고 올라 국제 금 현물이 10월 20일 온스당 4,381달러로 사상 최고를 찍었다. 바로 다음 날(미국 시간) 금 선물은 5.7% 떨어져, 2013년 이후 가장 큰 하루 낙폭을 기록했다.","ls":"신고가 행진 중에도 하루 만에 5%가 사라질 수 있다. 추세를 믿더라도 비중은 남겨 두자.","nw":[["20251022","간밤 국제 금값, 2013년 이후 최대 하루 낙폭"]]},{"id":"kosdaq_covid","s":"KOSDAQ","e":"20200303","t":"코스닥 패닉","st":"2020년 3월 19일 코스닥 지수는 장중 13.5%, 종가 기준 11.7% 폭락했다. 같은 달 13일에도 장중 13% 넘게 빠지며 서킷브레이커가 발동했다.","ls":"변동성이 큰 시장일수록 레버리지는 낮춰야 한다.","nw":[["20200312","WHO, 코로나19 팬데믹 선언"]],"nm":null,"tag":""},{"id":"kospi_2026","s":"KOSPI","e":"20260212","t":"하루 12% 폭락","st":"2026년 3월 4일 코스피는 장중 12.6%, 종가 기준 12.1% 빠졌다. 이 게임에 담긴 2020~2026년 데이터에서 하루 낙폭이 가장 컸던 날이다.","ls":"역사적 폭락일엔 서킷브레이커도 레버리지 계좌를 지켜주지 못한다.","nw":[],"nm":null,"tag":""},{"id":"kospi_9000","s":"KOSPI","e":"20260604","t":"구천피의 꼭대기","st":"코스피는 2026년 6월 22일 9,114.55로 사상 최고치에 마감했다. 바로 다음 날 하루에만 9.99% 떨어졌고, 이 한 달 사이 서킷브레이커가 세 번(6월 8일, 23일, 26일) 걸렸다.","ls":"신고가 바로 다음 날에도 폭락은 온다. 오를 때 빨랐던 만큼 내릴 때도 빠르다.","nw":[["20260622","코스피, 사상 최고치 마감"]],"nm":null,"tag":""},{"id":"kospi_0728","s":"KOSPI","e":"20260715","t":"검은 화·수요일","st":"2026년 7월 28일 코스피는 10.84% 폭락해 6,023.66에 마감했고, 코스피와 코스닥에 함께 서킷브레이커가 걸렸다. 다음 날에도 두 시장이 함께 멈춰 사상 첫 이틀 연속 동반 서킷브레이커가 됐다. 그리고 이틀 뒤인 7월 31일 코스피는 하루에 17.91% 올라 역대 최대 상승을 기록했다.","ls":"폭락 뒤 반등도 폭락만큼 거칠다. 바닥을 맞히려다 양쪽으로 다 털릴 수 있다.","nw":[["20260728","반도체 쇼크, 코스피·코스닥 동반 폭락"]],"nm":null,"tag":""}];
+/* ---------- 정산 규칙·오늘의 차트 고르기 (src/settle.js, 순위표 서버와 같은 코드) ---------- */
+/* 국장생존기 정산 규칙 (게임 화면과 순위표 서버가 같이 써요)
+   게임은 판 중간의 이벤트(강제청산, 손절·익절 선) 시점을 stHit로 찾고,
+   서버(worker/)는 stSim으로 매매 기록을 처음부터 다시 계산해 순위표 수익률을 정해요.
+   이 파일을 바꾸면 게임과 서버가 함께 바뀌어요. */
+var ST = { P: 20, FEE: 0.001, FUND: 0.005, DAY0: 20261215 };   // DAY0: 오늘의 차트 #1인 날
+
+/* 한 캔들 안의 가격 경로: 시가 → (저가·고가 중 먼저 닿는 쪽) → 종가, 세 구간을 같은 시간씩 */
+function stCpts(s, i) { var o = s.o[i], h = s.h[i], l = s.l[i], c = s.c[i]; return c >= o ? [o, l, h, c] : [o, h, l, c]; }
+function stPath(q, t) { var sg = Math.min(2, Math.floor(t * 3)), u = t * 3 - sg; return q[sg] + (q[sg + 1] - q[sg]) * u; }
+
+/* 경로의 t0~t1 사이에서 가격이 처음 lo 아래로 가거나 hi 위로 가는 때. 없으면 null */
+function stHit(q, t0, t1, lo, hi) {
+  if (!(t1 >= t0)) return null;
+  for (var sg = Math.min(2, Math.floor(t0 * 3)); sg < 3; sg++) {
+    var a = sg / 3, b = (sg + 1) / 3, s0 = Math.max(t0, a), s1 = Math.min(t1, b);
+    if (s1 < s0) break;
+    var p0 = stPath(q, s0), p1 = stPath(q, s1);
+    if (lo != null && p0 <= lo) return { t: s0, side: -1, p: p0 };
+    if (hi != null && p0 >= hi) return { t: s0, side: 1, p: p0 };
+    if (lo != null && p1 <= lo) return { t: s0 + (s1 - s0) * (p0 - lo) / (p0 - p1), side: -1, p: lo };
+    if (hi != null && p1 >= hi) return { t: s0 + (s1 - s0) * (hi - p0) / (p1 - p0), side: 1, p: hi };
+    if (b >= t1) break;
+  }
+  return null;
+}
+
+/* 포지션 계산 (R: {dir, m0, mAdd, ex, fees, mcut, cash, fills:[{p,n}]}) */
+function stNQ(R) { var N = 0, Q = 0; for (var j = 0; j < R.fills.length; j++) { N += R.fills[j].n; Q += R.fills[j].n / R.fills[j].p; } return [N, Q]; }
+function stM(R) { return R.m0 + R.mAdd + R.ex - R.fees - (R.mcut || 0); }
+function stEq(R, p) { var a = stNQ(R); return Math.max(0, stM(R) + R.dir * (p * a[1] - a[0])); }
+function stLiq(R) { var a = stNQ(R), m = stM(R); return R.dir > 0 ? (a[0] - m) / a[1] : (a[0] + m) / a[1]; }
+/* 판 전체 수익률(건 돈 기준)이 r이 되는 가격. 손절·익절 선 */
+function stRoiP(R, r) {
+  if (r == null) return null;
+  var a = stNQ(R), m = stM(R), B = (R.m0 + R.mAdd) * (1 + r) - (R.cash || 0);
+  var p = R.dir > 0 ? (B - m + a[0]) / a[1] : (a[0] + m - B) / a[1];
+  return p > 0 ? p : null;
+}
+/* 지금 걸려 있는 선: 롱은 아래(청산가·손절)와 위(익절), 숏은 반대 */
+function stLines(R) {
+  var lq = stLiq(R), sl = stRoiP(R, R.sl), tp = stRoiP(R, R.tp);
+  if (R.dir > 0) return { lo: sl != null ? Math.max(lq, sl) : lq, hi: tp, loKind: sl != null && sl >= lq ? 'sl' : 'liq', hiKind: 'tp', liq: lq, sl: sl, tp: tp };
+  return { lo: tp, hi: sl != null ? Math.min(lq, sl) : lq, loKind: 'tp', hiKind: sl != null && sl <= lq ? 'sl' : 'liq', liq: lq, sl: sl, tp: tp };
+}
+function stHalt(s, i) { return !s.co && s.v[i] === 0 && s.o[i] === s.c[i] && s.h[i] === s.l[i]; }
+function stLocked(s, i) { return s.o[i] === s.c[i] && s.h[i] === s.l[i] && s.v[i] > 0; }
+/* 이 캔들에 정리가 막히는지(거래정지, 점상·점하한가 반대 방향) */
+function stBlocked(s, i, dir) {
+  if (stHalt(s, i)) return true;
+  if (s.lim && stLocked(s, i)) { var ch = s.c[i] / s.c[i - 1] - 1; if (ch <= -0.29 && dir > 0) return true; if (ch >= 0.29 && dir < 0) return true; }
+  return false;
+}
+
+/* 매매 기록 다시 계산. acts: [{k, t, a, v}] (k: 몇째 캔들, t: 캔들 안 시간 0~1, k=-1은 첫 캔들 전)
+   a: 'x' 지금 정리, 'h' 절반 정리, 'g' 증거금 더 넣기, 'm' 추가 증거금(광고), 'sl'·'tp' 손절·익절 선(v: 수익률, null이면 끔)
+   돌려주는 값: {roi, liq, exK, exP, auto} */
+function stSim(s, e, dir, lev, acts) {
+  var P = ST.P, m0 = 1, N0 = m0 * lev;
+  var R = { dir: dir, m0: m0, mAdd: 0, ex: 0, fees: N0 * ST.FEE + (lev > 10 ? m0 * ST.FUND : 0), mcut: 0, cash: 0, fills: [{ p: s.o[e], n: N0 }], sl: null, tp: null, out: false, liq: false, pend: false, exK: null, exP: null, auto: null, used: {} };
+  var open = function () { return !R.out && !R.liq; };
+  var A = (acts || []).filter(function (x) { return x && x.k >= -1 && x.k < P && x.t >= 0 && x.t <= 1; }).sort(function (a, b) { return a.k - b.k || a.t - b.t; });
+  var ai = 0, k, blocked = false;
+  var setLine = function (x) { if (x.a === 'sl') R.sl = x.v == null ? null : +x.v; else if (x.a === 'tp') R.tp = x.v == null ? null : +x.v; };
+  while (ai < A.length && A[ai].k < 0) { setLine(A[ai]); ai++; }
+  for (k = 0; k < P; k++) {
+    var i = e + k, q = stCpts(s, i), t = 0, p = s.o[i];
+    blocked = open() && stBlocked(s, i, dir);
+    if (open()) { var lq0 = stLiq(R); if ((dir > 0 && p <= lq0) || (dir < 0 && p >= lq0)) { R.liq = true; R.exK = k; R.exP = p; } }
+    if (R.pend && open() && !blocked) { R.out = true; R.pend = false; R.exK = k; R.exP = p; }
+    if (open() && !blocked) { var L0 = stLines(R); if (L0.lo != null && p <= L0.lo && L0.loKind !== 'liq') { R.out = true; R.exK = k; R.exP = p; R.auto = L0.loKind; } else if (L0.hi != null && p >= L0.hi && L0.hiKind !== 'liq') { R.out = true; R.exK = k; R.exP = p; R.auto = L0.hiKind; } }
+    for (;;) {
+      var nx = ai < A.length && A[ai].k === k ? A[ai] : null, t1 = nx ? nx.t : 1;
+      if (open() && !blocked && t1 >= t) {
+        var L = stLines(R), h = stHit(q, t, t1, L.lo, L.hi);
+        if (h) { var kind = h.side < 0 ? L.loKind : L.hiKind; if (kind === 'liq') R.liq = true; else { R.out = true; R.auto = kind; } R.exK = k; R.exP = h.p; }
+      }
+      t = Math.max(t, t1);
+      if (!nx) break;
+      ai++; p = stPath(q, t);
+      if (!open()) continue;
+      if (nx.a === 'x') { if (blocked) R.pend = true; else { R.out = true; R.pend = false; R.exK = k; R.exP = p; } }
+      else if (nx.a === 'h') { if (!blocked && !R.used.h) { var eh = stEq(R, p); R.cash += eh * 0.5; R.mcut += stM(R) * 0.5; for (var j = 0; j < R.fills.length; j++) R.fills[j].n *= 0.5; R.used.h = true; } }
+      else if (nx.a === 'g') { if (!blocked && !R.used.g && !R.used.h && k >= 1 && k <= P - 2) { var n = N0 * 0.5; R.fills.push({ p: p, n: n }); R.mAdd = m0 * 0.5; R.fees += n * ST.FEE; R.used.g = true; } }
+      else if (nx.a === 'm') { if (!R.used.m) { R.ex += m0 * 0.2; R.used.m = true; } }
+      else if (nx.a === 'sl' || nx.a === 'tp') setLine(nx);
+    }
+  }
+  if (open()) { R.exK = P - 1; R.exP = s.c[e + P - 1]; }
+  var base = R.m0 + R.mAdd, eqv = R.cash + (R.liq ? 0 : stEq(R, R.exP));
+  return { roi: (eqv - base) / base, liq: R.liq, exK: R.exK, exP: R.exP, auto: R.auto, half: !!R.used.h };
+}
+/* 오늘의 차트: 날짜(YYYYMMDD)마다 시나리오 하나. 한 바퀴(n일) 동안 모든 시나리오가 한 번씩 나오고, 바퀴마다 순서를 새로 섞어요.
+   바퀴가 바뀔 때 지난 바퀴 마지막 m일의 차트가 새 바퀴 첫 m일에 또 나오지 않게 가운데 칸과만 바꿔요(끝 m칸은 그대로 둬서 다음 바퀴 계산과 맞아요) */
+function stKNum(k) { return Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / 864e5); }
+function stDaily(SC, t) {
+  var n = SC.length, dn = stKNum(t) - stKNum(ST.DAY0), cy = Math.floor(dn / n), k = dn - cy * n;
+  var ord = function (c) {
+    var h = function (id) { var x = (2166136261 ^ c) >>> 0; for (var i = 0; i < id.length; i++) { x ^= id.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; };
+    return SC.slice().sort(function (a, b) { return h(a.id) - h(b.id) || (a.id < b.id ? -1 : 1); });
+  };
+  var o = ord(cy), m = Math.min(7, Math.floor(n / 3));
+  if (cy > 0 && m > 0) {
+    var tail = {}; ord(cy - 1).slice(n - m).forEach(function (x) { tail[x.id] = 1; });
+    for (var i = 0, j = m; i < m; i++) if (tail[o[i].id]) { while (j < n - m && tail[o[j].id]) j++; if (j < n - m) { var w = o[i]; o[i] = o[j]; o[j] = w; j++; } }
+  }
+  return o[k];
+}
+/* 순위표 닉네임: 기기 번호(dev)와 바꾼 횟수(nk)로만 정해요. 직접 쓰는 이름이 없어서 욕설·개인정보 걱정이 없어요 */
+var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '꼼꼼한', '씩씩한', '반짝이는', '묵묵한', '부지런한', '대담한', '신중한', '유쾌한', '차분한', '날쌘', '끈질긴', '배짱 있는', '눈치 빠른', '계획적인', '낙천적인'];
+var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
+function stHash(t) { var x = 2166136261 >>> 0; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
+function stNick(dev, nk) { var k = String(dev) + ':' + (nk | 0), h = stHash(k), g = stHash('#' + k); return ST_ADJ[h % ST_ADJ.length] + ' ' + ST_NOUN[Math.floor(h / ST_ADJ.length) % ST_NOUN.length] + ' ' + (1000 + g % 9000); }
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum };
+
 const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB?DB+'/':'')+p;
 let MAN={asof:'',rule:{days:20,top:200,start:'',end:'',minHistory:130},schedule:'거래일 다음 날 오후 2시쯤'};const vq=()=>MAN.asof?'?v='+MAN.asof:'';
 const H=40,P=20,AFTER=40,SEED=10000000,FEE=0.001,FUND=0.005,MINM=100000;
@@ -591,7 +718,7 @@ const IPONAMES=['개미로보틱스','떡상바이오','존버에너지','물타
 const GRANT=3000000,GRANTMAX=1,GRANTLINE=1000000,DAILYBONUS=200000,REBN=3,REBLEV=3;   // 지원금은 하루 1번, 받은 뒤 REBN판은 REBLEV배까지(재기 기간)
 const rebOn=()=>(S.reb||0)>0&&R&&R.mode!=='tut';
 const ECPM={rw:12,it:9,ig:2.5},KRW=1350;
-const DAY0=20261215;
+const DAY0=ST.DAY0;
 
 const SKINS={   // HTS 스킨: 차트 색(bg~liq)과 화면 색(ui, CSS 변수 이름 그대로)을 같이 바꿔요. 기본 HTS는 :root 값 그대로라 ui가 비어 있어요
  basic:{nm:'기본 HTS',pr:0,d:'빨간 머리띠에 하얀 화면. 국장생존기 기본',bg:'#ffffff',grid:'#eef0f4',txt:'#6a6e7b',ink:'#191a23',fut:'#f4f5f8',up:'#e5323b',dn:'#1d5fe6',m5:'#ff4fa0',m20:'#f29b11',ent:'#191a23',liq:'#000000',ui:{}},
@@ -680,6 +807,7 @@ const GLOS=[   // 용어 사전: 메뉴 > 규칙, 점선 밑줄 낱말을 누르
  ['굴리는 돈 (포지션)','건 돈 × 레버리지. 손익과 수수료는 이 금액으로 계산해요.'],['평가손익','지금 가격으로 정리하면 생기는 손익이에요.'],
  ['청산가 · 강제청산','손실이 건 돈만큼 커지는 가격이 청산가예요. 가격이 닿으면 포지션이 강제로 정리되고 건 돈을 다 잃어요.'],['청산까지','지금 가격에서 청산가까지 남은 거리예요. 레버리지가 높을수록 가까워요.'],
  ['지금 정리','지금 가격으로 판을 끝내고 손익을 확정해요.'],['물타기 · 불타기','증거금을 50% 더 넣어 같은 방향으로 더 거는 것. 잃는 중이면 물타기, 버는 중이면 불타기라고 해요. 평단과 청산가가 바뀌어요.'],
+ ['손절 · 익절 선','판 전체 수익률이 정한 값(예: 손절 -50%, 익절 +100%)에 닿으면 자동으로 정리해요. 가격이 선을 건너뛰면 그날 시가에 정리돼요. 플레이 중 칩을 누를 때마다 바뀌어요.'],['절반 정리','포지션과 증거금을 반으로 나눠 반은 지금 가격으로 확정하고, 나머지 반은 계속 가져가요. 판마다 한 번이고, 그 뒤엔 증거금을 더 넣을 수 없어요.'],
  ['추가 증거금','청산가에 가까울 때 광고를 보고 증거금 20%를 받아 청산가를 멀리 밀어요. 판마다 한 번이에요.'],['상한가 · 하한가','국내 주식은 하루에 위아래 30%까지만 움직여요.'],
  ['점상한가 · 점하한가','장이 열리자마자 상한가(하한가)에 묶여 거의 거래되지 않은 날이에요. 반대쪽 주문이 없어 정리가 막혀요.'],['VI (변동성 완화장치)','한 종목이 갑자기 10% 넘게 움직이면 2분 동안 단일가 매매로 바뀌어요.'],
  ['서킷브레이커','지수가 8% 넘게 빠지면 시장 전체 거래가 20분 동안 멈춰요.'],['매매거래정지','공시나 이상 거래 때문에 종목 거래가 멈춘 기간이에요. 이때는 정리도 못 해요.'],
@@ -1010,7 +1138,7 @@ function drawChart(cv,V){const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.c
  let lo=Infinity,hi=-Infinity;for(let i=V.from;i<=last;i++){if(s.l[i]<lo)lo=s.l[i];if(s.h[i]>hi)hi=s.h[i]}
  if(V.part){lo=Math.min(lo,V.part.l);hi=Math.max(hi,V.part.h)}
  for(const p of [V.entry,V.avg])if(p){lo=Math.min(lo,p);hi=Math.max(hi,p)}
- if(V.liq&&V.liq>0){const r=hi-lo;if(V.liq>lo-r*.6&&V.liq<hi+r*.6){lo=Math.min(lo,V.liq);hi=Math.max(hi,V.liq)}}
+ for(const x of [V.liq,V.sl,V.tp])if(x&&x>0){const r=hi-lo;if(x>lo-r*.6&&x<hi+r*.6){lo=Math.min(lo,x);hi=Math.max(hi,x)}}
  if(!isFinite(lo)||!isFinite(hi)){V.sc=null;return}
  if(!(hi>lo)){hi=hi*1.01+1e-9;lo=lo*.99}const rlo=lo,rhi=hi,pad=(hi-lo)*.06;lo-=pad;hi+=pad;
  if(V.smooth){const now=performance.now(),sc=V.sc;   // 눈금은 시간 기준으로 부드럽게 따라가되, 캔들이 차트 밖으로 나가는 일은 없게(프레임이 느린 기기에서도)
@@ -1039,8 +1167,8 @@ function drawChart(cv,V){const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.c
  // markers
  const placed=[],hit=(a)=>placed.some(b=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h);if(V.marks)for(const m of V.marks){if(m.i>last+1||m.i<V.from)continue;const pp=m.i>last,mh=pp?(V.part?V.part.h:s.o[m.i]):s.h[m.i],ml=pp?(V.part?V.part.l:s.o[m.i]):s.l[m.i];const x=X(m.i);g.font='400 10px Galmuri11, sans-serif';g.textAlign='center';const tw=g.measureText(m.t).width+6;let y=m.top?Y(mh)-16:Y(ml)+4;const rc={x:x-tw/2,y,w:tw,h:13};for(let t=0;t<6&&hit(rc);t++)rc.y+=m.top?-14:14;if(rc.y<padT+1||rc.y>padT+ph-13){rc.y=m.top?Y(ml)+4:Y(mh)-16;for(let t=0;t<6&&hit(rc);t++)rc.y+=m.top?14:-14}rc.y=Math.max(padT+1,Math.min(padT+ph-13,rc.y));placed.push(rc);y=rc.y;const mc=m.c==='r'?th.up:m.c==='b'?th.dn:m.c==='k'?th.ink:'#ef7d00';g.fillStyle=mc;g.fillRect(x-tw/2,y,tw,13);g.fillStyle=onCol(mc);g.fillText(m.t,x,y+10)}
  // lines
- const hline=(p,col,label,dash)=>{if(!p||p<=0)return;let y=Y(p),out='';if(y<padT){y=padT;out='▲ '}else if(y>padT+ph){y=padT+ph;out='▼ '}g.strokeStyle=col;g.setLineDash(dash||[5,4]);g.lineWidth=1.4;g.beginPath();g.moveTo(6,y);g.lineTo(pw+6,y);g.stroke();g.setLineDash([]);g.font='600 11px "Pretendard Variable",sans-serif';const t=out+label+' '+fmtP(s,p),tw=g.measureText(t).width+8;g.fillStyle=col;g.fillRect(8,y-15,tw,14);g.fillStyle=onCol(col);g.textAlign='left';g.fillText(t,12,y-4)};
- hline(V.liq,th.liq||'#000000','청산가',[3,3]);hline(V.entry,th.ent||'#191a23','진입가');if(V.avg)hline(V.avg,'#7a4dff','평단');
+ const hline=(p,col,label,dash,right)=>{if(!p||p<=0)return;let y=Y(p),out='';if(y<padT){y=padT;out='▲ '}else if(y>padT+ph){y=padT+ph;out='▼ '}g.strokeStyle=col;g.setLineDash(dash||[5,4]);g.lineWidth=1.4;g.beginPath();g.moveTo(6,y);g.lineTo(pw+6,y);g.stroke();g.setLineDash([]);g.font='600 11px "Pretendard Variable",sans-serif';const t=out+label+' '+fmtP(s,p),tw=g.measureText(t).width+8,x0=right?pw+2-tw:8;g.fillStyle=col;g.fillRect(x0,y-15,tw,14);g.fillStyle=onCol(col);g.textAlign='left';g.fillText(t,x0+4,y-4)};
+ hline(V.liq,th.liq||'#000000','청산가',[3,3]);hline(V.sl,'#ef7d00','손절',[6,3],true);hline(V.tp,'#2e9e5b','익절',[6,3],true);hline(V.entry,th.ent||'#191a23','진입가');if(V.avg)hline(V.avg,'#7a4dff','평단');
  if(V.mk)for(const m of V.mk){const x=X(m.i)-Math.max(5,cw*.5)-2,y=Y(m.p);g.fillStyle=m.c;g.strokeStyle=th.bg;g.lineWidth=1.5;g.beginPath();g.moveTo(x+6,y);g.lineTo(x-4,y-6);g.lineTo(x-4,y+6);g.closePath();g.fill();g.stroke()}
  if(V.maLeg){g.font='600 11px "Pretendard Variable",sans-serif';g.textAlign='left';let lx=10;for(const [t,c] of [['5일 평균',th.m5],['20일 평균',th.m20]]){g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.moveTo(lx,9);g.lineTo(lx+12,9);g.stroke();g.fillStyle=th.txt;g.fillText(t,lx+16,13);lx+=g.measureText(t).width+28}
   if(V.dayc){g.font='700 12px "Pretendard Variable",sans-serif';g.textAlign='right';g.fillStyle=th.ink;g.fillText(V.dayc,pw+4,13)}}
@@ -1053,13 +1181,7 @@ function drawChart(cv,V){const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.c
 let R=null,A=null,BUSY=false;
 const TUTS=['kospi_3000','ss_9man'];function tutSc(){for(const id of TUTS){const sc=SCEN.find(x=>x.id===id);if(sc)return sc}
  const up=SCEN.find(sc=>{const s=SER[sc.s],e=s&&s.ix.get(kNum(+sc.e));return e!=null&&s.c[e+P-1]>s.o[e]*1.03});return up||SCEN[0]}   // 둘 다 없으면(최근 시세만 받은 미리 보기) 롱으로 이기는 차트로
-function dailyScen(t){const n=SCEN.length,dn=kDiff(DAY0,t||todayKey()),cy=Math.floor(dn/n),k=dn-cy*n;   // 한 바퀴(n일) 동안 모든 시나리오가 한 번씩, 바퀴마다 순서를 새로 섞어요
- const ord=c=>{const h=id=>{let x=(2166136261^c)>>>0;for(let i=0;i<id.length;i++){x^=id.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return x};
-  return SCEN.slice().sort((a,b)=>h(a.id)-h(b.id)||(a.id<b.id?-1:1))};
- const o=ord(cy),m=Math.min(7,Math.floor(n/3));
- if(cy>0&&m>0){const tail=new Set(ord(cy-1).slice(n-m).map(x=>x.id));   // 바퀴가 바뀔 때 지난 바퀴 마지막 m일의 차트가 새 바퀴 첫 m일에 또 나오지 않게,
-  for(let i=0,j=m;i<m;i++)if(tail.has(o[i].id)){while(j<n-m&&tail.has(o[j].id))j++;if(j<n-m){[o[i],o[j]]=[o[j],o[i]];j++}}}   // 가운데 칸과만 바꿔요(끝 m칸은 그대로 둬서 다음 바퀴 계산과 맞아요)
- return o[k]}
+function dailyScen(t){return stDaily(SCEN,t||todayKey())}   // 고르는 규칙은 settle.js (서버가 같은 규칙으로 오늘의 차트인지 확인해요)
 function fromScen(sc){const s=SER[sc.s];return {sid:sc.s,e:s.ix.get(kNum(+sc.e)),scen:sc}}
 function okWin(s,e){if(e<H+61||e>s.n-P-2)return false;let halts=0;
  for(let i=e-H-20;i<e+P;i++){if(!(s.c[i]>0&&s.l[i]>0))return false;if((s.kind==='stock'||s.kind==='etf')&&!isHalt(s,i)&&!isHalt(s,i-1)&&Math.abs(chg(s,i))>.305)return false;if(i>=e-H&&isHalt(s,i))halts++}
@@ -1078,12 +1200,12 @@ async function startRound(mode,force){roll();if(mode==='quick'&&S.bal<MINM){brok
  if(BUSY)return;BUSY=true;const lt=setTimeout(()=>toast('차트를 불러오는 중이에요','n'),300);let pk;
  try{pk=await (force||(mode==='daily'?fromScen(dailyScen()):mode==='tut'?fromScen(tutSc()):pickRound()))}catch(e){pk=fromScen(pick(SCEN))}finally{clearTimeout(lt);BUSY=false}
  const s=SER[pk.sid],rd=mode==='tut'?1:Math.random()<.5?1:-1;
- R={mode,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null}};
+ R={mode,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false,half:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,cash:0,mcut:0,sl:null,tp:null,auto:null,log:[],k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null}};
  adCount('ig');ops('g:round');show('game');$('#gName').textContent='정체 미공개';
  const tg=[s.mkt,pk.scen&&s.kind==='stock'?'':String(s.hint||'').replace(/\s*\(.*\)$/,'')];if(s.co)tg.push('종가 데이터');/* 사건 시나리오 주식의 업종은 정답을 알려 줄 수 있어 결과 화면에서만 보여요 */if(mode==='daily')tg.unshift('오늘의 차트 #'+(kDiff(DAY0,todayKey())+1));if(mode==='tut')tg.unshift('튜토리얼');
  $('#gTags').innerHTML=tg.filter(Boolean).map((t,i)=>`<span class="tag${mode!=='quick'&&i===0?' r':''}">${esc(t)}</span>`).join('');
  strip();
- $('#brief').hidden=false;$('#play').hidden=true;$('#live').hidden=true;$('#banner').hidden=true;$('#game').classList.add('brief');
+ $('#brief').hidden=false;$('#play').hidden=true;$('#live').hidden=true;$('#banner').hidden=true;$('#game').classList.add('brief');$('#game').classList.remove('act');
  $('#rumor').textContent=R.rumor.t;$('#rumorAcc').textContent=S.st.rt?`적중률 ${Math.round(S.st.rh/S.st.rt*100)}%`:'';
  anInfo();briefUI();drawGame();if(mode==='tut')setTimeout(tutBrief,350)}
 function avail(){return R.mode==='tut'?R.bal0:S.bal}   // 튜토리얼만 가상 계좌, 빠른 매매와 오늘의 차트는 내 계좌로 해요
@@ -1134,20 +1256,28 @@ function anModal(a){const sgn=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
 
 /* play */
 $('#bEnter').onclick=()=>{if(!R||R.phase!=='brief'||!R.dir)return;const av=avail(),m0=Math.floor(av*R.size);if(m0<MINM)return;
- const s=R.s,p0=s.o[R.e],N0=m0*R.lev;Object.assign(R,{m0,N0,fills:[{p:p0,n:N0}],fees:N0*FEE+(R.lev>10?m0*FUND:0),phase:'play'});sfx.coin();playUI();startAnim()};
+ const s=R.s,p0=s.o[R.e],N0=m0*R.lev;Object.assign(R,{m0,N0,fills:[{p:p0,n:N0}],fees:N0*FEE+(R.lev>10?m0*FUND:0),phase:'play'});
+ if(R.mode!=='tut'){R.sl=S.last.sl??null;R.tp=S.last.tp??null;if(R.sl!=null)R.log.push({k:-1,t:1,a:'sl',v:R.sl});if(R.tp!=null)R.log.push({k:-1,t:1,a:'tp',v:R.tp})}   // 손절·익절 선은 지난번 값으로 시작
+ sfx.coin();playUI();startAnim()};
+const ck=()=>R.od===R.e+R.k?R.k:R.k-1;   // 지금 시간이 속한 캔들: 캔들이 끝나고 다음 캔들이 열리기 전엔 앞 캔들의 종가 시점
+const lg=(a,v)=>{const at=R.od===R.e+R.k?{k:R.k,t:R.t}:{k:R.k-1,t:1};at.a=a;if(v!==undefined)at.v=v;R.log.push(at)};   // 매매 기록: 순위표 서버가 이걸로 다시 계산해요
+const roiNow=()=>R.dir?(R.cash+(R.liq?0:eq(R.out?R.exP:R.p))-R.m0-R.mAdd)/(R.m0+R.mAdd):0;
+function autoExit(kind,p){R.out=true;R.pend=false;R.exK=R.k;R.exP=p;R.auto=kind;if(!R.fast){sfx.coin();toast((kind==='sl'?'손절선':'익절선')+' 도달, 자동 정리: '+sgnWon(R.cash+eq(p)-R.m0-R.mAdd),kind==='sl'?'b':'r')}btnState()}
 $('#bWatch').onclick=()=>{if(!R||R.phase!=='brief')return;R.watch=true;R.dir=0;R.phase='play';playUI();startAnim()};
-function playUI(){$('#brief').hidden=true;$('#game').classList.remove('brief');$('#play').hidden=R.watch;$('#live').hidden=R.watch;$('#gBal').textContent=man(avail()-R.m0-R.mAdd);$('#pSpd').textContent='속도 '+S.set.spd+'배';btnState()}
-const M=()=>R.m0+R.mAdd+R.ex-R.fees;
+function playUI(){$('#brief').hidden=true;$('#game').classList.remove('brief');$('#game').classList.toggle('act',!R.watch);$('#play').hidden=R.watch;$('#live').hidden=R.watch;$('#gBal').textContent=man(avail()-R.m0-R.mAdd);$('#pSpd').textContent='속도 '+S.set.spd+'배';btnState()}
+const M=()=>R.m0+R.mAdd+R.ex-R.fees-R.mcut;   // 절반 정리하면 남은 포지션의 증거금도 반으로(mcut)
 function pnl(p){let a=0;for(const f of R.fills)a+=f.n*(p/f.p-1);return R.dir*a}
 function liqP(){let N=0,Q=0;for(const f of R.fills){N+=f.n;Q+=f.n/f.p}const m=M();return R.dir>0?(N-m)/Q:(N+m)/Q}
 function avgP(){let N=0,Q=0;for(const f of R.fills){N+=f.n;Q+=f.n/f.p}return N/Q}
 const open=()=>R&&R.dir&&!R.out&&!R.liq;
 function eq(p){return Math.max(0,M()+pnl(p))}
-function btnState(){if(!R||R.phase!=='play')return;const ok=open(),lockT=R.mode==='tut'&&!R.tutMid;
+function btnState(){if(!R||R.phase!=='play')return;const ok=open()&&ck()>=0,lockT=R.mode==='tut'&&!R.tutMid;
  const ex=$('#pExit');ex.disabled=!ok||!!R.pend||lockT;ex.firstChild.textContent=R.pend?'체결 대기':'지금 정리';ex.querySelector('small').textContent=R.pend?'풀리면 바로 정리':R.blocked?'예약 주문 걸기':'현재가로 끝내기';
  const av=$('#pAvg');av.querySelector('small').textContent='50% · '+(ok&&pnl(R.p)>0?'불타기':'물타기');
- av.disabled=lockT||!(ok&&!R.used.avg&&R.k>=1&&R.k<=P-2&&!R.blocked&&avail()-R.m0>=R.m0*.5);
- const ratio=ok?eq(R.p)/(R.m0+R.mAdd+R.ex):1,crisis=ok&&!R.used.add&&ratio<.4;$('#pAdd').hidden=!crisis;$('#pAdd').disabled=lockT||!crisis;   // 광고 버튼은 청산가에 가까울 때만 보여요
+ av.disabled=lockT||!(ok&&!R.used.avg&&!R.used.half&&ck()>=1&&ck()<=P-2&&!R.blocked&&avail()-R.m0>=R.m0*.5);
+ $('#pHalf').disabled=lockT||!(ok&&!R.used.half&&!R.blocked);
+ const sl=$('#pSL'),tp=$('#pTP');sl.textContent=R.sl==null?'손절 끔':'손절 '+pct(R.sl,0);tp.textContent=R.tp==null?'익절 끔':'익절 '+pct(R.tp,0);sl.classList.toggle('set',R.sl!=null);tp.classList.toggle('set',R.tp!=null);sl.disabled=tp.disabled=lockT||!ok;
+ const ratio=ok?eq(R.p)/((R.m0+R.mAdd+R.ex)*(R.used.half?.5:1)):1,crisis=ok&&!R.used.add&&ratio<.4;$('#pAdd').hidden=!crisis;$('#pAdd').disabled=lockT||!crisis;   // 광고 버튼은 청산가에 가까울 때만 보여요
  if(R.dir)$('#gBal').textContent=man(avail()-R.m0-R.mAdd);
  $('#pMsg').textContent=R.watch?'':R.pend?'예약 정리 대기 중. 거래가 풀리는 순간 정리돼요':R.blocked?R.blockMsg:R.out?'정리 완료. 남은 차트를 보여줄게요':R.liq?'강제청산됐어요':ratio<.4&&!R.used.add?'위험! 청산가에 가까워요. 추가 증거금을 쓸 수 있어요':''}
 function startAnim(){A={last:performance.now(),pause:0};requestAnimationFrame(frame)}
@@ -1174,9 +1304,10 @@ function step(df){const s=R.s,i=R.e+R.k,pc=s.c[i-1],q=cpts(i);
   R.blocked=false;if(open()){if(isHalt(s,i)){R.blocked=true;R.blockMsg='매매거래정지 중이라 정리할 수 없어요'}else if(s.lim&&locked(s,i)){const ch=chg(s,i);if(ch<=-.29&&R.dir>0){R.blocked=true;R.blockMsg='점하한가! 사려는 사람이 없어 팔 수 없어요'}else if(ch>=.29&&R.dir<0){R.blocked=true;R.blockMsg='점상한가! 팔려는 사람이 없어 숏을 정리할 수 없어요'}}if(R.blocked)R.blockedSeen=true}
   if(open()){const lq=liqP();if((R.dir>0&&R.p<=lq)||(R.dir<0&&R.p>=lq)){liquidate(R.p,R.blocked,Math.abs(R.p/lq-1)>.003?lq:0);return}}
   if(R.pend&&open()&&!R.blocked){R.pend=false;exitNow()}
+  if(open()&&!R.blocked){const L=stLines(R);if(L.lo!=null&&R.p<=L.lo&&L.loKind!=='liq')autoExit(L.loKind,R.p);else if(L.hi!=null&&R.p>=L.hi&&L.hiKind!=='liq')autoExit(L.hiKind,R.p)}   // 시가가 선을 건너뛰면 시가에 정리
   btnState();if(A.pause>0&&!R.fast)return}
  const t0=R.t,t1=Math.min(1,t0+df),sp=span(q,t0,t1),lo=sp[0],hi=sp[1];
- if(open()&&!R.blocked){const lq=liqP();if((R.dir>0&&lo<=lq)||(R.dir<0&&hi>=lq)){R.t=t1;R.p=lq;R.ph=Math.max(R.ph,lq);R.pl=Math.min(R.pl,lq);liquidate(lq,false);return}}
+ if(open()&&!R.blocked){const L=stLines(R),h=stHit(q,t0,t1,L.lo,L.hi);if(h){const kd=h.side<0?L.loKind:L.hiKind;R.t=h.t;R.p=h.p;R.ph=Math.max(R.ph,h.p);R.pl=Math.min(R.pl,h.p);if(kd==='liq')liquidate(h.p,false);else autoExit(kd,h.p);return}}   // 서버 정산(stSim)과 같은 규칙
  if(open()){const lq=liqP(),nd=R.dir>0?1-lq/lo:lq/hi-1;if(R.near==null||nd<R.near)R.near=nd}   // 청산가까지 가장 가까웠던 거리
  R.t=t1;R.p=path(q,t1);R.ph=Math.max(R.ph,hi);R.pl=Math.min(R.pl,lo);
  if(s.kind==='stock'&&!R.vi[i]&&!(s.lim&&Math.abs(chg(s,i))>=.295)){const vu=hi/pc-1,vd=lo/pc-1;if(vu>=.1||vd<=-.1){R.vi[i]=1;mark(i,'VI','o',vu>=.1);if(!R.out&&!R.liq&&!R.fast){sfx.alarm();banner('VI 발동','10% 넘게 움직여 2분간 단일가 매매로 바뀌어요','o',900)}}}
@@ -1190,25 +1321,30 @@ function endCandle(i){const s=R.s,ch=chg(s,i),quiet=R.out||R.liq||R.fast;if(!R.f
  if(msg.length)toast(msg.join(', '),col)}
 function liquidate(p,lk,gl){try{if(!R.fast&&navigator.vibrate)navigator.vibrate([90,50,160])}catch(e){}R.liq=true;R.pend=false;R.exK=R.k;R.exP=p;R.liqLock=!!lk;R.gapLine=gl||0;R.blocked=false;if(!R.fast){sfx.boom();banner('강제청산','증거금이 전부 사라졌어요','k',1500)}btnState()}
 function exitNow(){if(!open())return;if(R.blocked){if(!R.pend){R.pend=true;sfx.tick(false);toast('예약 정리를 걸었어요. 거래가 풀리는 순간 정리돼요','n')}btnState();return}
- R.out=true;R.pend=false;R.exK=R.k;R.exP=R.p;if(!R.fast){sfx.coin();toast('정리 완료: '+sgnWon(eq(R.p)-R.m0-R.mAdd))}btnState()}
-$('#pExit').onclick=()=>exitNow();
-$('#pAvg').onclick=()=>{if(!open()||R.used.avg||R.blocked)return;const w=pnl(R.p)>0?'불타기':'물타기',n=R.N0*.5;R.fills.push({p:R.p,n});R.mAdd=R.m0*.5;R.fees+=n*FEE;R.used.avg=true;sfx.coin();toast(w+' 완료. 평단 '+fmtP(R.s,avgP())+', 청산가 '+fmtP(R.s,liqP()));btnState()};
-$('#pAdd').onclick=()=>{if(!open()||R.used.add)return;rewardedAd('추가 증거금: 증거금의 20%를 지원받아 청산가가 멀어져요',()=>{R.ex+=R.m0*.2;R.used.add=true;toast('추가 증거금 '+man(R.m0*.2)+' 투입. 청산가 '+fmtP(R.s,liqP()));btnState()},null,'reward_margin')};
+ R.out=true;R.pend=false;R.exK=ck();R.exP=R.p;if(!R.fast){sfx.coin();toast('정리 완료: '+sgnWon(eq(R.p)-R.m0-R.mAdd))}btnState()}
+$('#pExit').onclick=()=>{if(ck()<0)return;if(open()&&!R.pend)lg('x');exitNow()};
+$('#pHalf').onclick=()=>{if(!open()||ck()<0||R.used.half||R.blocked)return;const e0=eq(R.p);lg('h');R.cash+=e0*.5;R.mcut+=M()*.5;for(const f of R.fills)f.n*=.5;R.used.half=true;R.halfP=R.p;sfx.coin();toast('절반 정리: '+man(e0*.5)+' 확정 (손익 '+sgnWon(e0*.5-(R.m0+R.mAdd)*.5)+')');btnState()};
+const SLV=[null,-.2,-.5,-.8],TPV=[null,.3,1,3];   // 손절·익절 선: 판 전체 수익률(건 돈 기준)
+function cycLine(kind){if(!open())return;const L=kind==='sl'?SLV:TPV,cur=R[kind],r=roiNow();let j=L.indexOf(cur);for(let n=0;n<L.length;n++){j=(j+1)%L.length;const v=L[j];if(v==null||(kind==='sl'?v<r:v>r))break}   // 이미 넘은 선은 건너뛰어요
+ R[kind]=L[j];lg(kind,L[j]);if(R.mode!=='tut'){S.last[kind]=L[j];save()}sfx.tick(true);btnState();if(L[j]!=null&&!R.fast)toast((kind==='sl'?'손절선 ':'익절선 ')+pct(L[j],0)+': 판 수익률이 여기 닿으면 자동으로 정리해요','n')}
+$('#pSL').onclick=()=>cycLine('sl');$('#pTP').onclick=()=>cycLine('tp');
+$('#pAvg').onclick=()=>{if(!open()||R.used.avg||R.used.half||R.blocked||ck()<1||ck()>P-2)return;lg('g');const w=pnl(R.p)>0?'불타기':'물타기',n=R.N0*.5;R.fills.push({p:R.p,n});R.mAdd=R.m0*.5;R.fees+=n*FEE;R.used.avg=true;sfx.coin();toast(w+' 완료. 평단 '+fmtP(R.s,avgP())+', 청산가 '+fmtP(R.s,liqP()));btnState()};
+$('#pAdd').onclick=()=>{if(!open()||ck()<0||R.used.add)return;rewardedAd('추가 증거금: 증거금의 20%를 지원받아 청산가가 멀어져요',()=>{if(!open())return;lg('m');R.ex+=R.m0*.2;R.used.add=true;toast('추가 증거금 '+man(R.m0*.2)+' 투입. 청산가 '+fmtP(R.s,liqP()));btnState()},null,'reward_margin')};
 $('#pSpd').onclick=()=>{S.set.spd=S.set.spd===1?2:1;save();$('#pSpd').textContent='속도 '+S.set.spd+'배'};
-function liveUI(){if(!R.dir||R.watch)return;const p=R.out||R.liq?R.exP:R.p,e=R.liq?0:eq(p),base=R.m0+R.mAdd,d=e-base,r=d/base;
+function liveUI(){if(!R.dir||R.watch)return;const p=R.out||R.liq?R.exP:R.p,er=R.liq?0:eq(p),e=R.cash+er,base=R.m0+R.mAdd,d=e-base,r=d/base;
  $('#lvPl').textContent=sgnWon(d);$('#lvPl').className='pl num '+(d>=0?'up':'dn');$('#lvRoi').textContent=pct(r);$('#lvRoi').className='px num '+(r>=0?'up':'dn');
  $('#lvInfo').textContent=(R.dir>0?'롱 ':'숏 ')+R.lev+'배, 현재가 '+ptxt(R.s,p);$('#lvLiq').textContent=R.liq?'강제청산':R.out?'정리 완료':'청산가 '+fmtP(R.s,liqP());
- const g=Math.max(0,Math.min(1,e/(base+R.ex)));$('#lvG').style.width=(g*100)+'%';$('#lvGl').textContent=R.liq?'증거금 0%':g>=1?'증거금 100%':`증거금 ${Math.round(g*100)}% 남음`;$('#lvG').style.background=g<.4?'var(--red)':g<.7?'#ef7d00':'var(--ink)'}
+ const g=Math.max(0,Math.min(1,er/((base+R.ex)*(R.used.half?.5:1))));$('#lvG').style.width=(g*100)+'%';$('#lvGl').textContent=R.liq?'증거금 0%':g>=1?'증거금 100%':`증거금 ${Math.round(g*100)}% 남음`;$('#lvG').style.background=g<.4?'var(--red)':g<.7?'#ef7d00':'var(--ink)'}
 function drawGame(){if(!R)return;const s=R.s,V=R.V,i=R.e+R.k,opened=R.phase==='play'&&R.k<P&&R.od===i;
- Object.assign(V,{s,from:R.e-H,slots:H+P,smooth:true,marks:R.marks,mk:null,futFrom:i+(opened?1:0),qmark:R.phase==='brief',qlab:'앞으로 '+P+'일',maLeg:true,dayc:R.phase==='brief'?null:Math.min(P,R.k+(opened?1:0))+' / '+P+'일',last:i-1,part:null,entry:null,avg:null,liq:null,tagRef:null});
+ Object.assign(V,{s,from:R.e-H,slots:H+P,smooth:true,marks:R.marks,mk:null,futFrom:i+(opened?1:0),qmark:R.phase==='brief',qlab:'앞으로 '+P+'일',maLeg:true,dayc:R.phase==='brief'?null:Math.min(P,R.k+(opened?1:0))+' / '+P+'일',last:i-1,part:null,entry:null,avg:null,liq:null,sl:null,tp:null,tagRef:null});
  if(opened){V.part={o:s.o[i],h:R.ph,l:R.pl,c:R.p,v:s.v[i]*R.t};V.tagRef=i-1}
- if(R.dir&&R.phase==='play'){V.entry=R.fills[0].p;if(R.fills.length>1)V.avg=avgP();if(open())V.liq=liqP();const mk=[{i:R.e,p:R.fills[0].p,c:R.dir>0?'#e5323b':'#1d5fe6',t:'진입',up:true}];if(R.exP!=null)mk.push({i:R.e+Math.min(R.exK,P-1),p:R.exP,c:R.liq?'#000':'#7a4dff',t:R.liq?'청산':'정리',up:false});V.mk=mk}
+ if(R.dir&&R.phase==='play'){V.entry=R.fills[0].p;if(R.fills.length>1)V.avg=avgP();if(open()){const L=stLines(R);V.liq=L.liq;V.sl=L.sl;V.tp=L.tp}const mk=[{i:R.e,p:R.fills[0].p,c:R.dir>0?'#e5323b':'#1d5fe6',t:'진입',up:true}];if(R.exP!=null)mk.push({i:R.e+Math.min(R.exK,P-1),p:R.exP,c:R.liq?'#000':'#7a4dff',t:R.liq?'청산':'정리',up:false});V.mk=mk}
  drawChart($('#cv'),V)}
 function finish(){const s=R.s;R.phase='done';const lastI=R.e+P-1;
  if(R.dir&&!R.out&&!R.liq){R.exK=P-1;R.exP=s.c[lastI]}
- let d=0,r=0,e=0;const base=R.m0+R.mAdd;if(R.dir){e=R.liq?0:eq(R.exP);d=e-base;r=d/base}
+ let d=0,r=0,e=0;const base=R.m0+R.mAdd;if(R.dir){e=R.cash+(R.liq?0:eq(R.exP));d=e-base;r=d/base}
  const ret=s.c[lastI]/s.o[R.e]-1,hit=(R.rumor.d>0)===(ret>0);
- const res={mode:R.mode,sid:s.id,e:R.e,scen:R.scen?R.scen.id:null,dir:R.dir,lev:R.lev,size:R.size,m:base,pnl:d,roi:r,liq:R.liq,watch:R.watch,exK:R.exK,exP:R.exP,fees:R.fees,hit,ret,day:todayKey(),no:kDiff(DAY0,todayKey())+1,streak:S.att.streak};
+ const res={mode:R.mode,sid:s.id,e:R.e,scen:R.scen?R.scen.id:null,dir:R.dir,lev:R.lev,size:R.size,m:base,pnl:d,roi:r,liq:R.liq,watch:R.watch,exK:R.exK,exP:R.exP,fees:R.fees,hit,ret,acts:R.log.slice(),auto:R.auto,half:R.used.half,sl:R.sl,tp:R.tp,day:todayKey(),no:kDiff(DAY0,todayKey())+1,streak:S.att.streak};
  if(R.mode==='tut'){R.res=res;setTimeout(()=>{if(R.goLobby||!TUT.on){tutAbort();return}result(res)},R.fast?0:700);return}   // 튜토리얼 결과는 직접 '계속'을 눌러 넘겨요
  if(R.dir){S.bal=Math.max(0,Math.round(S.bal+d))}   // 빠른 매매와 오늘의 차트 모두 손익이 내 계좌에 들어가요
  if(R.dir&&S.reb>0){S.reb--;R.rebEnd=!S.reb}   // 재기 기간은 포지션을 잡은 판만 세요
@@ -1221,7 +1357,7 @@ function finish(){const s=R.s;R.phase='done';const lastI=R.e+P-1;
 
 /* result */
 function fitText(el,max,min){let f=max;el.style.fontSize=f+'px';while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}   // 큰 금액도 한 줄에
-function titleFor(r){if(r.watch)return pick(['관망도 매매다','구경 잘했습니다']);if(r.liq)return pick(['강제청산 엔딩','반대매매 당했어요','깡통 엔딩','계좌가 녹았어요']);if(r.roi>=1)return pick(['떡상 탑승 완료','두 배 넘게 벌었다','차트를 읽었다']);if(r.roi>=.2)return pick(['개미의 반란 성공','익절은 언제나 옳다']);if(r.roi>0)return pick(['치킨값 벌었다','수수료는 이겼다']);if(r.roi>-.25)return pick(['수업료 냈다고 치자','다음엔 손절선부터']);return pick(['존버의 끝은…','제대로 물렸습니다'])}
+function titleFor(r){if(r.watch)return pick(['관망도 매매다','구경 잘했습니다']);if(r.liq)return pick(['강제청산 엔딩','반대매매 당했어요','깡통 엔딩','계좌가 녹았어요']);if(r.auto==='sl')return pick(['손절선이 지켰다','손절도 실력이다']);if(r.auto==='tp')return pick(['익절선에서 챙겼다','계획대로 익절']);if(r.roi>=1)return pick(['떡상 탑승 완료','두 배 넘게 벌었다','차트를 읽었다']);if(r.roi>=.2)return pick(['개미의 반란 성공','익절은 언제나 옳다']);if(r.roi>0)return pick(['치킨값 벌었다','수수료는 이겼다']);if(r.roi>-.25)return pick(['수업료 냈다고 치자',r.sl!=null?'작게 잃고 끝냈다':'다음엔 손절선부터']);return pick(['존버의 끝은…','제대로 물렸습니다'])}
 let RBT=0;
 function result(res){const s=R.s,sc=R.scen;show('result');topBar();$('#toasts').innerHTML='';if(R.rebEnd){R.rebEnd=false;setTimeout(()=>toast('재기 기간이 끝났어요. 이제 레버리지를 다시 다 고를 수 있어요','n'),2000)}$('#result').classList.toggle('tut',res.mode==='tut');$('#rTut').disabled=false;
  const rb=$('#rBonus');rb.hidden=res.mode!=='daily';clearTimeout(RBT);if(res.mode==='daily'){rb.innerHTML=`오늘의 차트 완료 보상 <b>+${man(DAILYBONUS)}</b>`;balTxt(man(S.bal-DAILYBONUS));RBT=setTimeout(()=>{if(!$('#result').hidden)rewardFX(DAILYBONUS,rb,{noPop:true})},1400)}   // 보상 창이 정체 공개를 가리지 않게, 머리 칸 금색 줄에서 동전만 날려요
@@ -1238,15 +1374,18 @@ function result(res){const s=R.s,sc=R.scen;show('result');topBar();$('#toasts').
  const aEnd=Math.min(s.n-1,i1+AFTER);const cvR=$('#cvR');const mk=[];if(res.dir){mk.push({i:i0,p:R.fills[0].p,c:res.dir>0?'#e5323b':'#1d5fe6',t:'진입',up:true});mk.push({i:i0+Math.min(res.exK,P-1),p:R.exP,c:'#000',t:res.liq?'청산':'정리',up:false})}
  R.VR={s,from:i0-H,slots:aEnd-(i0-H)+1,last:aEnd,dimFrom:i1+1,mk,marks:R.marks.filter(m=>m.t!=='VI'),noTag:true,dates:[[i0,'left'],[aEnd,'right']],legend:res.dir?[['진입',res.dir>0?'#e5323b':'#1d5fe6'],[res.liq?'강제청산':'정리','#000'],['흐린 구간은 게임 이후','#c9cad2']]:[['흐린 구간은 게임 이후','#c9cad2']]};drawChart(cvR,R.VR);
  const after=(n)=>{const j=i1+n;return j<s.n?s.c[j]/s.c[i1]-1:null};const a20=after(20),a60=after(60);
- const pc=x=>`<b class="${x>=0?'up':'dn'}">${pct(x)}</b>`;   // '더 들고 있었으면…'이 바로 보이게 정체 아래 한 문장으로
+ const pc=x=>`<b class="${x>=0?'up':'dn'}">${pct(x)}</b>`;
+ {const bl=baseLine(s,R.e,res.dir||1,res.dir?res.lev:1),el=$('#rBase');el.hidden=res.mode==='tut';   // 기준선: 남과 비교하지 않아도 내 판을 가늠하게
+  el.innerHTML=`<i>기준선</i>${res.dir>0||!res.dir?'롱':'숏'} 1배로 끝까지 들고 있었다면 ${pc(bl.hold1)}`+(bl.best?`, ${res.dir?'같은 '+res.lev+'배로':'1배로'} 가장 잘했다면 ${pc(bl.best.r)} (${bl.best.d>0?'롱':'숏'}, ${bl.best.k+1}일째 종가에 정리)`+(res.dir&&res.roi>0&&bl.best.r>0?`. 내 수익은 그 최고의 <b>${Math.max(1,Math.round(res.roi/bl.best.r*100))}%</b>예요.`:'.'):'.')}   // '더 들고 있었으면…'이 바로 보이게 정체 아래 한 문장으로
  $('#rAft').innerHTML=`이 판 ${P}일 동안 ${pc(res.ret)}`+(a20==null?'. 그 뒤 시세는 아직 없어요.':`, 끝나고 20일 뒤엔 ${pc(a20)}`+(a60==null?'였어요.':`, 60일 뒤엔 ${pc(a60)}였어요.`));
  let tip;if(res.liq&&R.gapLine&&!R.liqLock)tip=`전날까지는 청산선(${ptxt(s,R.gapLine)}) 안쪽이었는데, 다음 날 가격이 청산선을 건너뛰어 ${ptxt(s,R.exP)}에서 시작했어요. 이런 갭이 생기면 손절 주문을 걸어둬도 원하는 가격에 체결되지 않아요.`;
  else if(res.liq&&R.liqLock)tip='점하한가나 거래정지로 막힌 채 청산선을 넘었어요. 실제 신용·미수 거래라면 반대매매 주문도 체결되지 않아 증거금보다 더 잃을 수 있어요. 게임에선 증거금까지만 잃어요.';
  else if(res.liq)tip=`레버리지 ${res.lev}배는 가격이 ${(100/res.lev).toFixed(1)}%만 반대로 가도 증거금이 사라져요. 같은 계산이면 100배는 1%, 150배는 0.67%만 흔들려도 끝이에요.`;
+ else if(R.auto&&res.dir){const alt=stSim(s,R.e,R.dir,R.lev,R.log.filter(x=>x.a!=='sl'&&x.a!=='tp'));tip=`${R.auto==='sl'?'손절선':'익절선'}에서 자동으로 정리했어요. 그 선이 없었다면 이 판은 ${alt.liq?'강제청산('+pct(alt.roi)+')':pct(alt.roi)}${alt.liq?'이었어요.':'였어요.'} ${R.auto==='sl'?(alt.roi<res.roi?'손절이 더 큰 손실을 막았어요.':'이번엔 버텼으면 나았어요. 손절은 큰 손실을 막는 보험이에요.'):(alt.roi>res.roi?'더 들고 있었으면 더 벌었어요.':'익절이 수익을 지켰어요.')}`}
  else if(R.blockedSeen&&!res.watch)tip='점하한가나 거래정지 때는 팔고 싶어도 체결이 안 돼요. 레버리지는 출구가 막힐 때 가장 위험해요.';
  else if(res.dir&&res.lev>=10&&res.roi>0)tip=(R.near!=null&&R.near<.6/res.lev?`이번엔 살았지만, 가장 위험했던 순간엔 청산가까지 ${(Math.max(0,R.near)*100).toFixed(1)}%밖에 안 남았었어요. `:'이번엔 맞혔지만, ')+`반대로 갔다면 ${(100/res.lev).toFixed(1)}% 움직임에 청산이었어요.`;
  else tip=sc?sc.ls:pick(TIPS);$('#rTip').textContent=tip;
- const dl=[];if(res.dir){dl.push(['진입가',ptxt(s,R.fills[0].p)]);if(R.fills.length>1)dl.push(['물타기 후 평단',ptxt(s,avgP())]);if(res.liq&&R.gapLine)dl.push(['청산선',ptxt(s,R.gapLine)]);dl.push([res.liq?(R.gapLine?'실제 청산 가격 (갭)':'강제청산가'):'정리 가격',ptxt(s,R.exP)]);dl.push(['수수료 (+고배율 비용)',won(res.fees)]);if(R.ex)dl.push(['추가 증거금 (광고)',won(R.ex)])}
+ const dl=[];if(res.dir){dl.push(['진입가',ptxt(s,R.fills[0].p)]);if(R.fills.length>1)dl.push(['물타기 후 평단',ptxt(s,avgP())]);if(R.used.half)dl.push(['절반 정리 가격',ptxt(s,R.halfP)]);if(R.auto)dl.push(['자동 정리',R.auto==='sl'?'손절선 '+pct(R.sl,0):'익절선 '+pct(R.tp,0)]);if(res.liq&&R.gapLine)dl.push(['청산선',ptxt(s,R.gapLine)]);dl.push([res.liq?(R.gapLine?'실제 청산 가격 (갭)':'강제청산가'):'정리 가격',ptxt(s,R.exP)]);dl.push(['수수료 (+고배율 비용)',won(res.fees)]);if(R.ex)dl.push(['추가 증거금 (광고)',won(R.ex)])}
  dl.push(['지라시 ('+(R.rumor.d>0?'오른다':'내린다')+')',res.hit?'적중':'빗나감']);if(R.mode!=='tut')dl.push(['내 계좌',man(S.bal)]);
  $('#rDl').innerHTML=dl.map(x=>`<span>${esc(x[0])}</span><b>${esc(x[1])}</b>`).join('');
  $('#rNext').textContent=R.mode==='daily'?'빠른 매매':'한 판 더'}
@@ -1260,6 +1399,10 @@ $('#rTut').onclick=()=>{const b=$('#rTut');if(b.disabled||!R||R.mode!=='tut'||!T
    빨강 = 그날 수익(롱은 오른 날, 숏은 내린 날), 파랑 = 그날 손실, 흰색 = 계좌 변동 없음(관망, 청산한 뒤, 거래정지, 보합), 검정 = 강제청산된 날.
    그날 손익은 전날 종가(첫날은 진입가)에서 그날 종가(정리한 날은 정리 가격)까지 움직임으로 정해요. */
 const MKE={g:'🟥',l:'🟦',n:'⬜',x:'⬛'},MKL={g:'번 날',l:'잃은 날',n:'변동 없음',x:'강제청산'};
+function baseLine(s,e,dir,lev){const o0=s.o[e],hold1=dir*(s.c[e+P-1]/o0-1);let best=null;   // 같은 배율로 첫날 시가에 들어가 어느 날 종가에 정리했다면(그 전에 청산가에 닿으면 끝)
+ for(const d of [1,-1]){const R0={dir:d,m0:1,mAdd:0,ex:0,fees:lev*FEE+(lev>10?FUND:0),mcut:0,cash:0,fills:[{p:o0,n:lev}]},lq=stLiq(R0);
+  for(let k=0;k<P;k++){const i=e+k;if(d>0?s.l[i]<=lq:s.h[i]>=lq)break;const r=stEq(R0,s.c[i])-1;if(!best||r>best.r)best={r,d,k}}}
+ return {hold1,best}}
 function dayMarks(res){const s=SER[res.sid],o=[];for(let k=0;k<P;k++){const i=res.e+k;
   if(!res.dir||res.watch||(res.exK!=null&&k>res.exK)){o.push('n');continue}
   if(res.liq&&k===res.exK){o.push('x');continue}

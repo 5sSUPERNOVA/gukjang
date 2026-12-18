@@ -1,0 +1,19 @@
+# 국장생존기 순위표 서버 (Cloudflare Workers + Durable Objects, 무료 요금)
+# 배포는 깃허브 Actions의 '순위표 서버 배포'(.github/workflows/worker.yml)가 해요. README 9단계.
+name = "gukjang-api"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "api.gukjang.net", custom_domain = true }]
+
+[vars]
+SITE = "https://gukjang.net"   # 차트 데이터를 읽어 오는 곳(게임 사이트)
+
+[[durable_objects.bindings]]
+name = "RANK"
+class_name = "Rank"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Rank"]

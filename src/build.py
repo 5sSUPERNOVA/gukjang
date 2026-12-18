@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """국장생존기 빌드 스크립트 (파이썬만 있으면 돼요)
 
-src/index.src.html(게임 원본)과 src/scenarios.json(시나리오)을 합쳐 실제로 여는 index.html을 만들어요.
+src/index.src.html(게임 원본), src/scenarios.json(시나리오), src/settle.js(정산 규칙)를 합쳐 실제로 여는 index.html을 만들어요.
 
   python3 src/build.py          공개용 → web/index.html
                                  운영자 화면, 테스트 도구, 예시 브랜드 광고, 자동 테스트 훅이 아예 빠져요.
@@ -35,6 +35,9 @@ out = block(out, r"<!--@pub-->\n?(.*?)<!--@/pub-->\n?", not a.dev)
 out = out.replace("__DEV__", "true" if a.dev else "false")
 if out.count("__SCEN__") != 1: sys.exit("원본에 __SCEN__ 자리가 하나여야 해요")
 out = out.replace("__SCEN__", json.dumps(scen, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
+if out.count("__SETTLE__") != 1: sys.exit("원본에 __SETTLE__ 자리가 하나여야 해요")
+settle = open(os.path.join(here, "settle.js"), encoding="utf-8").read()   # 정산 규칙: 순위표 서버(worker/)와 같은 파일
+out = out.replace("__SETTLE__", settle.replace("</", "<\\/"))
 left = re.findall(r"/\*@/?(?:dev|hook)\*/|<!--@/?pub-->", out)
 if left: sys.exit(f"표시가 짝이 안 맞아요: {left[:3]}")
 if not a.dev:
