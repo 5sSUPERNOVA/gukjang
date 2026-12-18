@@ -338,6 +338,7 @@ body.ingame #topStat{display:none}
 .rhead h2{margin:0 0 6px;font:700 26px/1.1 var(--px)}
 .rhead .pnl{font:700 30px/1.1 var(--px);white-space:nowrap}
 .rhead .sub{font-size:14px;opacity:.85;margin:4px 0 16px}
+.rach{display:flex;align-items:center;gap:10px;margin:14px 16px 0;padding:11px 12px;border-radius:12px;background:#ffd24a;color:#2b1b00}.rach .st{font-style:normal;font-size:22px;line-height:1}.rach b{display:block;font-size:15px;line-height:1.35}.rach small{display:block;margin-top:2px;font-size:13px;color:#5a4710}.rach .rb{font-style:normal;display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:11px;line-height:17px;font-weight:700;color:#fff;background:var(--rc);vertical-align:1px}.rach .chip{flex:none;margin-left:auto;background:#fff;color:#2b1b00;border-color:transparent}.rach.shine{animation:achin .7s ease-out}@keyframes achin{0%{transform:scale(.97);box-shadow:0 0 0 0 rgba(240,180,15,.75)}100%{transform:none;box-shadow:0 0 0 14px rgba(240,180,15,0)}}
 .rbonus{display:inline-flex;align-items:center;gap:6px;margin:-6px 0 14px;padding:5px 10px;border-radius:8px;background:#ffd24a;color:#191a23;font-size:13px;font-weight:600}
 .rbonus b{font:700 14px/1.2 var(--px)}
 .rbonus[hidden]{display:none}
@@ -375,6 +376,7 @@ body.ingame #topStat{display:none}
   <div class="rhead"><div id="antR"></div><div><h2 id="rTitle"></h2><div class="pnl num" id="rPnl"></div><div class="sub" id="rSub"></div><div class="rbonus" id="rBonus" hidden></div></div></div>
   <div class="reveal"><small id="rWhen"></small><h3 id="rName"></h3><small id="rScen"></small><p class="aft" id="rAft"></p><div class="rk" id="rRank" hidden></div><p class="bline" id="rBase" hidden></p><p id="rStory"></p><canvas id="cvR" aria-label="정체가 공개된 전체 차트"></canvas></div>
   <div class="tip" id="rTip"></div>
+  <div class="rach" id="rAch" hidden></div>
   <div class="dl" id="rDl"></div>
   <div class="rbtn"><button id="rLobby">로비</button><button id="rShare">공유하기</button><button class="pri" id="rNext">한 판 더</button></div>
   <div class="rtut"><button class="big" id="rTut">계속</button></div>
@@ -728,7 +730,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, 
 const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB?DB+'/':'')+p;
 let MAN={asof:'',rule:{days:20,top:200,start:'',end:'',minHistory:130},schedule:'거래일 다음 날 오후 2시쯤'};const vq=()=>MAN.asof?'?v='+MAN.asof:'';
 const H=40,P=20,AFTER=40,SEED=10000000,FEE=0.001,FUND=0.005,MINM=100000;
-const SIZES=[0.1,0.25,0.5,1],LEVS=[1,2,3,5,10,20],LEVX=50;
+const SIZES=[0.1,0.25,0.5,1],LEVS=[1,2,3,5,10,20],LEVX=50,DLEV=5,UPN=7;   // DLEV: 오늘의 차트는 5배까지(순위표가 배율 싸움이 되지 않게, 서버도 같은 규칙). UPN: 앞으로 며칠 치 오늘의 차트를 빠른 매매에서 뺄지
 const ATT=[1,1,1.5,1.5,2,2,6];   // 1~7일차 출석 보상 배수 (7일마다 다시 1일차부터)
 const ATTG=[   // 출석 등급: 보상을 받는 순간의 순자산(잔고 + 산 아이템 값)으로 정해요. 아이템을 사도 등급은 안 내려가요
  {nm:'새내기 개미',min:0,base:5e5},{nm:'억대 개미',min:1e8,base:2e6},{nm:'10억대 개미',min:1e9,base:1e7},
@@ -867,6 +869,7 @@ let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localS
 function todayKey(){const d=new Date();d.setDate(d.getDate()+(DEV?(S.off||0):0));return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
 const kNum=k=>Math.round(Date.UTC(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100)/864e5);
 const kDiff=(a,b)=>kNum(b)-kNum(a);
+const kAdd=(k,n)=>{const d=new Date((kNum(k)+n)*864e5);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
 function dStr(n,full){const d=new Date(n*864e5);const y=d.getUTCFullYear(),m=d.getUTCMonth()+1,dd=d.getUTCDate();return full===false?`${y}.${String(m).padStart(2,'0')}`:`${y}.${String(m).padStart(2,'0')}.${String(dd).padStart(2,'0')}`}
 function roll(){const t=todayKey();const ks=Object.keys(S.ads.d);if(ks.length>20)ks.sort().slice(0,ks.length-14).forEach(k=>delete S.ads.d[k]);if(S.ipo.day!==t)S.ipo={day:t,free:1,ad:0};if(S.grant.day!==t)S.grant={day:t,n:0};if(S.an.day!==t)S.an.day=t,S.an.ad=0;if(!S.ads.d[t])S.ads.d[t]={rw:0,it:0,ig:0}}
 function adCount(k){roll();S.ads[k]++;S.ads.d[todayKey()][k]++;save()}
@@ -1172,7 +1175,9 @@ function tv(){clearInterval(tvT);const el=$('#tv');el.hidden=!HOUSE.some(x=>!x.s
  const put=()=>{if(document.hidden)return;const sp=houseFor('tv');if(!sp)return;$('#tvLab').textContent=labelOf(sp);adLog(sp,'i','tv');const box=$('#tvIn');box.innerHTML=sp.img?sponsorArt(sp,false):tvStrip(sp);const go=sp.promo?()=>promoGo(sp.act):sp.url?()=>openSponsor(sp,'tv'):null;box.onclick=go;box.style.cursor=go?'pointer':''};put();tvT=setInterval(put,6000)}
 function tvStrip(sp){const a=sponsorArt(sp,false),m=a.match(/<svg[\s\S]*?<\/svg>/);return `<div class="tvs" style="background:${esc(sp.bg||'#111')};color:${esc(sp.fg||'#fff')}">${m?m[0]:''}<div><b>${esc(sp.b||'')}</b><small>${esc(sp.c||'')}</small></div></div>`}
 function strip(){const sp=houseFor('strip'),el=$('.adstrip');el.hidden=!sp;if(!sp)return;adLog(sp,'i','strip');const t=(sp.b||'')+'  '+(sp.c||'');$('#adRun').textContent=[t,t,t].join('　　　　');el.onclick=sp.url?()=>openSponsor(sp,'strip'):null;el.style.cursor=sp.url?'pointer':'';el.querySelector('i').textContent=sp.demo?'광고 예시':'광고'}
-function startBoard(){stopBoard();const dId=dailyScen().id,sc=pick(SCEN.filter(x=>x.id!==dId)),s=SER[sc.s],e=s.ix.get(kNum(+sc.e));let k=0;$('#boardName').textContent='다시보기: '+(sc.nm||s.name)+' '+dStr(s.d[e],false);
+function startBoard(){stopBoard();const up=upDaily(),seen=S.st.seen||{},L=SCEN.filter(x=>seen[x.id]&&!up.has(x.id)&&SER[x.s]);let s,e,k=0;   // 시세판은 내가 겪어 본 사건 차트만 다시 보여 줘요(앞으로 나올 오늘의 차트는 빼고)
+ if(L.length){const sc=pick(L);s=SER[sc.s];e=s.ix.get(kNum(+sc.e));$('#boardName').textContent='다시보기: '+(sc.nm||s.name)+' '+dStr(s.d[e],false)}
+ else{s=SER.KOSPI||SER['005930']||SL.find(x=>x.n>H+P)||SL[0];e=s.n-P;$('#boardName').textContent='요즘 시세: '+s.name}   // 아직 겪은 사건 차트가 없으면 최근 두 달 시세
  const cv=$('#boardCv');const draw=()=>{const from=e-H,last=e+Math.min(k,P-1);drawChart(cv,{s,from,slots:H+P,last,board:true});k=(k+1)%(P+10)};draw();boardT=setInterval(draw,420)}
 function stopBoard(){clearInterval(boardT);clearInterval(tvT)}
 
@@ -1243,13 +1248,14 @@ async function randomWin(){for(let t=0;t<6;t++){let s=null;
   else{const WK={index:1.5,future:1.5,crypto:2,fx:1.5,cmdty:1.5,etf:1},W=SL.filter(x=>x.kind!=='stock'&&WK[x.kind]).map(x=>[x.id,WK[x.kind]]);if(!W.length)continue;let q=Math.random()*W.reduce((a,b)=>a+b[1],0),k=0;while(q>W[k][1]&&k<W.length-1){q-=W[k][1];k++}s=SER[W[k][0]]}
   const e=winIn(s);if(e!=null)return {sid:s.id,e,scen:null}}
  return fromScen(pick(SCEN))}
-async function pickRound(){const dId=dailyScen().id;if(Math.random()<.35){const pool=SCEN.filter(x=>x.id!==dId&&!S.recent.includes(x.id));if(pool.length)return fromScen(pick(pool))}return randomWin()}
+let UPD=null;function upDaily(){const t=todayKey();if(!UPD||UPD.t!==t||UPD.n!==SCEN.length){const o=new Set();for(let i=0;i<=UPN;i++)o.add(dailyScen(kAdd(t,i)).id);UPD={t,n:SCEN.length,o}}return UPD.o}   // 오늘부터 UPN일 뒤까지 나올 오늘의 차트. 빠른 매매·로비 시세판에서 빼서 미리 보지 않게 해요
+async function pickRound(){if(Math.random()<.35){const up=upDaily(),pool=SCEN.filter(x=>!up.has(x.id)&&!S.recent.includes(x.id));if(pool.length)return fromScen(pick(pool))}return randomWin()}
 async function startRound(mode,force){roll();if(mode==='quick'&&S.bal<MINM){broke();return}
  if(mode==='daily'&&S.daily.day===todayKey()&&S.daily.res){shareModal(S.daily.res);return}
  if(BUSY)return;BUSY=true;const lt=setTimeout(()=>toast('차트를 불러오는 중이에요','n'),300);let pk;
  try{pk=await (force||(mode==='daily'?fromScen(dailyScen()):mode==='tut'?fromScen(tutSc()):pickRound()))}catch(e){pk=fromScen(pick(SCEN))}finally{clearTimeout(lt);BUSY=false}
  const s=SER[pk.sid],rd=mode==='tut'?1:Math.random()<.5?1:-1;
- R={mode,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false,half:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,cash:0,mcut:0,sl:null,tp:null,auto:null,log:[],k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null}};
+ R={mode,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,mode==='daily'?DLEV:S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false,half:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,cash:0,mcut:0,sl:null,tp:null,auto:null,log:[],k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null}};
  adCount('ig');ops('g:round');show('game');$('#gName').textContent='정체 미공개';
  const tg=[s.mkt,pk.scen&&s.kind==='stock'?'':String(s.hint||'').replace(/\s*\(.*\)$/,'')];if(s.co)tg.push('종가 데이터');/* 사건 시나리오 주식의 업종은 정답을 알려 줄 수 있어 결과 화면에서만 보여요 */if(mode==='daily')tg.unshift('오늘의 차트 #'+(kDiff(DAY0,todayKey())+1));if(mode==='tut')tg.unshift('튜토리얼');
  $('#gTags').innerHTML=tg.filter(Boolean).map((t,i)=>`<span class="tag${mode!=='quick'&&i===0?' r':''}">${esc(t)}</span>`).join('');
@@ -1260,7 +1266,7 @@ async function startRound(mode,force){roll();if(mode==='quick'&&S.bal<MINM){brok
 function avail(){return R.mode==='tut'?R.bal0:S.bal}   // 튜토리얼만 가상 계좌, 빠른 매매와 오늘의 차트는 내 계좌로 해요
 function briefUI(){const av=avail();$('#gBalL').textContent=R.mode==='tut'?'가상 계좌':'가용 잔고';$('#gBal').textContent=man(av);
  $('#sizes').innerHTML=SIZES.map(x=>`<button class="chip${x===R.size?' on':''}" data-size="${x}">${x*100}%</button>`).join('');
- const L=S.set.x&&R.mode!=='tut'?[...LEVS,LEVX]:LEVS;$('#levs').classList.toggle('x7',L.length>6);const rb=rebOn();if(rb&&R.lev>REBLEV)R.lev=REBLEV;$('#levNote').textContent=rb?`재기 기간 · ${REBLEV}배까지 (${S.reb}판 남음)`:'몇 배로';$('#levNote').classList.toggle('reb',rb);
+ const dy=R.mode==='daily',L=dy?LEVS.filter(x=>x<=DLEV):S.set.x&&R.mode!=='tut'?[...LEVS,LEVX]:LEVS;$('#levs').classList.toggle('x7',L.length>6);const rb=rebOn();if(rb&&R.lev>REBLEV)R.lev=REBLEV;if(dy&&R.lev>DLEV)R.lev=DLEV;$('#levNote').textContent=rb?`재기 기간 · ${REBLEV}배까지 (${S.reb}판 남음)`:dy?`오늘의 차트는 ${DLEV}배까지`:'몇 배로';$('#levNote').classList.toggle('reb',rb||dy);
  $('#levs').innerHTML=L.map(x=>`<button class="chip${x===R.lev?' on':''}" data-lev="${x}"${rb&&x>REBLEV?' disabled':''}>${x}배</button>`).join('');
  $('#dL').className='L'+(R.dir===1?' on':R.dir===-1?' off':'');$('#dS').className='S'+(R.dir===-1?' on':R.dir===1?' off':'');
  const m0=Math.floor(av*R.size),N=m0*R.lev,fee=N*FEE+(R.lev>10?m0*FUND:0),lq=100/R.lev*(1-fee/m0);
@@ -1377,7 +1383,7 @@ const SLV=[null,-.2,-.5,-.8],TPV=[null,.3,1,3];   // 손절·익절 선: 판 전
 function cycLine(kind){if(!open())return;const L=kind==='sl'?SLV:TPV,cur=R[kind],r=roiNow();let j=L.indexOf(cur);for(let n=0;n<L.length;n++){j=(j+1)%L.length;const v=L[j];if(v==null||(kind==='sl'?v<r:v>r))break}   // 이미 넘은 선은 건너뛰어요
  R[kind]=L[j];lg(kind,L[j]);if(R.mode!=='tut'){S.last[kind]=L[j];save()}sfx.tick(true);btnState();if(L[j]!=null&&!R.fast)toast((kind==='sl'?'손절선 ':'익절선 ')+pct(L[j],0)+': 판 수익률이 여기 닿으면 자동으로 정리해요','n')}
 $('#pSL').onclick=()=>cycLine('sl');$('#pTP').onclick=()=>cycLine('tp');
-$('#pAvg').onclick=()=>{if(!open()||R.used.avg||R.used.half||R.blocked||ck()<1||ck()>P-2)return;lg('g');const w=pnl(R.p)>0?'불타기':'물타기',n=R.N0*.5;R.fills.push({p:R.p,n});R.mAdd=R.m0*.5;R.fees+=n*FEE;R.used.avg=true;R.avgW=w;sfx.coin();toast(w+' 완료. 평단 '+fmtP(R.s,avgP())+', 청산가 '+fmtP(R.s,liqP()));btnState()};
+$('#pAvg').onclick=()=>{if(!open()||R.used.avg||R.used.half||R.blocked||ck()<1||ck()>P-2)return;lg('g');const w=pnl(R.p)>0?'불타기':'물타기',n=R.N0*.5;R.avgPnl=pnl(R.p);R.fills.push({p:R.p,n});R.mAdd=R.m0*.5;R.fees+=n*FEE;R.used.avg=true;R.avgW=w;sfx.coin();toast(w+' 완료. 평단 '+fmtP(R.s,avgP())+', 청산가 '+fmtP(R.s,liqP()));btnState()};
 $('#pAdd').onclick=()=>{if(!open()||ck()<0||R.used.add)return;rewardedAd('추가 증거금: 증거금의 20%를 지원받아 청산가가 멀어져요',()=>{if(!open())return;lg('m');R.ex+=R.m0*.2;R.used.add=true;toast('추가 증거금 '+man(R.m0*.2)+' 투입. 청산가 '+fmtP(R.s,liqP()));btnState()},null,'reward_margin')};
 $('#pSpd').onclick=()=>{S.set.spd=S.set.spd===1?2:1;save();$('#pSpd').textContent='속도 '+S.set.spd+'배'};
 function liveUI(){if(!R.dir||R.watch)return;const p=R.out||R.liq?R.exP:R.p,er=R.liq?0:eq(p),e=R.cash+er,base=R.m0+R.mAdd,d=e-base,r=d/base;
@@ -1403,7 +1409,7 @@ function finish(){const s=R.s;R.phase='done';const lastI=R.e+P-1;
  if(R.dir){res.survPrev=st.surv||0;st.surv=R.liq?0:(st.surv||0)+1;st.survMax=Math.max(st.survMax||0,st.surv);res.surv=st.surv;if(d>0&&(R.rumor.d>0)!==(R.dir>0))st.contra=(st.contra||0)+1;   // 청산 없이 이어 간 판, 지라시와 반대로 가서 번 판
   if(!st.bestR||r>st.bestR.roi)st.bestR={n:R.scen&&R.scen.nm||s.name,d:s.d[R.e],ti:R.scen?R.scen.t:'',dir:R.dir,lev:R.lev,roi:r,pnl:d,mode:R.mode}}
  if(R.mode==='daily')st.dailyN=(st.dailyN||0)+1;
- if(R.dir){if(d>0&&R.dir<0)st.shortW=(st.shortW||0)+1;if(R.used.half&&d>0)st.halfN=(st.halfN||0)+1;if(R.auto==='tp')st.tpN=(st.tpN||0)+1;res.avg=R.avgW||null;
+ if(R.dir){if(d>0&&R.dir<0)st.shortW=(st.shortW||0)+1;if(R.used.half&&d>0)st.halfN=(st.halfN||0)+1;if(R.auto==='tp')st.tpN=(st.tpN||0)+1;res.avg=R.avgW||null;res.avgEsc=R.avgW==='물타기'&&R.out&&!R.auto&&!R.liq&&d>R.avgPnl;   // 물타기 탈출: 물타기 때보다 손실을 줄여 직접 정리
   const end=R.out||R.liq?R.e+Math.min(R.exK,P-1)-1:lastI;if(s.lim)for(let i=Math.max(1,R.e);i<=end;i++){const ch=chg(s,i);if(R.dir>0&&ch>=.29)res.limUp=true;if(R.dir<0&&ch<=-.29)res.limDn=true}   // 상한가·하한가 마감을 들고 있었는지
   if(R.out&&!R.auto&&!R.liq&&d>0&&R.exK<=P-6){let ok=true;for(let i=R.e+R.exK+1;i<=lastI;i++)if(R.dir>0?s.h[i]>R.exP:s.l[i]<R.exP){ok=false;break}res.top=ok}}   // 꼭지 정리: 직접 정리한 뒤 남은 날에 더 좋은 값이 없었는지
  st.seen=st.seen||Object.fromEntries((S.recent||[]).map(x=>[x,1]));if(R.scen)st.seen[R.scen.id]=1;   // 겪어 본 사건 차트
@@ -1420,7 +1426,7 @@ function titleFor(r){if(r.watch)return pick(['관망도 매매다','구경 잘�
 let RBT=0;
 function result(res){const s=R.s,sc=R.scen;show('result');topBar();$('#toasts').innerHTML='';if(R.rebEnd){R.rebEnd=false;setTimeout(()=>toast('재기 기간이 끝났어요. 이제 레버리지를 다시 다 고를 수 있어요','n'),2000)}$('#result').classList.toggle('tut',res.mode==='tut');$('#rTut').disabled=false;
  const rb=$('#rBonus');rb.hidden=res.mode!=='daily';clearTimeout(RBT);if(res.mode==='daily'){rb.innerHTML=`오늘의 차트 완료 보상 <b>+${man(DAILYBONUS)}</b>`;balTxt(man(S.bal-DAILYBONUS));RBT=setTimeout(()=>{if(!$('#result').hidden)rewardFX(DAILYBONUS,rb,{noPop:true})},1400)}   // 보상 창이 정체 공개를 가리지 않게, 머리 칸 금색 줄에서 동전만 날려요
- const hold=$('#antR');antMood(hold,res.watch?'n':res.liq?'x':res.roi>0?'h':'s');rkBox(res);achToast();
+ const hold=$('#antR');antMood(hold,res.watch?'n':res.liq?'x':res.roi>0?'h':'s');rkBox(res);achCard();
  if(!res.watch)(res.liq?sfx.lose:res.roi>0?sfx.win:sfx.lose)();
  $('#rTitle').textContent=titleFor(res);
  $('#rPnl').innerHTML=res.watch?'포지션 없음':`<span class="${res.pnl>=0?'up':'dn'}">${sgnWon(res.pnl)}</span>`;fitText($('#rPnl'),30,16);
@@ -1631,31 +1637,31 @@ const ACH=[
  {k:'rocket',c:'win',t:2,nm:'로켓 탑승',d:'한 판에 +100% 넘게 벌기',ok:r=>r.dir&&r.roi>=1},
  {k:'ws5',c:'win',t:2,nm:'감 잡은 개미',d:'5판 연속 수익',ok:r=>r.ws>=5},
  {k:'shortN',c:'win',t:2,nm:'숏의 달인',d:'숏으로 수익 낸 판 10번',g:10,pg:()=>S.st.shortW||0},
- {k:'value',c:'win',t:3,nm:'가치투자자',d:'1배로 +50% 넘게 벌기',ok:r=>r.dir&&r.lev===1&&r.roi>=.5},
+ {k:'value',c:'win',t:4,nm:'가치투자자',d:'1배로 +50% 넘게 벌기',ok:r=>r.dir&&r.lev===1&&r.roi>=.5},
  {k:'moon',c:'win',t:3,nm:'달 착륙',d:'한 판에 +300% 넘게 벌기',ok:r=>r.dir&&r.roi>=3,rw:'bull'},
  {k:'short2',c:'win',t:3,nm:'하락장 사냥꾼',d:'숏으로 +100% 넘게 벌기',ok:r=>r.dir<0&&r.roi>=1,rw:'bear'},
- {k:'mars',c:'win',t:4,nm:'화성 착륙',d:'한 판에 +1,000% 넘게 벌기',ok:r=>r.dir&&r.roi>=10,rw:'jet'},
- {k:'ws10',c:'win',t:4,nm:'신들린 개미',d:'10판 연속 수익',ok:r=>r.ws>=10,rw:'bolt'},
+ {k:'mars',c:'win',t:3,nm:'화성 착륙',d:'한 판에 +1,000% 넘게 벌기',ok:r=>r.dir&&r.roi>=10,rw:'jet'},
+ {k:'ws10',c:'win',t:3,nm:'신들린 개미',d:'10판 연속 수익',ok:r=>r.ws>=10,rw:'bolt'},
  {k:'surv10',c:'surv',t:1,nm:'버티는 개미',d:'강제청산 없이 10판 이어 가기',g:10,pg:svN},
  {k:'surv30',c:'surv',t:2,nm:'불사조 개미',d:'강제청산 없이 30판 이어 가기',g:30,pg:svN,rw:'medal'},
  {k:'dodge',c:'surv',t:2,nm:'간 큰 개미',d:'증거금이 25% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.25},
  {k:'locked',c:'surv',t:2,nm:'산전수전',d:'거래정지나 점상·점하한가로 막힌 날을 겪고 청산 없이 끝내기',ok:r=>r.dir&&!r.liq&&R&&R.blockedSeen},
  {k:'comeback',c:'surv',t:2,nm:'오뚝이',d:'재기 지원금을 받은 뒤 잔고 1억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e8},
- {k:'surv60',c:'surv',t:3,nm:'철벽 개미',d:'강제청산 없이 60판 이어 가기',g:60,pg:svN},
+ {k:'surv60',c:'surv',t:4,nm:'철벽 개미',d:'강제청산 없이 60판 이어 가기',g:60,pg:svN},
  {k:'dodge2',c:'surv',t:3,nm:'구사일생',d:'증거금이 10% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.1},
  {k:'surv100',c:'surv',t:4,nm:'불멸의 개미',d:'강제청산 없이 100판 이어 가기',g:100,pg:svN,rw:'phoenix'},
- {k:'comeback2',c:'surv',t:4,nm:'인생 역전',d:'재기 지원금을 받은 뒤 잔고 10억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e9},
+ {k:'comeback2',c:'surv',t:3,nm:'인생 역전',d:'재기 지원금을 받은 뒤 잔고 10억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e9},
  {k:'halfwin',c:'skill',t:1,nm:'반반 개미',d:'절반 정리하고 수익으로 끝내기',ok:r=>r.half&&r.pnl>0},
  {k:'tphit',c:'skill',t:1,nm:'계획형 개미',d:'익절선에서 자동으로 정리하기',ok:r=>r.auto==='tp'},
  {k:'slsave',c:'skill',t:1,nm:'손절 장인',d:'손절선이 더 큰 손실을 막은 판 만들기',ok:r=>r.auto==='sl'&&r.alt&&r.alt.roi<r.roi},
  {k:'contra',c:'skill',t:1,nm:'청개구리',d:'지라시와 반대로 가서 3번 벌기',g:3,pg:ctN},
- {k:'avgW',c:'skill',t:2,nm:'물타기 장인',d:'손실 중에 더 넣고(물타기) 수익으로 끝내기',ok:r=>r.avg==='물타기'&&r.pnl>0},
+ {k:'avgW',c:'skill',t:2,nm:'물타기 탈출',d:'물타기를 한 뒤 손실을 줄이고 직접 정리하기',ok:r=>r.avg==='물타기'&&!!r.avgEsc},
  {k:'avgF',c:'skill',t:2,nm:'불타기 장인',d:'수익 중에 더 넣고(불타기) 수익으로 끝내기',ok:r=>r.avg==='불타기'&&r.pnl>0},
  {k:'half10',c:'skill',t:2,nm:'분할 매도의 정석',d:'절반 정리하고 수익 낸 판 10번',g:10,pg:()=>S.st.halfN||0},
  {k:'tp10',c:'skill',t:2,nm:'계획대로 되고 있어',d:'익절선 자동 정리 10번',g:10,pg:()=>S.st.tpN||0},
  {k:'contra10',c:'skill',t:2,nm:'역발상 투자자',d:'지라시와 반대로 가서 10번 벌기',g:10,pg:ctN},
- {k:'top',c:'skill',t:3,nm:'꼭지 정리',d:'수익 중에 직접 정리했는데, 남은 5일 넘게 그보다 좋은 값이 안 나오기',ok:r=>!!r.top},
- {k:'sl10',c:'skill',t:3,nm:'손절의 신',d:'손절선이 더 큰 손실을 막은 판 10번',g:10,pg:()=>S.st.slN||0,rw:'angel'},
+ {k:'top',c:'skill',t:4,nm:'꼭지 정리',d:'수익 중에 직접 정리했는데, 남은 5일 넘게 그보다 좋은 값이 안 나오기',ok:r=>!!r.top},
+ {k:'sl10',c:'skill',t:4,nm:'손절의 신',d:'손절선이 더 큰 손실을 막은 판 10번',g:10,pg:()=>S.st.slN||0,rw:'angel'},
  {k:'contra30',c:'skill',t:3,nm:'시장의 반대편',d:'지라시와 반대로 가서 30번 벌기',g:30,pg:ctN},
  {k:'seen10',c:'mkt',t:1,nm:'역사 공부 중',d:'사건 차트 10개 겪기',g:10,pg:seenN},
  {k:'limup',c:'mkt',t:2,nm:'상한가 탑승',d:'롱을 들고 상한가 마감을 맞기',ok:r=>!!r.limUp},
@@ -1663,7 +1669,7 @@ const ACH=[
  {k:'calm',c:'mkt',t:2,nm:'폭풍 속 관망',d:'관망한 판의 차트가 20일 동안 30% 넘게 움직이기',ok:r=>r.watch&&Math.abs(r.ret)>=.3},
  {k:'seen20',c:'mkt',t:2,nm:'국장 역사학자',d:'사건 차트 20개 겪기',g:20,pg:seenN},
  {k:'seenAll',c:'mkt',t:4,nm:'국장 산증인',d:'사건 차트 전부 겪기',g:()=>SCEN.length||999,pg:seenN,rw:'grad'},
- {k:'x50',c:'mkt',t:4,nm:'50배 생존자',d:'50배로 수익 내고 끝내기 (메뉴 > 설정에서 50배를 켜야 해요)',ok:r=>r.dir&&r.lev>=50&&r.pnl>0},
+ {k:'x50',c:'mkt',t:3,nm:'50배 생존자',d:'50배로 수익 내고 끝내기 (메뉴 > 설정에서 50배를 켜야 해요)',ok:r=>r.dir&&r.lev>=50&&r.pnl>0},
  {k:'r30',c:'habit',t:1,nm:'객장 단골',d:'포지션을 잡은 판 30번',g:30,pg:rN},
  {k:'daily7',c:'habit',t:1,nm:'출근 도장',d:'오늘의 차트 7번 하기',g:7,pg:dN},
  {k:'r100',c:'habit',t:2,nm:'백전노장',d:'포지션을 잡은 판 100번',g:100,pg:rN,rw:'band'},
@@ -1687,9 +1693,12 @@ function achGrant(k){const a=ACHM[k];if(!a||S.ach[k])return false;S.ach[k]=today
 function achCheck(res){const out=[];for(const a of ACH){if(S.ach[a.k])continue;let ok=false;try{ok=a.g?a.pg()>=achG(a):!!a.ok(res)}catch(e){}if(ok&&achGrant(a.k))out.push(a.k)}return out}
 const achTxt=k=>{const a=ACHM[k];return `★ 업적 달성: ${a.nm} (${RAR[a.t].n})${a.rw?` · 보상 ${ACC[a.rw].nm}`:''}`};
 function achPop(t){const box=$('#achT');while(box.children.length>=2)box.firstChild.remove();const d=document.createElement('div');d.className='toast g';d.textContent=t;box.append(d);setTimeout(()=>d.remove(),2800)}
-function achToast(){const L=R&&R.newAch;if(!L||!L.length)return;R.newAch=null;const res=R.res,prio=k=>{const a=ACHM[k];return a?(a.rw?10:0)+a.t:0},q=L.length>3?[...L.slice().sort((a,b)=>prio(b)-prio(a)).slice(0,2),'+'+(L.length-2)]:L.slice();   // 한꺼번에 많이 깨면 장식 보상이 있는 것, 높은 등급부터 2개만 보여 주고 나머지는 묶어서
- const nx=()=>{if($('#result').hidden||!R||R.res!==res)return;if(mOpen){setTimeout(nx,600);return}const k=q.shift();if(!k)return;sfx.win();achPop(k[0]==='+'?`★ 업적 ${k.slice(1)}개 더 달성 · 기록 > 업적에서 볼 수 있어요`:achTxt(k));if(q.length)setTimeout(nx,1400)};
- setTimeout(nx,res&&res.mode==='daily'?2600:1500)}   // 정체 공개를 본 뒤에
+let ACHIO=null;
+function achCard(){const el=$('#rAch'),L=R&&R.newAch;el.hidden=true;el.classList.remove('shine');if(ACHIO){ACHIO.disconnect();ACHIO=null}if(!L||!L.length)return;R.newAch=null;
+ const prio=k=>{const a=ACHM[k];return a?(a.rw?10:0)+a.t:0},a=ACHM[L.slice().sort((x,y)=>prio(y)-prio(x))[0]],more=L.length-1;   // 장식 보상이 있는 것, 높은 등급 하나만 크게
+ el.innerHTML=`<i class="st" aria-hidden="true">★</i><div><b>업적 달성: ${esc(a.nm)}<i class="rb" style="--rc:${RAR[a.t].c}">${RAR[a.t].n}</i></b><small>${more?`외 ${more}개 더 · `:''}${a.rw?`보상 ${esc(ACC[a.rw].nm)} · `:''}칭호로 달 수 있어요</small></div><button class="chip" id="rAchGo">업적 보기</button>`;
+ el.hidden=false;$('#rAchGo').onclick=()=>recModal('ach');
+ if('IntersectionObserver' in window){ACHIO=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){ACHIO.disconnect();ACHIO=null;el.classList.add('shine');sfx.win()}},{threshold:.9});ACHIO.observe(el)}}   // 업적은 떠서 가리지 않고, 사건 이야기·교훈을 다 본 자리(결과 화면 아래)에 한 번만
 function ttlUI(){const el=$('#ttl');if(!el)return;const a=ACHM[S.eq.title],sv=S.st.surv||0;el.hidden=!a&&sv<1;
  el.innerHTML=(a?`<i class="rr" style="background:${RAR[a.t].c}"></i><b>${esc(a.nm)}</b>`:'')+(a&&sv?'<span class="sep"> · </span>':'')+(sv?`<span class="sv">청산 없이 ${fi(sv)}판</span>`:'');el.classList.remove('two');if(a&&sv&&el.scrollWidth>el.clientWidth+1)el.classList.add('two');el.setAttribute('aria-label',(a?RAR[a.t].n+' 칭호 '+a.nm+', ':'')+'강제청산 없이 이어 간 판 '+sv+'판. 누르면 업적')}
 $('#ttl').onclick=()=>recModal('ach');

@@ -12,6 +12,7 @@ import SCEN from '../../src/scenarios.json';
 const { stSim, stNick, stDaily, stScenList, ST } = settle;
 const VERSION = 1, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
+const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net'];
 const SC = new Map(SCEN.map(x => [x.id, x]));
 const DEVRE = /^[0-9a-f]{16,40}$/;
@@ -98,7 +99,7 @@ async function submit(req, env) {
   if (stDaily(await scenList(env), day).id !== sc.id) return bad(req, 'not daily');   // 그날의 오늘의 차트만 받아요
   if (!DEVRE.test(dev)) return bad(req, 'dev');
   if (![1, 0, -1].includes(dir)) return bad(req, 'dir');
-  if (dir && !LEVS.includes(lev)) return bad(req, 'lev');
+  if (dir && !(day >= DLEV_FROM ? DLEVS : LEVS).includes(lev)) return bad(req, 'lev');
   let r = null;
   if (dir) { const { s, e } = await chart(env, sc); r = stSim(s, e, dir, lev, cleanActs(b.acts)); if (!Number.isFinite(r.roi)) return bad(req, 'sim'); }
   const row = { day, scen: sc.id, dev, nick: stNick(dev, nk), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
