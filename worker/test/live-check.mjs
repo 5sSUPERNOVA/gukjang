@@ -36,7 +36,10 @@ const a = st.stSim(s, e, 1, 5, []), b = st.stSim(s, e, -1, 10, [{ k: 3, t: 0.5, 
 const t = await get('/v1/selftest');
 console.log('selftest', t.s, JSON.stringify(t.j));
 if (!t.j || !t.j.ok || t.j.a.roi !== a.roi || t.j.b.roi !== b.roi) { console.error('::error::서버 정산이 게임과 달라요', JSON.stringify({ local: { a, b } })); process.exit(1); }
-const today = t.j.today, daily = st.stDaily(SC, today).id;
+const META = JSON.parse(fs.readFileSync(new URL('../../web/stocks.json', import.meta.url), 'utf8')), mid = new Set(META.map(m => m.id)), dec = new Map();
+for (const x of SC) { const r = D.find(y => y.id === x.s); if (r && !dec.has(x.s)) dec.set(x.s, decode(r)); }
+const SL = st.stScenList(SC, id => dec.get(id) || null, id => mid.has(id), 40);
+const today = t.j.today, daily = st.stDaily(SL, today).id;
 if (daily !== t.j.daily) { console.error('::error::오늘의 차트가 게임과 달라요', daily, t.j.daily); process.exit(1); }
 const v = await get('/v1/daily?day=' + today + '&scen=' + daily);
 console.log('board', v.s, JSON.stringify(v.j).slice(0, 400));

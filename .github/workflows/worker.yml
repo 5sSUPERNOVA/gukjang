@@ -55,12 +55,6 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: CLOUDFLARE_API_TOKEN="$CF_T" CLOUDFLARE_ACCOUNT_ID="$CF_A" npx --yes wrangler@4 deploy
-      - name: 토큰 권한 보기 (올리기가 실패했을 때만)
-        if: failure() && steps.key.outputs.ok == '1'
-        working-directory: worker
-        env:
-          WRANGLER_SEND_METRICS: 'false'
-        run: CLOUDFLARE_API_TOKEN="$CF_T" CLOUDFLARE_ACCOUNT_ID="$CF_A" npx --yes wrangler@4 whoami || true
       - name: 서버 확인 (새 주소는 인증서가 나오는 데 몇 분 걸릴 수 있어요)
         if: steps.key.outputs.ok == '1'
         run: node worker/test/live-check.mjs https://api.gukjang.net

@@ -60,3 +60,7 @@ window.GUKJANG_LIVE = { enabled: false, intervalSec: 30, custom: '' };
 /* 앱(iOS·Android)에서 매일 갱신되는 시세 파일을 받아올 사이트 주소. 웹 주소를 정하면 적어요.
    예: 'https://내도메인.com'  비워 두면 앱에 들어 있는 시세(빌드한 날 기준)를 써요. 웹에서는 비워 둬도 돼요. */
 window.GUKJANG_DATA_BASE = '';
+
+/* 오늘의 차트 순위표 서버 주소 (README 9단계, 서버 코드는 worker/ 폴더).
+   비워 두면 순위표가 안 보이고 아무것도 보내지 않아요. 이용자는 메뉴 > 설정에서 순위표 올리기를 끌 수 있어요. */
+window.GUKJANG_RANK = { api: '' };

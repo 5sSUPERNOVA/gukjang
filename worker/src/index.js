@@ -9,8 +9,8 @@ import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
 
-const { stSim, stNick, stDaily, ST } = settle;
-const VERSION = 1, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const { stSim, stNick, stDaily, stScenList, ST } = settle;
+const VERSION = 1, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net'];
 const SC = new Map(SCEN.map(x => [x.id, x]));
@@ -49,14 +49,25 @@ function decode(r) {   // 게임의 decode()와 같은 계산 (base64 + 가변 �
   }
   return { id: r.id, kind: r.kind, lim: r.lim, co: r.co, n, d, o, h, l, c, v };
 }
+async function dataJSON(env) {
+  if (!MEM.data || Date.now() - MEM.at > 3600e3) { MEM.data = await siteJSON(env, 'data.json'); MEM.at = Date.now(); }
+  return MEM.data;
+}
 async function series(env, id) {
   const now = Date.now(), hit = MEM.ser.get(id);
   if (hit && now - hit.at < 6 * 3600e3) return hit.s;
-  if (!MEM.data || now - MEM.at > 3600e3) { MEM.data = await siteJSON(env, 'data.json'); MEM.at = now; }
-  const r = MEM.data.find(x => x.id === id) || await siteJSON(env, 's/' + encodeURIComponent(id) + '.json');
+  const r = (await dataJSON(env)).find(x => x.id === id) || await siteJSON(env, 's/' + encodeURIComponent(id) + '.json');
   const s = decode(r); MEM.ser.set(id, { s, at: now });
   while (MEM.ser.size > 40) MEM.ser.delete(MEM.ser.keys().next().value);
   return s;
+}
+/* 게임과 같은 규칙(settle.js stScenList)으로 시세가 있는 시나리오만 남긴 목록. 오늘의 차트는 이 목록에서 골라요 */
+async function scenList(env) {
+  if (MEM.sl && Date.now() - MEM.slAt < 3600e3) return MEM.sl;
+  const data = await dataJSON(env), meta = await siteJSON(env, 'stocks.json'), mid = new Set((meta || []).map(m => m.id)), dec = new Map();
+  for (const sc of SCEN) { const r = data.find(x => x.id === sc.s); if (r && !dec.has(sc.s)) dec.set(sc.s, decode(r)); }
+  MEM.sl = stScenList(SCEN, id => dec.get(id) || null, id => mid.has(id), H); MEM.slAt = Date.now();
+  return MEM.sl;
 }
 async function chart(env, sc) {
   const s = await series(env, sc.s), e = s.d.indexOf(kNum(+sc.e));
@@ -84,7 +95,7 @@ async function submit(req, env) {
   const now = Date.now(), day = +b.day, sc = SC.get(String(b.scen || '')), dir = +b.dir, lev = +b.lev, dev = String(b.dev || ''), nk = Math.max(0, Math.min(9999, b.nk | 0));
   if (!sc) return bad(req, 'scen');
   if (![kst(now - DAY), kst(now), kst(now + DAY)].includes(day)) return bad(req, 'day');
-  if (stDaily(SCEN, day).id !== sc.id) return bad(req, 'not daily');   // 그날의 오늘의 차트만 받아요
+  if (stDaily(await scenList(env), day).id !== sc.id) return bad(req, 'not daily');   // 그날의 오늘의 차트만 받아요
   if (!DEVRE.test(dev)) return bad(req, 'dev');
   if (![1, 0, -1].includes(dir)) return bad(req, 'dir');
   if (dir && !LEVS.includes(lev)) return bad(req, 'lev');
@@ -104,7 +115,7 @@ async function view(req, env, url) {
 async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러서 게임과 같은 값이 나오는지 봐요
   const sc = SC.get('covid_ss') || SCEN[0], { s, e } = await chart(env, sc);
   const a = stSim(s, e, 1, 5, []), b = stSim(s, e, -1, 10, [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]);
-  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today: kst(Date.now()), daily: stDaily(SCEN, kst(Date.now())).id });
+  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today: kst(Date.now()), daily: stDaily(await scenList(env), kst(Date.now())).id, scen_n: (await scenList(env)).length });
 }
 
 export default {

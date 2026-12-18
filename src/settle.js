@@ -89,6 +89,11 @@ function stSim(s, e, dir, lev, acts) {
   var base = R.m0 + R.mAdd, eqv = R.cash + (R.liq ? 0 : stEq(R, R.exP));
   return { roi: (eqv - base) / base, liq: R.liq, exK: R.exK, exP: R.exP, auto: R.auto, half: !!R.used.h };
 }
+/* 시세가 있는 시나리오만 남겨요(코인·환율처럼 아직 데이터가 없는 건 빠져요). 게임(init)과 서버가 같은 규칙으로 걸러야 오늘의 차트가 같아요.
+   ser(id): 바로 읽을 수 있는 시세(없으면 null), meta(id): 종목 목록에 있는지, H: 진입 전에 보여 주는 캔들 수 */
+function stScenList(SC, ser, meta, H) {
+  return SC.filter(function (sc) { var s = ser(sc.s); if (s) { var e = s.d.indexOf(stKNum(+sc.e)); return e >= H && e + ST.P <= s.n; } return !!meta(sc.s); });
+}
 /* 오늘의 차트: 날짜(YYYYMMDD)마다 시나리오 하나. 한 바퀴(n일) 동안 모든 시나리오가 한 번씩 나오고, 바퀴마다 순서를 새로 섞어요.
    바퀴가 바뀔 때 지난 바퀴 마지막 m일의 차트가 새 바퀴 첫 m일에 또 나오지 않게 가운데 칸과만 바꿔요(끝 m칸은 그대로 둬서 다음 바퀴 계산과 맞아요) */
 function stKNum(k) { return Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / 864e5); }
@@ -110,4 +115,4 @@ var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '
 var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
 function stHash(t) { var x = 2166136261 >>> 0; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
 function stNick(dev, nk) { var k = String(dev) + ':' + (nk | 0), h = stHash(k), g = stHash('#' + k); return ST_ADJ[h % ST_ADJ.length] + ' ' + ST_NOUN[Math.floor(h / ST_ADJ.length) % ST_NOUN.length] + ' ' + (1000 + g % 9000); }
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList };
