@@ -3,11 +3,12 @@
                       정산 규칙은 게임과 같은 src/settle.js를 그대로 써요.
    - GET  /v1/daily?day=20261218&scen=…&dev=…   상위 10명, 롱·숏·관망 분포, 레버리지 분포, 수익률 분포, 내 순위
    - GET  /health, /v1/selftest   배포 확인용
-   저장하는 것: 날짜, 차트, 익명 기기 번호, 자동 닉네임, 방향·레버리지·수익률. IP는 날마다 바뀌는 해시로 바꿔
+   저장하는 것: 날짜, 차트, 익명 기기 번호, 자동 닉네임, 달고 있는 칭호(게임의 칭호 목록에 있는 이름표만), 방향·레버리지·수익률. IP는 날마다 바뀌는 해시로 바꿔
    하루 올리기 횟수 제한에만 써요(원래 IP는 저장하지 않아요). 35일이 지나면 지워요. */
 import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
+import TITLES from '../../src/titles.json';
 
 const { stSim, stNick, stDaily, stScenList, ST } = settle;
 const VERSION = 1, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
@@ -16,6 +17,8 @@ const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net'];
 const SC = new Map(SCEN.map(x => [x.id, x]));
 const DEVRE = /^[0-9a-f]{16,40}$/;
+const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
+const ttlOf = v => (typeof v === 'string' && TTL.has(v) ? v : '');
 
 const kNum = k => Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / DAY);
 const kst = ms => { const d = new Date(ms + 9 * 3600e3); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
@@ -102,7 +105,7 @@ async function submit(req, env) {
   if (dir && !(day >= DLEV_FROM ? DLEVS : LEVS).includes(lev)) return bad(req, 'lev');
   let r = null;
   if (dir) { const { s, e } = await chart(env, sc); r = stSim(s, e, dir, lev, cleanActs(b.acts)); if (!Number.isFinite(r.roi)) return bad(req, 'sim'); }
-  const row = { day, scen: sc.id, dev, nick: stNick(dev, nk), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
+  const row = { day, scen: sc.id, dev, nick: stNick(dev, nk), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
   const out = await rank(env).submit(row, req.headers.get('cf-connecting-ip') || '');
   if (r && b.roi != null && Math.abs(+b.roi - r.roi) > 1e-6) out.diff = true;   // 게임 화면과 서버 계산이 다르면 알려 줘요(고칠 곳 찾기용)
   return json(req, out, out.ok ? 200 : 429);
@@ -137,13 +140,13 @@ export default {
 
 /* 순위 저장소: 하나만 두고(모든 요청이 한 곳으로), 날짜·차트별 순위는 메모리에 정렬해 둬서 읽기 비용이 거의 없어요 */
 function add(g, r) {
-  g.devs.set(r.dev, { roi: r.roi, nick: r.nick, dir: r.dir, lev: r.lev, liq: !!r.liq });
+  g.devs.set(r.dev, { roi: r.roi, nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, liq: !!r.liq });
   g.dir[r.dir] = (g.dir[r.dir] || 0) + 1;
   if (!r.dir) return;
   g.lev[r.lev] = (g.lev[r.lev] || 0) + 1; if (r.liq) g.liq++;
   let lo = 0, hi = g.rois.length; while (lo < hi) { const m = (lo + hi) >> 1; if (g.rois[m] >= r.roi) lo = m + 1; else hi = m; }
   g.rois.splice(lo, 0, r.roi);   // 큰 수익률부터
-  if (g.top.length < 10 || r.roi > g.top[g.top.length - 1].roi) { g.top.push({ nick: r.nick, dir: r.dir, lev: r.lev, roi: r.roi, liq: !!r.liq }); g.top.sort((a, b) => b.roi - a.roi); if (g.top.length > 10) g.top.length = 10; }
+  if (g.top.length < 10 || r.roi > g.top[g.top.length - 1].roi) { g.top.push({ nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, roi: r.roi, liq: !!r.liq }); g.top.sort((a, b) => b.roi - a.roi); if (g.top.length > 10) g.top.length = 10; }
 }
 const EDGES = [-0.5, -0.2, 0, 0.2, 0.5, 1];   // 수익률 분포 칸: -50% 아래, -50~-20, -20~0, 0~20, 20~50, 50~100, 100% 이상
 function board(g, dev) {
@@ -152,7 +155,7 @@ function board(g, dev) {
   const o = { ok: true, n: g.devs.size, ranked: n, dir: { long: g.dir[1] || 0, short: g.dir[-1] || 0, watch: g.dir[0] || 0 }, lev: g.lev, liq: g.liq, med: n ? g.rois[n >> 1] : null, edges: EDGES, hist, top: g.top };
   const me = dev ? g.devs.get(dev) : null;
   if (me) {
-    o.me = { nick: me.nick, roi: me.roi, dir: me.dir, lev: me.lev, liq: me.liq };
+    o.me = { nick: me.nick, ttl: me.ttl, roi: me.roi, dir: me.dir, lev: me.lev, liq: me.liq };
     if (me.dir) { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (g.rois[m] > me.roi) lo = m + 1; else hi = m; } o.me.rank = lo + 1; }
   }
   return o;
@@ -164,6 +167,10 @@ export class Rank extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS sub (day INTEGER NOT NULL, scen TEXT NOT NULL, dev TEXT NOT NULL, nick TEXT NOT NULL, dir INTEGER NOT NULL, lev INTEGER NOT NULL, roi REAL, liq INTEGER NOT NULL, half INTEGER NOT NULL, auto TEXT, t INTEGER NOT NULL, PRIMARY KEY (day, scen, dev))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lim (day INTEGER NOT NULL, ip TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ip))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    if (+(this.meta('schema') || 1) < 2) {   // 2: 칭호(ttl) 칸 (12/18)
+      try { this.sql.exec("ALTER TABLE sub ADD COLUMN ttl TEXT NOT NULL DEFAULT ''"); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+      this.meta('schema', 2);
+    }
     this.G = new Map();
   }
   meta(k, v) {
@@ -179,7 +186,7 @@ export class Rank extends DurableObject {
     const key = day + '|' + scen; let g = this.G.get(key);
     if (!g) {
       g = { rois: [], dir: {}, lev: {}, liq: 0, top: [], devs: new Map() };
-      for (const r of this.sql.exec('SELECT dev, nick, dir, lev, roi, liq FROM sub WHERE day = ? AND scen = ? ORDER BY t', day, scen)) add(g, r);
+      for (const r of this.sql.exec('SELECT dev, nick, ttl, dir, lev, roi, liq FROM sub WHERE day = ? AND scen = ? ORDER BY t', day, scen)) add(g, r);
       this.G.set(key, g);
       while (this.G.size > 8) this.G.delete(this.G.keys().next().value);
     }
@@ -196,7 +203,7 @@ export class Rank extends DurableObject {
     if (!dup) {
       const ipk = await this.ipKey(row.day, ip), c = this.sql.exec('SELECT n FROM lim WHERE day = ? AND ip = ?', row.day, ipk).toArray();
       if (c.length && c[0].n >= IPMAX) return { ok: false, err: 'limit' };
-      this.sql.exec('INSERT OR IGNORE INTO sub (day, scen, dev, nick, dir, lev, roi, liq, half, auto, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', row.day, row.scen, row.dev, row.nick, row.dir, row.lev, row.roi, row.liq ? 1 : 0, row.half ? 1 : 0, row.auto, Date.now());
+      this.sql.exec('INSERT OR IGNORE INTO sub (day, scen, dev, nick, ttl, dir, lev, roi, liq, half, auto, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', row.day, row.scen, row.dev, row.nick, row.ttl, row.dir, row.lev, row.roi, row.liq ? 1 : 0, row.half ? 1 : 0, row.auto, Date.now());
       this.sql.exec('INSERT INTO lim (day, ip, n) VALUES (?, ?, 1) ON CONFLICT (day, ip) DO UPDATE SET n = n + 1', row.day, ipk);
       add(g, row);
       this.clean();

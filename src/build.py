@@ -25,6 +25,10 @@ a = ap.parse_args()
 
 src = open(os.path.join(here, "index.src.html"), encoding="utf-8").read()
 scen = json.load(open(os.path.join(here, "scenarios.json"), encoding="utf-8"))
+ttl = json.load(open(os.path.join(here, "titles.json"), encoding="utf-8"))   # 순위표 서버(worker/)가 받는 칭호 목록
+m = re.search(r"const ACH=\[(.*?)\nconst ACHM=", src, re.S)
+if not m or set(re.findall(r"\{k:'(\w+)',c:'", m.group(1))) != set(ttl):
+    sys.exit("src/titles.json(순위표 서버가 받는 칭호 목록)이 게임의 업적 목록(ACH)과 달라요. 업적을 더하거나 뺐다면 titles.json도 같이 고쳐 주세요")
 
 def block(s, pat, keep):
     return re.sub(pat, (lambda m: m.group(1)) if keep else "", s, flags=re.S)

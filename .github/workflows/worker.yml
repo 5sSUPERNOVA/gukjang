@@ -6,7 +6,7 @@ name: 순위표 서버 배포
 on:
   push:
     branches: [main]
-    paths: ['worker/**', 'src/settle.js', 'src/scenarios.json', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'src/settle.js', 'src/scenarios.json', 'src/titles.json', '.github/workflows/worker.yml']
   workflow_dispatch:          # Actions 탭에서 'Run workflow'로 바로 돌릴 수 있어요.
 
 permissions:
