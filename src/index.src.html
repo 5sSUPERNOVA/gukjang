@@ -763,18 +763,45 @@ body.noscroll{overflow:hidden}
 @keyframes blink{50%{opacity:.2}}
 /* coach */
 #coach{position:fixed;inset:0;z-index:65;pointer-events:none}
-#coach .dim{position:fixed;background:rgba(10,11,16,.66);pointer-events:auto}
+#coach .cdim{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#coach .cdim path{pointer-events:visiblePainted}
+#coach .cdim .dk{fill:rgba(10,11,16,.72)}
+#coach .cdim .lk{fill:rgba(10,11,16,.4)}
 #coach .blk{position:fixed;pointer-events:auto}
-#coach .ring{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #ffd24a,0 0 22px 6px rgba(255,210,74,.55);pointer-events:none;animation:pulse 1.2s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 5px #ffd24a,0 0 30px 10px rgba(255,210,74,.35)}}
-#coach .ctip{position:fixed;left:12px;right:12px;max-width:456px;margin:0 auto;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px 12px 70px;pointer-events:auto;box-shadow:0 12px 34px rgba(0,0,0,.35);min-height:84px}
+#coach .ring{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #fff,0 0 0 7px #ffd24a,0 0 24px 10px rgba(255,210,74,.55);pointer-events:none;animation:cin .45s ease-out,cpulse 1.1s ease-in-out .45s infinite}
+@keyframes cin{0%{transform:scale(1.7);opacity:0}100%{transform:none;opacity:1}}
+@keyframes cpulse{50%{box-shadow:0 0 0 3px #fff,0 0 0 10px #ffd24a,0 0 34px 14px rgba(255,210,74,.3)}}
+#coach .ring.nudge{animation:cflash .5s ease-out}
+@keyframes cflash{30%{box-shadow:0 0 0 3px #fff,0 0 0 12px #ff6a1f,0 0 40px 18px rgba(255,106,31,.6)}}
+#coach .crip{position:fixed;border-radius:50%;border:3px solid #fff;pointer-events:none;opacity:0;animation:crip 1.4s ease-out infinite}
+@keyframes crip{0%{transform:scale(.3);opacity:.95}70%{opacity:.3}100%{transform:scale(1.2);opacity:0}}
+#coach .ctag{position:fixed;pointer-events:none;background:#ffd24a;color:#191a23;font:700 15px/1 var(--px);padding:8px 12px 7px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);animation:cbob 1.1s ease-in-out infinite}
+#coach .ctag::after{content:'';position:absolute;left:var(--tx,50%);margin-left:-8px;border:8px solid transparent}
+#coach .ctag.up{--bob:5px}#coach .ctag.up::after{top:100%;margin-top:-1px;border-top-color:#ffd24a}
+#coach .ctag.dn{--bob:-5px}#coach .ctag.dn::after{bottom:100%;margin-bottom:-1px;border-bottom-color:#ffd24a}
+#coach .ctag.bd::after{display:none}
+@keyframes cbob{50%{transform:translateY(var(--bob,5px))}}
+#coach .ctag.nudge{animation:cwig .45s ease-in-out}
+@keyframes cwig{20%{transform:translateX(-6px) rotate(-4deg)}40%{transform:translateX(6px) rotate(4deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+#coach .cmiss{position:fixed;width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.9);pointer-events:none;animation:cmiss .6s ease-out forwards}
+#coach .cmiss::before,#coach .cmiss::after{content:'';position:absolute;left:50%;top:50%;width:18px;height:3px;margin:-1.5px 0 0 -9px;background:#fff;border-radius:2px;transform:rotate(45deg)}
+#coach .cmiss::after{transform:rotate(-45deg)}
+@keyframes cmiss{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.15);opacity:0}}
+#coach .ctip{position:fixed;left:12px;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px 12px 70px;pointer-events:auto;box-shadow:0 12px 34px rgba(0,0,0,.35);min-height:84px}
+#coach .ctip.nudge{animation:cshake .4s ease-in-out}
+@keyframes cshake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 #coach .ctip .av{position:absolute;left:6px;top:6px;width:58px}
 #coach .ctip .av svg{width:58px;height:auto;display:block}
 #coach .ctip b{font:700 14px var(--px);color:var(--red)}
 #coach .ctip p{margin:3px 0 0;font-size:15px;line-height:1.5}
-#coach .ctip .hint{font-size:13px;color:#b07d00;font-weight:600}
-#coach .ctip .nx{margin-top:8px;min-height:40px}
-@media (prefers-reduced-motion:reduce){#coach .ring{animation:none}}
+#coach .ctip .hint{margin-top:6px;font-size:14px;color:#8a5a00;font-weight:700}
+#coach .ctip .hint.warn{color:#d1202a}
+#coach .ctip .nx{margin-top:8px;min-height:40px;box-shadow:0 0 0 3px #fff,0 0 0 6px #ffd24a;animation:cnx 1.1s ease-in-out infinite}
+@keyframes cnx{50%{box-shadow:0 0 0 3px #fff,0 0 0 9px #ffd24a,0 0 18px 6px rgba(255,210,74,.45)}}
+#coach .ctip .nx.nudge{animation:cflash .5s ease-out}
+#coach .ring.see,#coach .ring.see.nudge{animation:cin .45s ease-out;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 18px 4px rgba(255,255,255,.22)}
+@media (max-height:440px){#coach .ctip{padding:9px 12px;min-height:0}#coach .ctip .av{display:none}#coach .ctip p{font-size:14px;line-height:1.45}#coach .ctip .hint{margin-top:3px}#coach .ctip .nx{margin-top:5px;min-height:36px}}
+@media (prefers-reduced-motion:reduce){#coach .ring,#coach .ring.see,#coach .ctag,#coach .ctip.nudge,#coach .ctag.nudge,#coach .ctip .nx{animation:none}#coach .crip{display:none}#coach .ring.nudge{animation:none;box-shadow:0 0 0 3px #fff,0 0 0 10px #ff6a1f}}
 </style>
 <div id="toasts" aria-live="polite"></div><div id="achT" aria-live="polite"></div>
 <div id="story" hidden></div>
@@ -2094,32 +2121,61 @@ function story(lines,cap){return new Promise(done=>{const el=$('#story');el.hidd
  next();setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60)})}
 /* coach marks */
 let CO=null;
-function closeCoach(){if(CO){clearInterval(CO.tm);removeEventListener('resize',CO.draw);removeEventListener('scroll',CO.draw,true);CO=null}const c=$('#coach');c.hidden=true;c.innerHTML=''}
+function closeCoach(){if(CO){clearInterval(CO.tm);removeEventListener('resize',CO.draw);removeEventListener('scroll',CO.draw,true);if(CO.off)CO.off();CO=null}const c=$('#coach');c.hidden=true;c.innerHTML=''}
 function coach(sel,text,opt){opt=opt||{};return new Promise(res=>{const t=typeof sel==='string'?$(sel):sel;if(!t||!TUT.on){res();return}
- const AS=(Array.isArray(opt.area)?opt.area:[opt.area]).map(x=>x&&$(x)).filter(Boolean),A=AS[0]||t;   // area: 밝혀 보여 줄 칸(누를 곳 t를 감싼 더 큰 칸). 여러 개면 모두 감싼 칸
- closeCoach();A.scrollIntoView({block:'center',behavior:'auto'});
+ // 누를 곳(t)에 노란 테두리, '여기를 눌러' 꼬리표, 누르는 물결. area: t와 같이 밝힐 칸. look: 보기만 하는 칸(살짝만 어둡고, 눌러도 안 넘어가요)
+ // 다른 곳을 누르면 그 자리에 X, 테두리·꼬리표·말풍선이 흔들리고 안내가 빨갛게 바뀌어요
+ const els=v=>(Array.isArray(v)?v:[v]).map(x=>x&&(typeof x==='string'?$(x):x)).filter(Boolean),AS=els(opt.area),LK=els(opt.look),click=!!opt.click,press=opt.press||'반짝이는 곳을';
+ closeCoach();if(LK.length)LK[0].scrollIntoView({block:'start',behavior:'auto'});(AS[0]||t).scrollIntoView({block:LK.length?'nearest':'center',behavior:'auto'});   // 보기만 하는 칸이 있으면 그 칸을 맨 위로 올려 말풍선 자리를 넉넉하게
  const c=$('#coach');c.hidden=false;
- const tip=`<div class="ctip" role="dialog" aria-live="polite"><div class="av" aria-hidden="true">${antSVG({role:'senior',mood:opt.mood||'n',anim:false,acc:[],gold:false})}</div><b>존버 선배</b><p>${esc(text)}</p>${opt.click?'<p class="hint">반짝이는 곳을 눌러 봐</p>':'<button class="chip on nx">다음</button>'}</div>`;
- c.innerHTML=`<div class="dim d1"></div><div class="dim d2"></div><div class="dim d3"></div><div class="dim d4"></div><div class="ring"></div>${opt.click?'':'<div class="blk"></div>'}${tip}`;
- const q=x=>c.querySelector(x),st=(el,o)=>{if(el)for(const k in o)el.style[k]=o[k]};const nx=q('.nx');
- const draw=()=>{if(!CO)return;const rs=(AS.length?AS:[t]).map(x=>x.getBoundingClientRect()),r={left:Math.min(...rs.map(q=>q.left)),top:Math.min(...rs.map(q=>q.top)),right:Math.max(...rs.map(q=>q.right)),bottom:Math.max(...rs.map(q=>q.bottom))},p=6,W=innerWidth,Hh=innerHeight,x0=Math.max(0,r.left-p),y0=Math.max(0,r.top-p),x1=Math.min(W,r.right+p),y1=Math.min(Hh,r.bottom+p),px=v=>Math.round(v)+'px';
-  st(q('.d1'),{left:'0',top:'0',width:'100%',height:px(y0)});st(q('.d2'),{left:'0',top:px(y1),width:'100%',height:px(Math.max(0,Hh-y1))});st(q('.d3'),{left:'0',top:px(y0),width:px(x0),height:px(y1-y0)});st(q('.d4'),{left:px(x1),top:px(y0),width:px(Math.max(0,W-x1)),height:px(y1-y0)});
-  const box={left:px(x0),top:px(y0),width:px(x1-x0),height:px(y1-y0)};st(q('.ring'),box);st(q('.blk'),box);
-  const below=Hh-y1>190,above=y0>190,tp=q('.ctip');if(below)st(tp,{top:px(y1+10),bottom:'auto'});else if(above)st(tp,{top:'auto',bottom:px(Hh-y0+10)});else st(tp,{top:'auto',bottom:'12px'})};
+ const hintN=click?`노란 테두리 안 ${press} 눌러`:'',hintW=click?`거기 말고! 노란 테두리 안 ${press} 눌러야 넘어가`:'다 읽었으면 아래 \'다음\'을 눌러';
+ c.innerHTML=`<svg class="cdim" aria-hidden="true"><path class="dk" fill-rule="evenodd"/><path class="lk"/></svg><div class="ring${click?'':' see'}"></div>${click?'<div class="crip" aria-hidden="true"></div><div class="ctag up" aria-hidden="true">여기를 눌러</div>':'<div class="blk"></div>'}<div class="ctip" role="dialog" aria-live="polite"><div class="av" aria-hidden="true">${antSVG({role:'senior',mood:opt.mood||'n',anim:false,acc:[],gold:false})}</div><b>존버 선배</b><p>${esc(text)}</p><p class="hint"${click?'':' hidden'}>${esc(hintN)}</p>${click?'':'<button class="chip on nx">다음</button>'}</div>`;
+ const q=x=>c.querySelector(x),st=(el,o)=>{if(el)for(const k in o)el.style[k]=o[k]},px=v=>Math.round(v)+'px',nx=q('.nx');
+ const R4=e=>{const r=e.getBoundingClientRect();return{l:r.left,t:r.top,r:r.right,b:r.bottom}},uni=a=>({l:Math.min(...a.map(r=>r.l)),t:Math.min(...a.map(r=>r.t)),r:Math.max(...a.map(r=>r.r)),b:Math.max(...a.map(r=>r.b))});
+ const pad=(r,p,W,H)=>({l:Math.max(0,r.l-p),t:Math.max(0,r.t-p),r:Math.min(W,r.r+p),b:Math.min(H,r.b+p)}),ov=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+ const rr=(r,k)=>{const w=r.r-r.l,h=r.b-r.t;k=Math.max(0,Math.min(k,w/2,h/2));return`M${r.l+k} ${r.t}H${r.r-k}A${k} ${k} 0 0 1 ${r.r} ${r.t+k}V${r.b-k}A${k} ${k} 0 0 1 ${r.r-k} ${r.b}H${r.l+k}A${k} ${k} 0 0 1 ${r.l} ${r.b-k}V${r.t+k}A${k} ${k} 0 0 1 ${r.l+k} ${r.t}Z`};
+ let last='';
+ const rad=Math.min(24,parseFloat(getComputedStyle(t).borderTopLeftRadius)||12);
+ const draw=()=>{if(!CO)return;const W=innerWidth,H=innerHeight,tr=R4(t),hole=pad(uni([tr,...AS.map(R4)]),6,W,H),ring=click?pad(tr,3,W,H):hole,lks=LK.map(e=>pad(R4(e),4,W,H)).filter(r=>!ov(r,pad(hole,2,W,H))),ctx=click?AS.map(R4):[],avoid=[...lks,...ctx],dh=pad(uni([ring,...(click?AS.map(e=>pad(R4(e),6,W,H)):[])]),2,W,H);
+  const key=[W,H,hole.l,hole.t,hole.r,hole.b,ring.l,ring.t,ring.r,ring.b,...lks.flatMap(r=>[r.l,r.t,r.r,r.b])].map(Math.round).join(',');if(key===last)return;last=key;
+  q('.dk').setAttribute('d',`M0 0H${W}V${H}H0Z`+rr(dh,click&&!AS.length?rad+5:16)+lks.map(r=>rr(r,12)).join(''));q('.lk').setAttribute('d',lks.map(r=>rr(r,12)).join(''));
+  const box=r=>({left:px(r.l),top:px(r.t),width:px(r.r-r.l),height:px(r.b-r.t)});st(q('.ring'),Object.assign(box(ring),{borderRadius:px(click?rad+3:14)}));st(q('.blk'),box(hole));
+  // 말풍선: 누를 곳은 절대 안 가리고, 보기만 하는 칸과 같이 밝힌 칸은 되도록 덜 가리는 자리(누를 곳 아래·위 → 밝힌 칸 전체 아래·위 → 오른쪽 → 왼쪽 → 네 귀퉁이)
+  const tp=q('.ctip'),m=8,g=12,full=Math.min(456,W-24),cx=(ring.l+ring.r)/2,mh=w=>{tp.style.width=px(w);return tp.offsetHeight},xc=w=>Math.max(12,Math.min(W-12-w,cx-w/2)),yc=h=>Math.max(m,Math.min(H-m-h,(ring.t+ring.b)/2-h/2));
+  const h0=mh(full),C=[{x:xc(full),y:ring.b+g,w:full,h:h0},{x:xc(full),y:ring.t-g-h0,w:full,h:h0},{x:xc(full),y:hole.b+g,w:full,h:h0},{x:xc(full),y:hole.t-g-h0,w:full,h:h0}],rw=Math.min(full,W-ring.r-g-m),lw=Math.min(full,ring.l-g-m);
+  if(rw>=250){const h=mh(rw);C.push({x:ring.r+g,y:yc(h),w:rw,h})}if(lw>=250){const h=mh(lw);C.push({x:ring.l-g-lw,y:yc(h),w:lw,h})}
+  [[12,m],[W-12-full,m],[12,H-m-h0],[W-12-full,H-m-h0]].forEach(([x,y])=>C.push({x,y,w:full,h:h0}));
+  let bb=null,bs=Infinity;C.forEach((o,i)=>{const r={l:o.x,t:o.y,r:o.x+o.w,b:o.y+o.h};if(r.t<m-1||r.b>H-m+1||ov(r,ring)>0)return;const sc=avoid.reduce((a,b)=>a+ov(r,b),0)*10+i;if(sc<bs){bs=sc;bb=o}});
+  if(!bb)bb={x:xc(full),y:ring.t>H-ring.b?m:H-m-h0,w:full,h:h0};
+  st(tp,{width:px(bb.w),left:px(bb.x),top:px(bb.y)});const bub={l:bb.x,t:bb.y,r:bb.x+bb.w,b:bb.y+bb.h};
+  // '여기를 눌러' 꼬리표: 누를 곳 위 → 아래 → 테두리 위 모서리. 말풍선과 안 겹치게
+  const tg=q('.ctag');if(tg){tg.hidden=false;const tw=tg.offsetWidth,th=tg.offsetHeight,xl=Math.max(6,Math.min(W-6-tw,cx-tw/2)),T=[['up',xl,ring.t-12-th],['dn',xl,ring.b+12],['bd',Math.max(6,Math.min(W-6-tw,ring.r-tw-6)),ring.t-th/2]];
+   let pk=null;for(const[k,x,y]of T){const r={l:x,t:y,r:x+tw,b:y+th};if(r.t<4||r.b>H-4||ov(r,bub)>0)continue;if(k!=='bd'&&avoid.some(a=>ov(r,a)>0))continue;pk=[k,x,y];break}
+   tg.hidden=!pk;if(pk){tg.className='ctag '+pk[0];st(tg,{left:px(pk[1]),top:px(pk[2])});tg.style.setProperty('--tx',px(Math.max(16,Math.min(tw-16,cx-pk[1]))))}}
+  const rp=q('.crip');if(rp){const d=Math.max(36,Math.min(84,Math.min(tr.r-tr.l,tr.b-tr.t)*1.4));st(rp,{left:px((tr.l+tr.r)/2-d/2),top:px((tr.t+tr.b)/2-d/2),width:px(d),height:px(d)})}};
+ let lastN=0,pd=null;
+ const bump=e=>{if(!e)return;e.classList.remove('nudge');void e.offsetWidth;e.classList.add('nudge');clearTimeout(e._nt);e._nt=setTimeout(()=>e.classList.remove('nudge'),520)};
+ const nudge=(x,y)=>{const n=performance.now();if(n-lastN<250)return;lastN=n;const hn=q('.hint');if(hn){hn.hidden=false;hn.textContent=hintW;hn.classList.add('warn')}last='';draw();['.ring','.ctag','.ctip','.nx'].forEach(k=>bump(q(k)));
+  const d=document.createElement('div');d.className='cmiss';d.setAttribute('aria-hidden','true');st(d,{left:px(x-22),top:px(y-22)});c.appendChild(d);setTimeout(()=>d.remove(),650);
+  beep(196,.09,'square',.03);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
+ const ok=e=>{const g=e.target;return!!(g&&((click&&t.contains(g))||(g.closest&&g.closest('#coach .nx'))))};
+ const onDown=e=>{pd=CO&&!ok(e)?{x:e.clientX,y:e.clientY,t:performance.now()}:null},onUp=e=>{if(pd&&CO&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<14&&performance.now()-pd.t<900)nudge(e.clientX,e.clientY);pd=null};
+ const onClk=e=>{if(CO&&!ok(e)){e.preventDefault();e.stopPropagation()}};   // 누를 곳이 아닌 데를 누르면 아무 일도 안 일어나게
  const finish=()=>{t.removeEventListener('click',onT,true);closeCoach();sfx.tick(true);res()};
- const onT=()=>{if(opt.click)setTimeout(finish,0)};
- CO={draw,tm:setInterval(draw,300)};addEventListener('resize',draw);addEventListener('scroll',draw,true);if(nx)nx.onclick=finish;
- if(opt.click)t.addEventListener('click',onT,true);
+ const onT=()=>{if(click)setTimeout(finish,0)};
+ addEventListener('pointerdown',onDown,true);addEventListener('pointerup',onUp,true);addEventListener('click',onClk,true);
+ CO={draw,tm:setInterval(draw,300),off:()=>{removeEventListener('pointerdown',onDown,true);removeEventListener('pointerup',onUp,true);removeEventListener('click',onClk,true)}};addEventListener('resize',draw);addEventListener('scroll',draw,true);if(nx)nx.onclick=finish;
+ if(click)t.addEventListener('click',onT,true);
  draw();setTimeout(draw,80)})}
 /* flow */
 async function runTutorial(first){TUT.on=true;TUT.first=first;closeModal();if(R&&R.phase==='play'){R=null}
  await story(INTRO,'개미 마을 객장, 장 시작 10분 전');   // 건너뛰어도 연습 판(코치 4번)은 해요. 판에서 '로비'를 누르면 튜토리얼을 끝내요
  startRound('tut')}
 async function tutBrief(){if(!TUT.on||!R||R.mode!=='tut')return;
- await coach('#dL','오른쪽 빗금 칸이 앞으로 열릴 20일이야. 두 선(이동평균선)이 위로 휘어 올라가지? 첫 판은 오른다에 거는 롱으로 가 보자.',{click:true});
- await coach('#sizes [data-size="0.5"]','걸 돈(증거금)은 잔고에서 이번 판에 거는 몫이야. 절반만 걸자. 50%를 눌러.',{click:true});
- await coach('#levs [data-lev="2"]','레버리지는 건 돈을 몇 배로 굴릴지야. 2배면 가격이 반 가까이 빠져야 강제청산돼. 2배를 눌러.',{click:true});
- await coach('#bEnter','\'청산까지\'는 강제청산까지 남은 거리야. 준비됐으면 진입! 체결은 다음 날 시가로 돼.',{click:true,mood:'h',area:'.entry'})}
+ await coach('#dL','오른쪽 빗금 칸이 앞으로 열릴 20일이야. 두 선(이동평균선)이 위로 휘어 올라가지? 첫 판은 오른다에 거는 롱으로 가 보자.',{click:true,look:'.chartbox',press:"'롱' 버튼을"});
+ await coach('#sizes [data-size="0.5"]','걸 돈(증거금)은 잔고에서 이번 판에 거는 몫이야. 절반만 걸자.',{click:true,press:"'50%' 버튼을"});
+ await coach('#levs [data-lev="2"]','레버리지는 건 돈을 몇 배로 굴릴지야. 2배면 가격이 반 가까이 빠져야 강제청산돼.',{click:true,press:"'2배' 버튼을"});
+ await coach('#bEnter','\'청산까지\'는 강제청산까지 남은 거리야. 준비됐으면 진입! 체결은 다음 날 시가로 돼.',{click:true,mood:'h',area:'.entry',press:"'진입' 버튼을"})}
 async function tutMid(){await coach('#pExit','\'지금 정리\'가 풀렸어. 누르면 지금 가격으로 판을 끝내. 버튼 바로 위 막대는 남은 증거금이야. 짧아질수록 강제청산에 가까워. 이번 판은 끝까지 가 보자.',{mood:'h',area:['#live .gwrap','#play .pbtn']})}
 async function tutOutro(res){if(!TUT.on)return;await story(OUTRO(res&&res.roi>0),'첫 매매 후');tutFinish(res,false)}
 function tutFinish(res,skipped){closeCoach();TUT.on=false;TUT.hold=false;const pay=!skipped&&!S.tutPaid;S.story=true;S.tut=true;if(pay){S.tutPaid=true;S.bal+=TUTBONUS}save();R=null;show('lobby');
