@@ -802,11 +802,9 @@ body.noscroll{overflow:hidden}
 }
 #story.kb .txt{font-size:15px;line-height:1.45}
 #story.kb .nnbtn .link{min-height:40px}
-.nncta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#fff;border:2px solid #ffd24a;font-size:15px;line-height:1.45}
-.nncta small{display:block;margin-top:2px;font-size:13px;color:var(--ink2)}
-.nncta b{word-break:keep-all}
-.rknn{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
-.rkrep{margin-top:6px}
+.rkf{margin-top:2px}
+.rkfl{display:inline-block;padding:6px 0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rkfl:hover{color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @keyframes blink{50%{opacity:.2}}
 /* coach */
@@ -1025,7 +1023,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- state ---------- */
 const KEY=/*@dev*/'gukjang-dev-v1'||/*@/dev*/'gukjang-v1';   // 개발용은 저장 기록을 따로 써서, 같은 사이트에 올려도 공개용 게임 기록과 안 섞여요(처음 열 때만 공개용 기록을 복사해 와요)
-const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',nnAsk:0,intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0},sttl:{}});   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
+const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0},sttl:{}});   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
 let S=fresh();
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a}
 function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(DEV&&localStorage.getItem('gukjang-v1'))||'null')}catch(e){}if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
@@ -1859,8 +1857,7 @@ function rkBox(res){const el=$('#rRank');if(res.mode!=='daily'||!RKAPI){el.hidde
  const d=S.daily,mine=!!(d&&d.day===res.day),rk=mine?d.rk:null,live=()=>R&&R.res===res&&!$('#result').hidden;
  if(!mine){el.hidden=true;return}
  if(!rk){el.innerHTML='<i class="rkh">순위표</i>다른 사람들의 결과를 불러오는 중이에요…';rkSend().then(()=>{if(live())rkBox(res)}).catch(e=>{if(live())el.innerHTML='<i class="rkh">순위표</i>'+rkMsg(rkCode(e))});return}
- el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}${nnCta()}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day');
- const go=$('#rkNnGo');if(go)go.onclick=()=>{ops('nn:cta');nickScene({}).then(()=>{if(live())rkBox(res)})}}
+ el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day')}
 const RKB=['~-50','-50~-20','-20~0','0~20','20~50','50~100','100~'];   // 수익률(%) 칸
 let RKM=false,RKT='day',SEAJ={},SEAC=false;
 function rkDay(d){
@@ -1873,7 +1870,7 @@ function rkDay(d){
    ${rows.length?`<table class="rkt"><tr><th>순위</th><th>닉네임</th><th>포지션</th><th>수익률</th></tr>${rows.join('')}</table>`:'<p>아직 포지션을 잡고 끝낸 사람이 없어요.</p>'}
    <div class="sec"><h3>다른 사람들의 선택</h3>${rkBar(rk)}${levs?`<div class="rklev" aria-label="레버리지 분포"><b>레버리지</b>${levs}</div>`:''}</div>
    ${rk.ranked?`<div class="sec"><h3>수익률 분포</h3><div class="rkh2" role="img" aria-label="수익률 분포">${h.map((n,j)=>`<i class="${j<3?'dn':'up'}${j===myB?' me':''}" style="height:${Math.max(2,n/mx*100)}%" title="${RKB[j]} ${n}명"></i>`).join('')}</div><div class="rkx">${RKB.map(x=>`<span>${x}</span>`).join('')}</div><p class="sm" style="margin-top:6px">단위는 수익률(%)이에요.${myB>=0?' 테두리 칸에 내 결과가 있어요.':''}</p></div>`:''}
-   <p class="sm" style="margin-top:12px">순위표에는 익명 기기 번호, 닉네임, 달고 있는 칭호, 이번 판의 방향·레버리지·매매 기록만 올라가요. 메뉴 > 설정에서 끌 수 있어요.</p>`)};
+   <p class="sm" style="margin-top:12px">순위표에는 익명 기기 번호, ${S.nn?'':'자동 '}닉네임(${esc(myNick())}), 달고 있는 칭호, 이번 판의 방향·레버리지·매매 기록만 올라가요. 메뉴 > 설정에서 끄거나 닉네임을 바꿀 수 있어요.</p>${rkFoot()}`)};
  if(d.rk)draw(d.rk);else rkShow('<p>불러오는 중이에요…</p>');
  rkRefresh().then(rk=>{if(RKM&&RKT==='day')draw(rk)}).catch(e=>{if(RKM&&RKT==='day'&&!d.rk)rkShow('<p>'+rkMsg(rkCode(e),1)+'</p>')})}
 /* 월 시즌 순위표: 날마다 끝내기 10점 + 그날 다른 사람 중 앞선 비율로 0~40점 (서버가 계산, settle.js stSeaPts). 달마다 새로 세요 */
@@ -1886,12 +1883,12 @@ function seaHTML(j,cur){const me=j.me,mo=j.m%100,left=cur?Math.max(1,kDiff(today
   ${me?`<div class="seame"><b>내 시즌 점수 ${fi(me.pts)}점</b><span>${fi(me.rank)}등 / ${fi(j.n)}명 · 참가 ${me.days}일${j.final&&me.t?'. 상위 10% 칭호를 받았어요':''}</span></div>`:`<p class="sm seame0">${!rkOn()?'순위표 올리기를 꺼 두어서 내 점수가 없어요. 메뉴 > 설정에서 켤 수 있어요.':cur?'아직 이번 달 점수가 없어요. 오늘의 차트를 끝내면 10점부터 쌓여요.':'이 시즌에는 점수가 없어요.'}</p>`}
   ${rows.length?`<table class="rkt"><tr><th>순위</th><th>닉네임</th><th>점수</th><th>참가</th></tr>${rows.join('')}</table>`:'<p>아직 점수가 있는 사람이 없어요.</p>'}
   <div class="sec"><h3>점수 매기는 법</h3><p class="sm">오늘의 차트를 끝내면 10점이에요. 관망하고 끝내도 받아요. 포지션을 잡았으면 그날 다른 사람 중 몇 %를 앞섰는지에 따라 0~40점을 더 받아요. 크게 걸어 1등을 해도 하루 50점이 끝이라 매일 꾸준히 하는 사람이 앞서요. 달마다 처음부터 다시 세고, 어제·오늘 점수는 결과가 더 올라오면 조금 바뀔 수 있어요.</p>
-  <p class="sm">시즌 칭호는 두 가지예요. ${mo}월 개근 개미는 그 달 오늘의 차트를 ${stNeed(j.m)}번 끝내면 받아요. ${mo}월 시즌 상위 10%는 달이 끝났을 때 상위 10% 안이면 받아요. 참가자가 10명 이상일 때만 줘요. 둘 다 그 달에만 받을 수 있어요.</p></div>`}
+  <p class="sm">시즌 칭호는 두 가지예요. ${mo}월 개근 개미는 그 달 오늘의 차트를 ${stNeed(j.m)}번 끝내면 받아요. ${mo}월 시즌 상위 10%는 달이 끝났을 때 상위 10% 안이면 받아요. 참가자가 10명 이상일 때만 줘요. 둘 다 그 달에만 받을 수 있어요.</p></div>${rkFoot()}`}
 function rkShow(body){const cm=monKey(),pm=prevMon(cm);
- modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}
-  <div class="rknn"><span>내 닉네임 <b>${esc(myNick())}</b></span><button class="chip" id="rkNnB" type="button">${S.nn?'닉네임 바꾸기':'이름 직접 정하기'}</button></div><p class="sm rkrep">욕설이나 남을 흉내 낸 닉네임을 봤다면 <a href="${CAPN?'https://gukjang.net/':''}about/#contact">운영자에게 알려 주세요</a>. 확인하고 지워요.</p>`,()=>{RKM=false});RKM=true;
+ modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}`,()=>{RKM=false});RKM=true;
  $('#sheet').querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rankModal(b.dataset.rk));
- $('#rkNnB').onclick=()=>{const t=RKT;closeModal();nickScene({}).then(()=>rankModal(t))}}
+ const nb=$('#rkNnB');if(nb)nb.onclick=()=>{const t=RKT;closeModal();nickScene({}).then(()=>rankModal(t))}}
+const rkFoot=()=>`<p class="sm rkf">${rkOn()?`<button class="rkfl" id="rkNnB" type="button">내 닉네임 바꾸기</button><span aria-hidden="true"> · </span>`:''}<a class="rkfl" href="${CAPN?'https://gukjang.net/':''}about/#contact">닉네임 신고하기</a></p>`;   // 순위표 창 맨 아래 작은 글자 한 줄(안내 글과 같은 모양)
 function rankModal(tab){if(!RKAPI)return;seaRoll();if(tab)RKT=tab;const d=S.daily,dOk=!!(d&&d.day===todayKey()&&d.res),cm=monKey(),pm=prevMon(cm);if(RKT==='pre'&&pm<SEA0)RKT='sea';
  if(RKT==='day'){if(dOk)rkDay(d);else rkShow('<p>오늘의 차트를 끝내면 오늘 순위와 다른 사람들의 선택이 보여요.</p>');return}
  const m=RKT==='pre'?pm:cm,c=SEAJ[m],tk=RKT;rkShow(c?seaHTML(c.j,m===cm):'<p>불러오는 중이에요…</p>');
@@ -2185,7 +2182,6 @@ function nnApplied(prev){   // 이름이 바뀐 뒤: 기억해 둔 순위표의 
  if(d&&d.rk&&rkDayOK(d.day))rkRefresh().then(()=>{if(R&&R.res&&R.res.mode==='daily'&&!$('#result').hidden)rkBox(R.res)}).catch(()=>{})}
 function nnSync(j){try{if(!j||typeof j.nn!=='string'||j.nn===(S.nn||''))return;const was=S.nn||'';S.nn=j.nn.slice(0,16);save();   // 서버가 아는 이름으로 맞춰요
  if(j.nnx&&was)toast(`‘${was}’ 이름은 ${j.nnx==='taken'?'다른 개미가 쓰고 있어서':'쓸 수 없어서'} 자동 닉네임으로 올렸어요. 메뉴 > 설정에서 새로 정해 주세요`,'n')}catch(e){}}
-const nnCta=()=>rkOn()&&!S.nn&&!S.nnAsk?`<div class="nncta"><span>내 순위표 이름 <b>${esc(myNick())}</b> (자동)<small>이름을 직접 정하면 오늘 순위와 시즌 순위표에 그 이름으로 나와요</small></span><button class="chip on" id="rkNnGo" type="button">내 이름 정하기</button></div>`:'';
 function nickScene(opt){opt=opt||{};return new Promise(done=>{const el=$('#story'),first=!!opt.first,had=!!S.nn,auto=nnAuto();let busy=false,comp=false,fin=false;
  el.hidden=false;el.className='nnm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','닉네임 정하기');document.body.classList.add('noscroll');
  const line=first?'마지막으로 하나만! 오늘의 차트를 끝내면 같은 차트를 푼 개미들끼리 순위가 매겨져. 전광판 맨 위에 올라갈 네 이름을 정해 봐.':had?'이름을 바꿀 거야? 바꾸면 이미 올린 결과와 시즌 순위표의 이름도 같이 바뀌어.':'순위표에 올라갈 이름을 정해 봐. 정하면 이미 올린 결과와 시즌 순위표의 이름도 같이 바뀌어.';
@@ -2205,12 +2201,12 @@ function nickScene(opt){opt=opt||{};return new Promise(done=>{const el=$('#story
  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
  const close=why=>{if(fin)return;fin=true;if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}
   el.hidden=true;el.innerHTML='';el.className='';el.style.height='';el.style.top='';el.onkeydown=null;['role','aria-modal','aria-label'].forEach(a=>el.removeAttribute(a));document.body.classList.remove('noscroll');
-  if(!S.nnAsk){S.nnAsk=1;save()}if(why!=='set'&&first)ops('nn:skip');done(why)};
+  if(why!=='set'&&first)ops('nn:skip');done(why)};
  const won=(v,back)=>{$('#nnForm').hidden=true;$('#nnDone').hidden=false;$('#nnTxt').textContent=back?`알았어, 다시 자동 닉네임(${v})으로 부를게.`:first?`좋아, ‘${v}’! 이제 오늘의 차트에서 그 이름으로 겨뤄 봐.`:`좋아, 이제부터 순위표에 ‘${v}’ 이름으로 올라가.`;
   led.textContent=v;tag.textContent=v;$('#nnMe').innerHTML=antSVG({mood:'h'});el.classList.add('won');if(!back)sfx.win();setTimeout(()=>{const g=$('#nnGo');if(g)g.focus({preventScroll:true})},30)};
  const fail=j=>{say(j.err==='taken'?ST_NNWHY.taken:j.err==='bad'?(ST_NNWHY[j.why]||ST_NNWHY.block):j.err==='limit'?'오늘은 이름을 너무 여러 번 바꿨어요. 내일 다시 해 주세요':'순위표 서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'+(first?'. 나중에 메뉴 > 설정에서 정해도 돼요':''),'bad');shake()};
  const send=async v=>{busy=true;ok.disabled=true;ok.textContent='확인하는 중…';const prev=myNick(),j=await nnPost(v);
-  if(j.ok){S.nn=typeof j.nn==='string'?j.nn:v;S.nnAsk=1;save();ops('nn:set:'+(first?'first':'edit'));nnApplied(prev)}   // 기다리는 사이 창을 닫았어도 서버가 맡은 이름은 기기에도 적어요
+  if(j.ok){S.nn=typeof j.nn==='string'?j.nn:v;save();ops('nn:set:'+(first?'first':'edit'));nnApplied(prev)}   // 기다리는 사이 창을 닫았어도 서버가 맡은 이름은 기기에도 적어요
   if(fin)return;busy=false;ok.disabled=false;ok.textContent=okT;
   if(!j.ok){fail(j);if(j.err!=='net'&&j.err!=='timeout')inp.focus();return}
   won(S.nn||auto,!S.nn)};
@@ -2286,7 +2282,7 @@ async function tutBrief(){if(!TUT.on||!R||R.mode!=='tut')return;
  await coach('#bEnter','\'청산까지\'는 강제청산까지 남은 거리야. 준비됐으면 진입! 체결은 다음 날 시가로 돼.',{click:true,mood:'h',area:'.entry',press:"'진입' 버튼을"})}
 async function tutMid(){await coach('#pExit','\'지금 정리\'가 풀렸어. 누르면 지금 가격으로 판을 끝내. 버튼 바로 위 막대는 남은 증거금이야. 짧아질수록 강제청산에 가까워. 이번 판은 끝까지 가 보자.',{mood:'h',area:['#live .gwrap','#play .pbtn']})}
 async function tutOutro(res){if(!TUT.on)return;const L=OUTRO(res&&res.roi>0),last=L.pop(),w=await story(L,'첫 매매 후');
- if(rkOn()&&!S.nn)await nickScene({first:true});   // 순위표에 올라갈 이름 정하기(나중으로 미룰 수 있어요)
+ if(TUT.first&&rkOn()&&!S.nn)await nickScene({first:true});   // 순위표에 올라갈 이름 정하기(나중으로 미룰 수 있어요)
  if(w!=='skip'||S.nn)await story([S.nn?Object.assign({},last,{t:`그렇게 신입 개미 ‘${S.nn}’의 국장 생존기가 시작됐다.`}):last],'첫 매매 후');
  tutFinish(res,false)}
 function tutFinish(res,skipped){closeCoach();TUT.on=false;TUT.hold=false;const pay=!skipped&&!S.tutPaid;S.story=true;S.tut=true;if(pay){S.tutPaid=true;S.bal+=TUTBONUS}save();R=null;show('lobby');
