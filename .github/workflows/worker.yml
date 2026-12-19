@@ -90,3 +90,11 @@ jobs:
       - name: 서버 확인 (새 주소는 인증서가 나오는 데 몇 분 걸릴 수 있어요)
         if: steps.key.outputs.ok == '1'
         run: node worker/test/live-check.mjs https://api.gukjang.net
+      # 실제 브라우저(크롬 엔진 Chromium, 사파리 엔진 WebKit)로 사이트 글 페이지를 열고 그 안에서 게임과 똑같이 순위표 서버에 보내 봐요.
+      # 서버 답을 브라우저가 읽을 수 있는지(주소 허용)까지 봐요. 순위표에는 아무것도 안 남겨요(worker/test/browser-check.mjs).
+      - name: 실제 브라우저로 순위표 보내기 확인 (크롬·사파리 엔진, 저장 안 함)
+        if: steps.key.outputs.ok == '1'
+        run: |
+          npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.66.1 > /tmp/pw.log 2>&1 || { tail -5 /tmp/pw.log; exit 1; }
+          npx playwright install --with-deps chromium webkit > /tmp/pwi.log 2>&1 || { tail -20 /tmp/pwi.log; exit 1; }
+          node worker/test/browser-check.mjs https://gukjang.net https://api.gukjang.net

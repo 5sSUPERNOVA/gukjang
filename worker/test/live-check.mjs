@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const st = require('../../src/settle.js');
 const base = (process.argv.slice(2).find(x => !x.startsWith('--')) || 'https://api.gukjang.net').replace(/\/+$/, '');
 const NEED_PIN = process.argv.includes('--need-pin');
+const VSRC = +((fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8').match(/const VERSION = (\d+)/) || [])[1] || 0);   // 이 커밋의 서버 판 번호
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function get(p) {
   const r = await fetch(base + p, { headers: { origin: 'https://gukjang.net' } });
@@ -42,13 +43,14 @@ const a = st.stSim(s, e, 1, 5, []), b = st.stSim(s, e, -1, 10, [{ k: 3, t: 0.5, 
 let t = null;
 for (let i = 0; i < (NEED_PIN ? 72 : 12); i++) {   // 막 올린 서버는 순위 저장소가 잠깐 예전 코드일 수 있고, 막 배포한 사이트 파일은 서버가 보기까지 몇 분 걸릴 수 있어요
   t = await get('/v1/selftest');
-  const okRk = !!(t.j && t.j.ok && t.j.rk && typeof t.j.rk === 'object' && !t.j.rk.err), okPin = !NEED_PIN || !!(t.j && t.j.pin && t.j.pin[t.j.today]);
-  if (okRk && okPin) break;
-  if (i % 6 === 0) console.log(!okRk ? '순위 저장소가 새 코드로 바뀌길 기다려요' : '서버가 오늘 고정 일정 파일을 아직 못 봤어요', t.s, '(10초마다 다시 봐요)');
+  const okRk = !!(t.j && t.j.ok && t.j.rk && typeof t.j.rk === 'object' && !t.j.rk.err), okPin = !NEED_PIN || !!(t.j && t.j.pin && t.j.pin[t.j.today]), okVer = +(t.j && t.j.v) >= VSRC;
+  if (okRk && okPin && okVer) break;
+  if (i % 6 === 0) console.log(!okVer ? '서버가 이 커밋의 ' + VSRC + '판으로 바뀌길 기다려요(지금 ' + (t.j && t.j.v) + '판)' : !okRk ? '순위 저장소가 새 코드로 바뀌길 기다려요' : '서버가 오늘 고정 일정 파일을 아직 못 봤어요', t.s, '(10초마다 다시 봐요)');
   await sleep(10000);
 }
 const hide = j => j && Object.assign({}, j, { daily: j.daily ? '(가림)' : j.daily, calc: j.calc ? (j.calc === j.daily ? '(daily와 같음)' : '(daily와 다름)') : j.calc, pin: Object.fromEntries(Object.entries(j.pin || {}).map(([d, x]) => [d, !!x])) });
 console.log('selftest', t.s, JSON.stringify(hide(t.j)));   // 오늘·내일 차트 이름은 공개 로그에 안 찍어요
+if (t.j && +t.j.v < VSRC) console.log('::warning::서버가 아직 ' + t.j.v + '판이에요(이 커밋은 ' + VSRC + '판). 순위표 서버 배포가 끝나면 바뀌어요');
 if (!t.j || !t.j.ok || t.j.a.roi !== a.roi || t.j.b.roi !== b.roi) { console.error('::error::서버 정산이 게임과 달라요', JSON.stringify({ local: { a, b } })); process.exit(1); }
 const META = JSON.parse(fs.readFileSync(new URL('../../web/stocks.json', import.meta.url), 'utf8')), mid = new Set(META.map(m => m.id)), dec = new Map();
 for (const x of SC) { const r = D.find(y => y.id === x.s); if (r && !dec.has(x.s)) dec.set(x.s, decode(r)); }
@@ -63,14 +65,25 @@ if (!pin[today]) console.log('::warning::오늘 날짜의 고정 일정 파일�
 if (t.j.pin_ok === false) console.log('::warning::오늘 고정 구간과 지금 시세 파일의 정산이 달라요(수정주가 등으로 시세가 바뀐 경우). 오늘 순위는 고정 구간으로 정산해요');
 if (!t.j.rk || typeof t.j.rk !== 'object' || t.j.rk.err) { console.error('::error::selftest에 순위표 올리기 결과(rk)가 없어요(순위 저장소가 새 코드로 안 바뀜)'); process.exit(1); }
 // 결과 올리기 길도 확인해요. 저장되지 않게 일부러 틀린 값을 보내고, 서버가 그 이유로 거절하는지만 봐요
-async function post(body) {
-  const r = await fetch(base + '/v1/daily', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://gukjang.net' }, body: JSON.stringify(body) });
+async function post(body, plain) {   // plain: 게임처럼 text/plain으로 / 아니면 예전 게임처럼 application/json으로. chk=1은 서버 진단 집계에서 빼 달라는 표시
+  const r = await fetch(base + '/v1/daily?chk=1', { method: 'POST', headers: { 'content-type': plain ? 'text/plain;charset=UTF-8' : 'application/json', origin: 'https://gukjang.net' }, body: JSON.stringify(body) });
   const x = await r.text(); let j = null; try { j = JSON.parse(x); } catch (e) {}
   return { s: r.status, j, t: x.slice(0, 200), acao: r.headers.get('access-control-allow-origin') };
 }
 const other = SL.find(x => x.id !== daily).id;
 const p1 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 2, acts: [], dev: 'not-a-device', nk: 0, roi: 0 });   // 기기 번호가 틀려서 저장 안 돼요
 const p2 = await post({ v: 1, day: today, scen: other, dir: 1, lev: 2, acts: [], dev: 'not-a-device', nk: 0, roi: 0 });   // 오늘의 차트가 아니라서 저장 안 돼요
+const p3 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 2, acts: [], dev: 'not-a-device', nk: 0, roi: 0 }, true);   // 게임과 같은 text/plain 보내기(저장 안 돼요)
+console.log('text/plain', p3.s, JSON.stringify(p3.j), 'cors', p3.acao);
+if (!p3.j || p3.j.err !== 'dev' || p3.acao !== 'https://gukjang.net') { console.error('::error::text/plain으로 보낸 결과를 서버가 읽지 못해요', p3.t); process.exit(1); }
+if (+t.j.v >= 2) {   // 서버 2판부터: 점검용 기기 번호(dry-check)로 확인·정산·순위 읽기까지 하고 저장은 안 해요
+  const p4 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0 }, true);
+  console.log('dry', p4.s, JSON.stringify(p4.j && { ok: p4.j.ok, dry: p4.j.dry, err: p4.j.err }));
+  if (!p4.j || !p4.j.ok || !p4.j.dry) { console.error('::error::점검용 보내기(전 과정)가 안 돼요', p4.t); process.exit(1); }
+  const fo = await fetch(base + '/v1/daily?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://example.com' }, body: '{}' });
+  console.log('다른 사이트에서 보내기', fo.status, fo.headers.get('access-control-allow-origin') || '(허용 안 함)');
+  if (fo.status !== 403) { console.error('::error::다른 사이트 주소에서 보낸 결과를 막지 않아요'); process.exit(1); }
+}
 console.log('submit check', p1.s, JSON.stringify(p1.j), '/', p2.s, JSON.stringify(p2.j), 'cors', p1.acao);
 if (!p1.j || p1.j.err !== 'dev' || !p2.j || p2.j.err !== 'not daily' || p1.acao !== 'https://gukjang.net') { console.error('::error::결과 올리기 길이 예상과 달라요(오늘의 차트를 확인하는 단계에서 막혔을 수 있어요)', p1.t, p2.t); process.exit(1); }
 const v = await get('/v1/daily?day=' + today + '&scen=' + daily);

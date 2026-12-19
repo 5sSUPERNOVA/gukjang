@@ -17,10 +17,13 @@ import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
 
 const { stSim, stNick, stDaily, stScenList, stSeaPts, ST } = settle;
-const VERSION = 1, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 2, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
-const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net'];
+const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;   // 내 컴퓨터에서 미리 보기
+const okOrigin = o => ORIGINS.includes(o) || LOCAL.test(o);
+const ocat = o => !o ? 'none' : o === 'null' ? 'null' : /^https:\/\/(www\.)?gukjang\.net$/.test(o) ? 'https' : /^http:\/\/(www\.)?gukjang\.net$/.test(o) ? 'http' : /^(capacitor|ionic):\/\/localhost$|^https:\/\/localhost$/.test(o) ? 'app' : LOCAL.test(o) ? 'local' : 'other';   // 진단용 주소 종류(주소 자체는 저장 안 해요)
 const SC = new Map(SCEN.map(x => [x.id, x]));
 const SCEN_SIG = (() => { let h = 0; for (const ch of SCEN.map(x => [x.id, x.s, x.e, x.add || ''].join(':')).join('|')) h = (h * 31 + ch.charCodeAt(0)) | 0; return (h >>> 0).toString(36); })();   // 시나리오가 바뀌면 목록 캐시 이름도 바뀌어요
 const DEVRE = /^[0-9a-f]{16,40}$/;
@@ -42,17 +45,18 @@ const monOf = k => Math.floor(k / 100);
 const prevMon = m => (m % 100 === 1 ? m - 89 : m - 1);   // 202701 → 202612
 const lastDay = m => addDay((m % 100 === 12 ? m + 89 : m + 1) * 100 + 1, -1);   // 그 달 마지막 날
 const SEA_M0 = monOf(ST.S0), OPSMAX = 500, OPSKEYS = 600, OPSKEEP = 400;
-const RKDIAG = /^rk:(ok|fail:(net|timeout|server|limit|day|dev|dir|lev|scen|sim|size|json|not daily|off|nosub|HTTP \d{3}))$/;   // selftest에 보여 주는 순위표 올리기 결과 이름
+const RKDIAG = /^(rk:(ok|client|fail:[0-9a-zA-Z ._-]{1,24}|env:[a-z]{1,8}|pr:[a-z]{1,8})|u:(pf|rk):[a-z]{1,6}(:[0-9a-zA-Z ._-]{1,24})?)$/;   // selftest에 보여 주는 순위표 올리기 진단: 게임이 센 결과(rk:)와 서버가 센 주소 종류별 요청(u:pf 허락 묻기, u:rk 올리기). 기기·IP는 없어요
 const OPKEY = /^[a-tv-z]{1,2}(:[0-9a-zA-Z가-힣ㄱ-ㅎ ._-]{1,30}){1,4}$/;   // 게임이 세는 항목 이름(u:로 시작하는 건 서버가 세요)
 
 function cors(req) {
   const o = req.headers.get('origin') || '';
   const h = { 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400', vary: 'origin' };
-  if (ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) h['access-control-allow-origin'] = o;
+  if (okOrigin(o)) h['access-control-allow-origin'] = o;
+  else if (req.method === 'GET') h['access-control-allow-origin'] = '*';   // 순위표 보기·서버 확인은 공개 정보라 어디서 열어도 읽게 해요(쿠키·로그인 없음)
   return h;
 }
 const json = (req, body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors(req), ...extra } });
-const bad = (req, why) => json(req, { ok: false, err: why }, 400);
+const bad = (req, why) => { const r = json(req, { ok: false, err: why }, 400); r.gj = why; return r; };
 
 /* 차트 데이터: 게임 사이트(gukjang.net)에 올라간 파일을 그대로 읽어요. 지난 차트는 바뀌지 않아서 몇 시간씩 기억해 둬요 */
 const MEM = { data: null, at: 0, ser: new Map(), days: new Map() };
@@ -170,19 +174,21 @@ async function submit(req, env) {
   const txt = await req.text(); if (txt.length > BODYMAX) return bad(req, 'size');
   let b; try { b = JSON.parse(txt); } catch (e) { return bad(req, 'json'); }
   const now = Date.now(), day = +b.day, sc = SC.get(String(b.scen || '')), dir = +b.dir, lev = +b.lev, dev = String(b.dev || ''), nk = Math.max(0, Math.min(9999, b.nk | 0));
+  const dry = b.dry === 1 && dev === 'dry-check';   // 배포 뒤 점검(worker/test/browser-check.mjs): 확인·정산·순위 읽기까지 하고 저장은 안 해요
   if (!sc) return bad(req, 'scen');
   if (![kst(now - DAY), kst(now), kst(now + DAY)].includes(day)) return bad(req, 'day');
   const ent = await dailyEntry(env, day);   // 그날의 오늘의 차트만 받아요: 고정 파일이 있으면 그것으로, 없으면 게임과 같은 규칙으로 계산해서
   if (ent ? ent.id !== sc.id : !(await isDaily(env, day, sc.id))) return bad(req, 'not daily');
-  if (!DEVRE.test(dev)) return bad(req, 'dev');
+  if (!dry && !DEVRE.test(dev)) return bad(req, 'dev');
   if (![1, 0, -1].includes(dir)) return bad(req, 'dir');
   if (dir && !(day >= DLEV_FROM ? DLEVS : LEVS).includes(lev)) return bad(req, 'lev');
   let r = null;
   if (dir) { const { s, e } = ent ? ent.ch : await chart(env, sc); r = stSim(s, e, dir, lev, cleanActs(b.acts)); if (!Number.isFinite(r.roi)) return bad(req, 'sim'); }
+  if (dry) { const v = await rank(env).view(day, sc.id, ''), res = json(req, { ok: true, dry: true, roi: r ? r.roi : null, n: v.n }); res.gj = 'dry'; return res; }
   const row = { day, scen: sc.id, dev, nick: stNick(dev, nk), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
   const out = await rank(env).submit(row, req.headers.get('cf-connecting-ip') || '');
   if (r && b.roi != null && Math.abs(+b.roi - r.roi) > 1e-6) out.diff = true;   // 게임 화면과 서버 계산이 다르면 알려 줘요(고칠 곳 찾기용)
-  return json(req, out, out.ok ? 200 : 429);
+  const res = json(req, out, out.ok ? 200 : 429); res.gj = out.ok ? (out.dup ? 'dup' : 'ok') : String(out.err || 'x'); return res;
 }
 async function view(req, env, url) {
   const day = +url.searchParams.get('day'), sc = SC.get(url.searchParams.get('scen') || ''), dev = url.searchParams.get('dev') || '';
@@ -231,14 +237,29 @@ async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러�
   return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today, daily: tp ? tp.id : stDaily(sl, today, SCEN).id, calc: stDaily(sl, today, SCEN).id, scen_n: sl.length, pin, pin_ok, rk: await rank(env).rkDiag().catch(() => ({ err: 'wait' })) });   // 막 올린 직후 순위 저장소가 예전 코드면 잠깐 'wait'
 }
 
+function tick(env, ctx, k) {
+  const t = kst(Date.now());
+  if (MEM.tkDay !== t) { MEM.tkDay = t; MEM.tkN = 0; }
+  if (++MEM.tkN > 300 || !ctx || !ctx.waitUntil) return;
+  ctx.waitUntil(rank(env).tick(k).catch(() => {}));
+}
 export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url), o = req.headers.get('origin') || '', chk = url.searchParams.has('chk');   // chk: 배포 뒤 점검 요청(진단 집계에서 빼요)
+    if (req.method === 'OPTIONS') {
+      if (url.pathname === '/v1/daily' && !chk) tick(env, ctx, 'u:pf:' + ocat(o));
+      return new Response(null, { status: 204, headers: cors(req) });
+    }
+    if (url.pathname === '/v1/daily' && req.method === 'POST') {
+      let res;
+      if (o && !okOrigin(o)) { res = json(req, { ok: false, err: 'origin' }, 403); res.gj = 'origin'; }   // 다른 사이트가 방문자 브라우저로 결과를 올리지 못하게 해요(게임·앱·내 컴퓨터 주소만)
+      else { try { res = await submit(req, env); } catch (e) { res = json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); res.gj = 'server'; } }
+      if (!chk && res.gj !== 'dry') tick(env, ctx, 'u:rk:' + ocat(o) + ':' + String(res.gj || res.status).slice(0, 20));
+      return res;
+    }
     try {
       if (url.pathname === '/health') return json(req, { ok: true, v: VERSION });
       if (url.pathname === '/v1/selftest') return await selftest(req, env);
-      if (url.pathname === '/v1/daily' && req.method === 'POST') return await submit(req, env);
       if (url.pathname === '/v1/daily' && req.method === 'GET') return await view(req, env, url);
       if (url.pathname === '/v1/season' && req.method === 'GET') return await season(req, env, url);
       if (url.pathname === '/v1/ops' && req.method === 'POST') return await opsPost(req, env);
@@ -394,6 +415,15 @@ export class Rank extends DurableObject {
     }
     this.sql.exec('INSERT INTO ops (day, c) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET c = excluded.c', day, JSON.stringify(C));
     this.clean();
+    return { ok: true };
+  }
+  tick(k) {   // 서버가 센 진단 한 줄(주소 종류·결과 이름만). 운영 통계 표의 그날 줄에 더해요
+    const day = kst(Date.now());
+    let C = this.OPC.get(day);
+    if (!C) { const r = this.sql.exec('SELECT c FROM ops WHERE day = ?', day).toArray(); C = r.length ? JSON.parse(r[0].c) : {}; this.OPC.set(day, C); while (this.OPC.size > 3) this.OPC.delete(this.OPC.keys().next().value); }
+    if (C[k] === undefined && Object.keys(C).length >= OPSKEYS) return { ok: true };
+    C[k] = (C[k] || 0) + 1;
+    this.sql.exec('INSERT INTO ops (day, c) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET c = excluded.c', day, JSON.stringify(C));
     return { ok: true };
   }
   rkDiag() {   // 어제·오늘 순위표 올리기가 몇 번 됐고 몇 번 실패했는지(게임이 운영 통계로 보낸 rk: 항목만, 정해진 이름만). 기기나 선택은 없어요

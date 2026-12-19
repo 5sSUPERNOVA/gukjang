@@ -1,0 +1,91 @@
+// 배포 뒤 확인: 실제 브라우저(크롬 엔진 Chromium, 사파리 엔진 WebKit)로 게임 사이트 페이지를 열고,
+// 그 페이지 안에서 게임과 똑같은 방식으로 순위표 서버에 보내 봐요. 서버가 받는지와 브라우저가 답을 읽을 수 있는지(주소 허용, CORS)를 봐요.
+// 순위표에는 아무것도 안 남겨요: 없는 차트 이름(서버가 거절)이나 점검용 기기 번호 dry-check(서버가 확인·정산만 하고 저장 안 함)만 보내요.
+// 오늘의 차트 이름은 페이지 안에서만 쓰고 로그에 찍지 않아요(공개 저장소라 Actions 로그는 누구나 봐요).
+// 쓰는 법: node worker/test/browser-check.mjs [사이트 주소] [서버 주소] [--browsers=chromium,webkit]
+// 깃허브 Actions에서는 먼저 `npm i --no-save playwright` 와 `npx playwright install --with-deps chromium webkit` 을 해요.
+import { createRequire } from 'node:module';
+import dns from 'node:dns';
+dns.setDefaultResultOrder('ipv4first');   // 깃허브 러너는 IPv6로 못 나가요
+const require = createRequire(import.meta.url);
+const pw = require('playwright');
+const args = process.argv.slice(2), pos = args.filter(x => !x.startsWith('--'));
+const SITE = (pos[0] || 'https://gukjang.net').replace(/\/+$/, ''), API = (pos[1] || 'https://api.gukjang.net').replace(/\/+$/, '');
+const BROWSERS = ((args.find(x => x.startsWith('--browsers=')) || '--browsers=chromium,webkit').split('=')[1]).split(',').filter(Boolean);
+const PAGE = '/about/';   // 게임을 켜지 않는 글 페이지(같은 주소라 게임과 똑같이 보내져요)
+const kst = t => { const d = new Date(t + 9 * 3600e3); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const day = kst(Date.now());
+let fails = 0;
+const tested = [];
+const err = m => { fails++; console.log('::error::' + m); };
+
+// 서버 버전: 2부터 점검용(dry) 보내기와 http·앱 주소 허용이 있어요
+let ver = 0;
+try { const h = await (await fetch(API + '/health')).json(); ver = +h.v || 0; } catch (e) {}
+console.log('서버 버전', ver || '확인 못 함');
+
+// 주소창에 gukjang.net만 치면 http로 열릴 수 있어요. https로 넘어가는지 봐요
+let httpServes = false;
+if (/^https:/.test(SITE)) {
+  try {
+    const r = await fetch(SITE.replace(/^https:/, 'http:') + '/', { redirect: 'manual' });
+    const loc = r.headers.get('location') || '';
+    httpServes = r.status === 200;
+    console.log('http 주소:', r.status >= 300 && r.status < 400 ? (/^https:/.test(loc) ? 'https로 넘어가요 (' + r.status + ')' : '다른 곳으로 넘어가요 (' + r.status + ')') : r.status === 200 ? 'http 그대로 열려요 (https로 안 넘어감)' : '응답 ' + r.status);
+  } catch (e) { console.log('http 주소: 확인 못 함', String((e && e.cause && e.cause.code) || (e && e.message) || e).slice(0, 80)); }
+}
+
+async function inPage(page) {
+  return page.evaluate(async ({ API, day }) => {
+    const out = {};
+    const t = async (k, f) => { try { out[k] = await f(); } catch (e) { out[k] = 'ERR ' + ((e && e.name) || '') + ' ' + String((e && e.message) || e).slice(0, 60); } };
+    const post = async (body, asJson) => {
+      const o = asJson ? { method: 'POST', headers: { 'content-type': 'application/json' }, body } : { method: 'POST', body };   // asJson: 예전 게임(브라우저가 먼저 허락을 물어봄) / 아니면 지금 게임(text/plain, 바로 보냄)
+      const r = await fetch(API + '/v1/daily?chk=1', o), j = await r.json().catch(() => null);
+      return r.status + ' ' + (j ? (j.ok ? 'ok' + (j.dry ? ' dry' : '') : j.err) : '-');
+    };
+    await t('health', async () => { const r = await fetch(API + '/health', { cache: 'no-store' }), j = await r.json(); return r.status + (j.ok ? ' ok' : ' -'); });
+    await t('json', () => post(JSON.stringify({ scen: '__check__' }), true));
+    await t('plain', () => post(JSON.stringify({ scen: '__check__' }), false));
+    let id = null;
+    await t('pin', async () => { const r = await fetch('/daily/' + day + '.json', { cache: 'no-store' }); if (!r.ok) return 'HTTP ' + r.status; const j = await r.json(); id = j.id || null; return id ? 'ok' : 'no id'; });
+    if (id) {
+      await t('dry', () => post(JSON.stringify({ v: 1, day, scen: id, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0, chk: 1 }), false));
+      await t('view', async () => { const r = await fetch(API + '/v1/daily?day=' + day + '&scen=' + encodeURIComponent(id), { cache: 'no-store' }), j = await r.json(); return r.status + (j.ok ? ' ok' : ' ' + j.err); });
+    }
+    return out;
+  }, { API, day });
+}
+const NAME = { health: '서버 확인', json: '예전 방식(허락 묻고 보내기)', plain: '지금 방식(바로 보내기)', pin: '오늘 일정 파일', dry: '전 과정(정산·순위, 저장 안 함)', view: '순위표 보기' };
+const show = r => Object.keys(NAME).filter(k => k in r).map(k => NAME[k] + ' ' + r[k]).join(' · ');
+
+for (const name of BROWSERS) {
+  const type = pw[name];
+  if (!type) { err(name + ': 모르는 브라우저'); continue; }
+  let b;
+  try { b = await type.launch(); } catch (e) { const m = name + ': 브라우저를 못 켰어요 ' + String(e.message).split('\n')[0].slice(0, 120); if (process.env.CI) err(m); else console.log('::warning::' + m); continue; }
+  tested.push(name);
+  try {
+    for (const site of [SITE].concat(httpServes ? [SITE.replace(/^https:/, 'http:')] : [])) {
+      const ctx = await b.newContext(), page = await ctx.newPage(), cons = [];
+      page.on('console', m => { if (m.type() === 'error') cons.push(m.text().replace(/\/daily\/\d{8}\.json/g, '/daily/(날짜).json').replace(/scen=[^&\s'"]+/g, 'scen=(가림)').slice(0, 200)); });
+      const res = await page.goto(site + PAGE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      const origin = await page.evaluate(() => location.origin);
+      const r = await inPage(page);
+      const http = /^http:/.test(origin);
+      console.log(`${name} ${origin} (페이지 ${res ? res.status() : '-'}): ${show(r)}`);
+      if (cons.length) console.log('  브라우저 콘솔:', cons.slice(0, 4).join(' | '));
+      const want = { health: /^200 ok$/, json: /^400 scen$/, plain: /^400 scen$/, pin: /^ok$/, dry: ver >= 2 ? /^200 ok dry$/ : /^400 dev$/, view: /^200 ok$/ };
+      const bad = Object.keys(want).filter(k => k in r && !want[k].test(r[k]));
+      if (!('pin' in r) || r.pin !== 'ok') console.log('::warning::' + name + ': 오늘 고정 일정 파일을 못 읽어서 전 과정 확인은 건너뛰었어요');
+      if (bad.length) {
+        const m = `${name} ${http ? 'http' : 'https'} 주소에서 순위표가 안 돼요: ${bad.map(k => NAME[k]).join(', ')}`;
+        if (http && ver < 2) console.log('::warning::' + m + ' (예전 서버는 http 주소를 허용하지 않았어요)'); else err(m);
+      }
+      await ctx.close();
+    }
+  } finally { await b.close(); }
+}
+if (fails) { console.log(`실패 ${fails}개`); process.exit(1); }
+if (!tested.length) { console.log('::error::켠 브라우저가 없어요'); process.exit(1); }
+console.log('OK: 실제 브라우저에서 순위표 보내기·보기가 돼요 (' + tested.join(', ') + ')');
