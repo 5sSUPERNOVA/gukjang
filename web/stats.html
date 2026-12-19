@@ -73,6 +73,11 @@ function draw(j){const D=new Map(j.days.map(x=>[x.day,x.c])),Q=new Map((j.daily|
  // 레버리지 분포
  const levs=[...new Set(Object.keys(all).filter(k=>/^g:lev:/.test(k)).map(k=>+k.split(':')[3]))].sort((a,b)=>a-b),lq=sum(all,/^g:lev:quick:/),ld=sum(all,/^g:lev:daily:/);
  if(levs.length)h+=`<h2>고른 레버리지 (기간 전체)</h2><div class="wrap"><table><tr><th>레버리지</th><th>빠른 매매</th><th>오늘의 차트</th></tr>${levs.map(l=>`<tr><td>${l}배</td><td>${fi(all['g:lev:quick:'+l])} (${pc(all['g:lev:quick:'+l]||0,lq)})</td><td>${fi(all['g:lev:daily:'+l])} (${pc(all['g:lev:daily:'+l]||0,ld)})</td></tr>`).join('')}</table></div>`;
+ // 기기 화면 (12/19부터): 게임을 열 때 잰 화면 폭, 글자 배율, 화면 맞추기 결과
+ const dvw=Object.entries(all).filter(([k])=>/^dv:w:\d+$/.test(k)).map(([k,v])=>[+k.split(':')[2],v]).sort((a,b)=>a[0]-b[0]),dvn=dvw.reduce((a,x)=>a+x[1],0);
+ if(dvn){const fit=k=>all['dv:fit:'+k]||0,tzs=Object.entries(all).filter(([k])=>/^dv:tz:\d+$/.test(k)).map(([k,v])=>[+k.split(':')[2],v]).sort((a,b)=>a[0]-b[0]);
+  h+=`<h2>기기 화면 (기간 전체)</h2><div class="wrap"><table><caption>게임을 연 횟수 기준. 줄여 맞춤은 폭이 좁거나 글자가 큰 기기, 키워 맞춤은 태블릿 같은 큰 화면이에요.</caption><tr><th>화면 폭</th><th>연 횟수</th></tr>${dvw.map(([w,v])=>`<tr><td>${w}~${w+19}</td><td>${fi(v)} (${pc(v,dvn)})</td></tr>`).join('')}</table></div>`
+   +`<div class="wrap"><table><tr><th>화면 맞추기</th><th>연 횟수</th></tr>${[['no','그대로'],['dn','줄여 맞춤'],['up','키워 맞춤'],['na','브라우저가 안 따름'],['off','꺼 둠']].map(([k,t])=>`<tr><td>${t}</td><td>${fi(fit(k))} (${pc(fit(k),dvn)})</td></tr>`).join('')}${tzs.map(([t,v])=>`<tr><td>글자 ${t}%</td><td>${fi(v)} (${pc(v,dvn)})</td></tr>`).join('')}<tr><td>두 칸 배치로 한 판</td><td>${fi(all['dv:2col']||0)}</td></tr></table></div>`}
  // 광고
  const rw={};for(const [k,v] of Object.entries(all)){const m=/^n:(ro|rv|rs):([a-z0-9]+):(.+)$/.exec(k);if(!m)continue;const id=m[2]+'|'+m[3];rw[id]=rw[id]||{ro:0,rv:0,rs:0,pv:m[2],pl:m[3]};rw[id][m[1]]+=v}
  const rws=Object.values(rw).sort((a,b)=>b.ro-a.ro);

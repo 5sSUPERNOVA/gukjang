@@ -3,6 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<style>#fitP{position:absolute;left:-9999px;top:0;visibility:hidden;margin:0;padding:0;border:0;font:100px/1 sans-serif;white-space:nowrap;pointer-events:none}</style>
+<script>/* 기기 맞춤 화면: 열 때와 화면이 바뀔 때마다 화면 폭·높이와 글자 배율을 재요.
+ 글자 기준 폭이 360보다 좁으면(작은 폰, 화면 확대, 큰 글자) 그 폭에 맞춰 화면 전체를 줄여 보여 주고,
+ 짧은 변이 600 이상인 큰 화면(태블릿, 펼친 폴더블)은 1.3배까지 키워요. viewport를 안 따르는 브라우저(컴퓨터 등)에선 아무것도 안 바뀌어요. */
+(function(){
+ var d=document,de=d.documentElement,vp=d.querySelector('meta[name="viewport"]'),KEY='gukjang-fit',DEF='width=device-width, initial-scale=1';
+ var F=window.FIT={on:true,how:'no',tz:1,dw:0,dh:0,w:0,k:1,ok:0,cnt:0};
+ if(!vp)return;
+ function off(){try{return localStorage.getItem(KEY)==='off'}catch(e){return false}}
+ function tzM(){var p=d.createElement('div');p.id='fitP';p.setAttribute('aria-hidden','true');p.textContent='0';(d.body||de).appendChild(p);var h=p.offsetHeight;p.parentNode.removeChild(p);var t=h/100;return t>1.04&&t<4?Math.round(t*100)/100:1}
+ function touch(){try{return navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse)').matches}catch(e){return false}}
+ function dev(){   // 기기 폭·높이(배율 1 기준 CSS px). 맞추기 전엔 레이아웃 폭이 곧 기기 폭이고, 맞춘 뒤엔 보이는 영역 × 배율로 재요
+  var v=window.visualViewport;if(!F.w||!v||!(v.scale>0)||!(v.width>0))return[de.clientWidth||window.innerWidth,window.innerHeight];return[v.width*v.scale,v.height*v.scale]}
+ function want(dw,dh,tz){
+  if(!(dw>0&&dh>0))return null;
+  var ew=dw/tz,eh=dh/tz,k;
+  if(ew<359){var W=Math.ceil(360*tz);return{how:'dn',w:W,k:Math.floor(dw/W*1e4)/1e4}}
+  if(Math.min(dw,dh)>=600&&touch()){k=dw>dh?Math.min(ew/900,eh/640):Math.min(ew/480,eh/800);if(k>=1.1){k=Math.min(1.3,Math.floor(k*20)/20);return{how:'up',w:Math.round(dw/k),k:k}}}
+  return{how:'no',w:0,k:1};
+ }
+ function check(){if(!F.w){F.ok=1;return}var cw=de.clientWidth;F.ok=Math.abs(cw-F.w)<=2?1:(F.ok===1?1:0)}
+ var last='';
+ function apply(){
+  var tz=tzM(),s=dev(),dw=Math.round(s[0]),dh=Math.round(s[1]),on=!off(),key=on+'|'+tz+'|'+dw;F.dh=dh;   // 글자 배율을 먼저 재면(레이아웃을 한 번 돌려서) 첫 화면에서도 폭이 정확해요
+  if(key===last)return;   // 높이만 바뀐 것(주소창이 숨거나 키보드가 뜬 것)으로는 다시 정하지 않아요
+  F.tz=tz;F.dw=dw;F.on=on;de.style.setProperty('--tz',tz);
+  var t=on?want(dw,dh,tz):null;if(on&&!t)return;last=key;
+  var how=on?t.how:'off',W=on?t.w:0,k=on?t.k:1,c=W?'width='+W+', initial-scale='+k:DEF;
+  F.how=how;F.k=k;
+  if(W!==F.w||vp.getAttribute('content')!==c){F.w=W;F.ok=0;vp.setAttribute('content',c);F.cnt++}
+  de.setAttribute('data-fit',how);
+  var n=0,tick=function(){check();if(!F.ok&&++n<12)setTimeout(tick,n<3?60:250)};
+  if(window.requestAnimationFrame)requestAnimationFrame(function(){requestAnimationFrame(tick)});else setTimeout(tick,60);
+ }
+ F.apply=apply;F.set=function(on){try{if(on)localStorage.removeItem(KEY);else localStorage.setItem(KEY,'off')}catch(e){}apply()};
+ apply();
+ var tm=0;function later(){clearTimeout(tm);tm=setTimeout(apply,160)}
+ window.addEventListener('resize',later);window.addEventListener('orientationchange',later);
+ window.addEventListener('pageshow',function(e){if(e.persisted)apply()});
+ d.addEventListener('DOMContentLoaded',function(){apply()});   // 본문 스타일이 다 읽힌 뒤 글자 배율을 한 번 더 재요
+})();</script>
 <title>국장생존기</title>
 <meta name="description" content="실제 국장 과거 차트로 1분 동안 롱·숏과 레버리지를 골라 살아남는 모의투자 게임. 종목과 날짜를 가린 일봉이 빨리감기로 열리고, 상한가·하한가·VI·서킷브레이커와 강제청산이 그대로 나와요.">
 <meta property="og:title" content="국장생존기">
@@ -168,8 +209,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 </div>
 
 <style>
-@media (min-width:600px){html,body{background:#2a2c34}}   /* 컴퓨터: 가운데 480px 바깥은 어두운 회색(빨간 벽처럼 안 보이게) */
-#app{max-width:480px;margin:0 auto;background:var(--paper);min-height:100vh;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+@media (min-width:500px){html,body{background:#2a2c34}}   /* 컴퓨터·태블릿·가로 화면: 가운데 480px 바깥은 어두운 회색(빨간 벽처럼 안 보이게) */
+#app{max-width:calc(480px*var(--tz,1));margin:0 auto;background:var(--paper);min-height:100vh;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
 #top{background:var(--top);color:var(--onTop);transition:background .25s;padding:12px 16px 14px;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
 #top h1{margin:0;font:700 26px/1.05 var(--px)}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:var(--ibg);display:grid;place-items:center;color:var(--onTop)}
@@ -326,16 +367,16 @@ body.ingame #topStat{display:none}
 .adstrip span{display:inline-block;padding-left:100%;animation:run 26s linear -9s infinite}
 .chartbox{position:relative}
 #cv{display:block;width:100%;height:max(230px,min(44vh,380px))}
-#game.brief #cv{height:clamp(160px,calc(100vh - 505px),340px)}   /* 진입 전: 진입 버튼까지 한 화면에 */
-@supports (height:100svh){#game.brief #cv{height:clamp(160px,calc(100svh - 505px),340px)}}
-#game.act #cv{height:clamp(190px,calc(100vh - 430px),380px)}   /* 판이 도는 동안: 버튼과 자동 정리 줄까지 한 화면에 */
-@supports (height:100svh){#game.act #cv{height:clamp(190px,calc(100svh - 430px),380px)}}
-@supports selector(:has(a)){#game.act:has(#pAdd:not([hidden])) #cv{height:clamp(170px,calc(100svh - 486px),380px)}}
+#game.brief #cv{height:clamp(160px,calc(100vh - 505px - 240px*(var(--tz,1) - 1)),340px)}   /* 진입 전: 진입 버튼까지 한 화면에 */
+@supports (height:100svh){#game.brief #cv{height:clamp(160px,calc(100svh - 505px - 240px*(var(--tz,1) - 1)),340px)}}
+#game.act #cv{height:clamp(190px,calc(100vh - 430px - 170px*(var(--tz,1) - 1)),380px)}   /* 판이 도는 동안: 버튼과 자동 정리 줄까지 한 화면에 */
+@supports (height:100svh){#game.act #cv{height:clamp(190px,calc(100svh - 430px - 170px*(var(--tz,1) - 1)),380px)}}
+@supports selector(:has(a)){#game.act:has(#pAdd:not([hidden])) #cv{height:clamp(170px,calc(100svh - 486px - 170px*(var(--tz,1) - 1)),380px)}}
 @media (max-height:720px){   /* 키가 작은 폰(사파리 주소창이 보일 때 포함): 머리 칸과 버튼을 조금 줄여 차트를 지켜요 */
  body.ingame #top{padding-top:8px;padding-bottom:8px}body.ingame #top .ib{width:38px;height:38px}body.ingame #top h1{font-size:22px}
  #brief{gap:8px;padding-top:8px}.dir button{min-height:50px}.opt .chip{min-height:40px}.entry{gap:6px;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}.entry .big{min-height:48px}
- #game.brief #cv{height:clamp(150px,calc(100vh - 490px),340px)}.rumor{font-size:13px}}
-@media (max-height:720px){@supports (height:100svh){#game.brief #cv{height:clamp(150px,calc(100svh - 490px),340px)}}}
+ #game.brief #cv{height:clamp(150px,calc(100vh - 490px - 240px*(var(--tz,1) - 1)),340px)}.rumor{font-size:13px}}
+@media (max-height:720px){@supports (height:100svh){#game.brief #cv{height:clamp(150px,calc(100svh - 490px - 240px*(var(--tz,1) - 1)),340px)}}}
 .banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;padding:14px 18px;border-radius:14px;color:#fff;background:var(--toast);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:pop .25s ease-out;width:max-content;max-width:88%}
 .banner b{display:block;font:700 30px/1.1 var(--px)}
 .banner small{display:block;font-size:14px;margin-top:6px;opacity:.9}
@@ -362,15 +403,15 @@ body.ingame #topStat{display:none}
 #bAn{min-height:0;min-width:92px;padding:4px 8px;display:grid;align-content:center;justify-items:center;gap:1px;line-height:1.2}
 #bAn span{font-size:14px;font-weight:700}
 #bAn small{font-size:11.5px;color:var(--ink2);white-space:nowrap}
-.opt{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center}
+.opt{display:grid;grid-template-columns:calc(66px*var(--tz,1)) minmax(0,1fr);gap:8px;align-items:center}
 .opt .lbl{font-size:14px;font-weight:700;color:var(--ink);line-height:1.2}
 .opt .lbl small{display:block;font-size:11.5px;font-weight:400;color:var(--ink2);margin-top:1px;white-space:nowrap}
 .opt .row{flex-wrap:nowrap;gap:5px}
 .opt .chip{flex:1 1 0;min-width:0;min-height:42px;padding:0 2px;font-size:14px;white-space:nowrap}
 .opt .chip:disabled{opacity:.35}
 .opt .onote{grid-column:2;margin-top:-3px;font-size:12.5px;line-height:1.3;color:#c25e00;font-weight:700}   /* 배율 안내: 버튼 줄 아래 한 줄 */
-#game.brief.lvn #cv{height:clamp(150px,calc(100vh - 525px),340px)}
-@supports (height:100svh){#game.brief.lvn #cv{height:clamp(150px,calc(100svh - 525px),340px)}}
+#game.brief.lvn #cv{height:clamp(150px,calc(100vh - 525px - 240px*(var(--tz,1) - 1)),340px)}
+@supports (height:100svh){#game.brief.lvn #cv{height:clamp(150px,calc(100svh - 525px - 240px*(var(--tz,1) - 1)),340px)}}
 .opt .x7{gap:4px}.opt .x7 .chip{font-size:12.5px;letter-spacing:-.03em}
 .entry{position:sticky;bottom:0;z-index:4;display:grid;gap:8px;margin:0 -16px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -10px 18px -12px rgba(0,0,0,.25)}
 .entry .big{min-height:52px}
@@ -406,6 +447,27 @@ body.ingame #topStat{display:none}
 #play .auto .chip.set{border-color:#ef7d00;color:var(--ink)}#play .auto #pTP.set{border-color:#2e9e5b}
 #pMsg{margin:6px 0 0;font-size:13px;color:var(--ink2);min-height:18px}
 @keyframes adhot{50%{box-shadow:0 0 0 4px rgba(239,125,0,.35)}}
+/* 가로로 넓고 키가 낮은 화면(가로로 든 폰, 가로 태블릿, 낮은 컴퓨터 창): 게임 화면을 왼쪽 차트 · 오른쪽 조작 두 칸으로.
+   한 화면 높이에 딱 맞추고, 오른쪽 칸만 따로 스크롤돼요(진입 버튼 줄은 오른쪽 칸 아래에 붙어 있어요) */
+@media (min-width:640px) and (min-aspect-ratio:23/20) and (max-height:759px){
+ body.ingame #app{max-width:min(1200px,100%);display:flex;flex-direction:column;height:100vh;min-height:0}
+ @supports (height:100svh){body.ingame #app{height:100svh}}
+ body.ingame #app>main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ body.ingame #top{flex:none;padding-top:6px;padding-bottom:6px}body.ingame #top .ib{width:36px;height:36px}body.ingame #top h1{font-size:20px}
+ body.ingame #game{flex:1 1 auto;min-height:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,38%,440px);grid-template-rows:auto minmax(0,1fr)}
+ #game>.gbar{grid-column:1/-1}
+ #game>.gmain{display:flex;flex-direction:column;min-height:0}
+ #game .chartbox{flex:1 1 auto;min-height:0}
+ #game .chartbox #cv{position:absolute;inset:0;width:100%;height:100%!important}
+ #game>.gside{min-height:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);padding-bottom:12px}
+ #game>.gside>.live{padding-top:8px;padding-bottom:8px}
+}
+@media (min-width:640px) and (min-aspect-ratio:23/20) and (max-height:459px){   /* 가로로 든 폰처럼 아주 낮으면: 위 머리 칸은 숨기고 진입 줄을 얇게 */
+ body.ingame #top{display:none}
+ #game .gbar{padding-top:5px;padding-bottom:5px}#game .back{height:36px}
+ #game .entry{gap:4px;padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}#game .entry .big{min-height:42px;font-size:17px;padding:4px 12px}
+ #game .sumg div{font-size:11px}#game .sumg b{font-size:13px;margin-top:0}#game .sumg .lq b{font-size:14px}#game .sumg i{display:none}
+}
 </style>
 <section id="game" hidden>
   <div class="gbar">
@@ -413,8 +475,11 @@ body.ingame #topStat{display:none}
     <div class="gid"><b id="gName">정체 미공개</b><div class="chips" id="gTags"></div></div>
     <div class="gbal"><span id="gBalL">잔고</span><b id="gBal" class="num"></b></div>
   </div>
+  <div class="gmain">
   <div class="adstrip"><i>광고</i><span id="adRun"></span></div>
   <div class="chartbox"><canvas id="cv" aria-label="캔들 차트"></canvas><div class="banner" id="banner" hidden><b></b><small></small></div></div>
+  </div>
+  <div class="gside">
   <div class="live" id="live" hidden>
     <div><div class="sub"><span data-term="평가손익">평가손익</span></div><div class="pl num" id="lvPl">0원</div></div>
     <div class="rt"><div class="sub">수익률</div><div class="px num" id="lvRoi" style="font-size:20px">0%</div></div>
@@ -438,6 +503,7 @@ body.ingame #topStat{display:none}
     <button class="adw" id="pAdd" hidden>추가 증거금 받기 <small id="pAddS">증거금 +20%, 청산가가 멀어져요</small></button>
     <div class="row auto"><span class="albl" data-term="손절 · 익절 선">자동 정리</span><button class="chip" id="pSL">손절 끔</button><button class="chip" id="pTP">익절 끔</button><button class="chip" id="pSpd">속도 1배</button></div>
     <p class="sub" id="pMsg"></p>
+  </div>
   </div>
 </section>
 
@@ -501,7 +567,7 @@ body.ingame #topStat{display:none}
 
 <style>
 #modal{position:fixed;inset:0;background:rgba(10,11,16,.55);display:grid;align-items:end;justify-items:center;z-index:40;padding:16px 0 0}
-.sheet{background:var(--paper);width:100%;max-width:480px;border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;padding:18px 16px 22px;animation:up .22s ease-out}
+.sheet{background:var(--paper);width:100%;max-width:calc(480px*var(--tz,1));border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;padding:18px 16px 22px;animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet h2{margin:0 0 4px;font:700 24px/1.15 var(--px)}
 .sheet p{margin:6px 0}
@@ -1314,7 +1380,7 @@ async function startRound(mode,force){if(S.open&&!R&&mode!=='tut'&&await settleO
  if(!pk){toast(mode==='daily'?'오늘의 차트를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요':'차트를 불러오지 못했어요. 다시 눌러 주세요','n');return}   // 오늘의 차트는 다른 차트로 바꿔 시작하지 않아요(순위표가 달라져요)
  const s=SER[pk.sid],rd=mode==='tut'?1:Math.random()<.5?1:-1;IDX=mode==='daily'&&s.c[pk.e-1]>0?{s,b:s.c[pk.e-1]}:null;
  R={mode,dk,sid:pk.sid,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,mode==='daily'?DLEV:S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false,half:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,cash:0,mcut:0,sl:null,tp:null,auto:null,log:[],k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null}};
- adCount('ig');ops('g:round');show('game');$('#gName').textContent='정체 미공개';
+ adCount('ig');ops('g:round');show('game');if(matchMedia(TWO_MQ).matches)ops('dv:2col');$('#gName').textContent='정체 미공개';
  const hn=String(s.hint||'').replace(/\s*\(.*\)$/,''),tg=s.kind==='etf'?[hn.split(',')[0]]:[s.mkt,pk.scen&&s.kind==='stock'?'':hn];/* 원자재 ETF는 '금 선물 ETF' 하나만 (원자재 선물·환헤지는 결과 화면에) */if(s.co)tg.push('종가 데이터');/* 사건 시나리오 주식의 업종은 정답을 알려 줄 수 있어 결과 화면에서만 보여요 */if(mode==='daily'){if(pk.pin?pk.nw:newScen(dk))tg.unshift('새 차트');tg.unshift('오늘의 차트')}if(mode==='tut')tg.unshift('튜토리얼');
  $('#gTags').innerHTML=tg.filter(Boolean).map((t,i)=>`<span class="tag${mode!=='quick'&&i===0?' r':''}">${esc(t)}</span>`).join('');
  strip();
@@ -1949,6 +2015,17 @@ function dataBind(){dataRender();$('#dTabs').onclick=e=>{const b=e.target.closes
  $('#dQ').oninput=e=>{clearTimeout(DQT);DQT=setTimeout(()=>{DQ=e.target.value;DSHOW=30;dataRender()},120)};
  $('#dList').onclick=e=>{const b=e.target.closest('[data-id]');if(b){sfx.tick(true);dataDetail(b.dataset.id)}}}
 function revOf(x){return (x.rw*ECPM.rw+x.it*ECPM.it+x.ig*ECPM.ig)/1000*KRW}
+const TWO_MQ='(min-width:640px) and (min-aspect-ratio:23/20) and (max-height:759px)';   // 게임 화면 두 칸 배치 조건(CSS와 같아요)
+function fitInfo(){const F=window.FIT;if(!F)return'';const t=Math.round(F.tz*100),two=matchMedia(TWO_MQ).matches;
+ let m=`이 기기 화면 폭 ${fi(F.dw)}${t>104?` · 글자 ${t}%`:''}. `;
+ if(F.how==='off')m+='꺼 두면 글자가 크거나 폭이 좁은 기기에선 칸이 밀릴 수 있어요.';
+ else if(F.w&&!F.ok)m+='이 브라우저는 화면 맞추기를 따르지 않아 그대로 보여 줘요.';
+ else if(F.how==='dn')m+=`폭 ${fi(F.w)}에 맞춰 ${Math.round(F.k*100)}% 크기로 줄여 보여 줘요.`;
+ else if(F.how==='up')m+=`큰 화면이라 ${Math.round(F.k*100)}% 크기로 키워 보여 줘요.`;
+ else m+='맞출 필요 없이 그대로 보여 줘요.';
+ if(two)m+=' 게임 화면은 왼쪽 차트, 오른쪽 조작 두 칸으로 보여 줘요.';
+ return m}
+function fitOps(){const F=window.FIT;if(!F)return;ops('dv:w:'+Math.min(2000,Math.floor(F.dw/20)*20));if(F.tz>1.04)ops('dv:tz:'+Math.round(F.tz*100));ops('dv:fit:'+(F.how==='no'||F.how==='off'?F.how:F.ok?F.how:'na'))}
 let MTAB='set';   // 메뉴 탭: set 설정, rule 규칙, data 데이터
 function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads.d[todayKey()]||{rw:0,it:0,ig:0};
  const env=CAPN?(PLAT==='ios'?'iOS 앱':'Android 앱'):AD.mode==='house'?'웹 (하우스 광고만)':'웹 (자체 도메인, 실제 광고)';
@@ -1956,7 +2033,7 @@ function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads
  const tg=(id,t,on,sub)=>`<button class="tg" id="${id}" role="switch" aria-checked="${on?'true':'false'}"><span>${t}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true"></i></button>`;
  const body=MTAB==='rule'?`<div class="sec"><h3>한 판 규칙</h3><ul class="rl"><li>실제 과거 국장 일봉이에요. 종목과 날짜는 판이 끝날 때까지 가려져요.</li><li>앞 ${H}일을 보고 방향과 걸 돈, 레버리지를 골라 들어가요. 롱은 오른다에, 숏은 내린다에 거는 거예요.</li><li>${P}일이 지나면 마지막 날 종가로 정리돼요. 중간에 '지금 정리'로 끝낼 수도 있어요.</li><li>판 중간에 창을 닫거나 새로고침하면 다음에 열 때 그날 종가로 정리돼요. 오늘의 차트도 끝낸 것으로 쳐요.</li><li>손실이 건 돈만큼 커지면 강제청산되고 건 돈을 잃어요. 레버리지가 높을수록 빨리 닿아요.</li><li>상한가·하한가, VI, 서킷브레이커, 거래정지는 그날 실제로 있었던 대로 나와요.</li><li>오늘의 차트는 모두 같은 차트예요. 가격은 들어가기 직전 종가를 100으로 놓고 보여 줘요. 가격 수준만 보고 종목을 알아보지 못하게 하려는 거예요. 결과 화면에서는 실제 가격이 나와요.</li><li>새 사건 차트는 오늘의 차트로 먼저 나와요.</li><li>공유하기의 네모 칸은 하루에 한 칸이고, 색은 주가가 아니라 그날 내 손익이에요. 빨간 칸은 번 날, 파란 칸은 잃은 날, 흰 칸은 들고 있었지만 그대로였던 날(보합·거래정지), 검은 칸은 강제청산된 날이에요. 숏은 주가가 내린 날이 빨간 칸이에요. 정리하거나 관망해서 포지션이 없던 날은 칸을 칠하지 않아요.</li></ul></div><div class="sec"><h3>경제 규칙</h3><dl class="ecol"><dt>시작 시드</dt><dd>${man(SEED)}</dd><dt>거래 수수료</dt><dd>포지션 규모의 0.1%</dd><dt>10배 초과 고배율 비용</dt><dd>증거금의 0.5%</dd><dt>출석 보상</dt><dd>순자산 등급별 하루 50만~20억, 7일차 6배, 연속 출석 최대 +50%</dd><dt>출석 보상 스킨</dt><dd>연속 출석 ${ATTSK.map(r=>r.at).join('·')}일에 1종씩. 상점에서는 못 사요</dd><dt>재기 지원금</dt><dd>잔고 100만 미만일 때 하루 1번 300만, 받은 뒤 ${REBN}판은 ${REBLEV}배까지</dd><dt>공모주 청약</dt><dd>무료 1번 + ${rwAd()?'광고 보고':'추가'} 2번, 지금 등급에서 ${man(ipoAmt(30000))}~${man(ipoAmt(1000000))}</dd><dt>오늘의 차트</dt><dd>손익은 잔고로, 완료하면 +${man(dailyAmt())}</dd><dt>보상 등급</dt><dd>출석·오늘의 차트·공모주 보상은 순자산 등급을 따라 커져요. 등급은 ${ATTG.map(x=>x.nm.replace(' 개미','')).join('·')} 순서예요</dd><dt>업적·칭호</dt><dd>${ACH.length}개이고 등급은 일반·희귀·영웅·전설이에요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요. 기록 > 업적에서 봐요</dd><dt>월 시즌</dt><dd>오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 앞선 비율로 0~40점 더. 달마다 새로 세고, 그 달에만 받는 시즌 칭호가 2개 있어요. 순위표 > 이달 시즌에서 봐요</dd><dt>추가 증거금</dt><dd>증거금의 20%, 판당 1번</dd><dt>전면 광고</dt><dd>5판마다 1번, 강제청산 직후엔 안 나와요</dd></dl></div><div class="sec"><h3>자주 쓰는 말</h3><p class="sm">게임 화면에서 점선 밑줄이 있는 낱말을 누르면 풀이가 떠요.</p><dl class="glos">${GLOS.filter(([t])=>GCORE.includes(t)).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>${(a=>a?`<p class="sm glall"><a href="${esc(a.href)}" target="_blank" rel="noopener">용어 사전 전체 보기 ›</a></p>`:'')(document.querySelector('#lobby .sitenav a[href*="glossary/"]'))}</div>`
   :MTAB==='data'?dataSec()
-  :`/*@dev*/<p class="devnote"><b>개발용 화면이에요.</b> 아래 운영자 화면과 테스트 도구는 이 Claude 페이지에만 있고, 공개 사이트와 앱에는 들어가지 않아요.</p>/*@/dev*/<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick()))+'<button class="tg" id="sN"><span>닉네임 바꾸기<small>자동으로 정해진 이름 중에서 바꿔요</small></span><b aria-hidden="true">›</b></button>':''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
+  :`/*@dev*/<p class="devnote"><b>개발용 화면이에요.</b> 아래 운영자 화면과 테스트 도구는 이 Claude 페이지에만 있고, 공개 사이트와 앱에는 들어가지 않아요.</p>/*@/dev*/<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick()))+'<button class="tg" id="sN"><span>닉네임 바꾸기<small>자동으로 정해진 이름 중에서 바꿔요</small></span><b aria-hidden="true">›</b></button>':''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
  /*@dev*/<div class="sec"><h3>운영자 화면: 광고 (개발용)</h3><div class="kv"><span>실행 환경</span><b>${env}</b><span>보상형</span><b>${provider('rw')}</b><span>전면</span><b>${provider('it')}</b><span>객장 TV, 전광판, 광고띠</span><b>하우스(직판) ${HOUSE.length}개 소재</b><span>로비 배너</span><b>${CAPN&&AD.app.banner&&AD.mode!=='house'?'AdMob 배너':!CAPN&&AD.mode!=='house'&&AD.web.displaySlot?'애드센스 디스플레이':!CAPN&&AD.mode!=='house'&&AD.web.adfitUnit?'카카오 애드핏':'없음'}</b><span>테스트 모드</span><b>${AD.test?'켜짐':'꺼짐'}</b></div>
  <table><tr><th>하우스 광고 소재</th><th>노출</th><th>클릭</th></tr>${logs}</table>
  <p style="font-size:14px;margin-top:12px">오늘 이 기기 광고 노출: 보상형 ${day.rw}회, 전면 ${day.it}회, 인게임 ${day.ig}회.</p><div class="kv"><span>오늘 추정 매출 (이 기기)</span><b>${fi(revOf(day))}원</b><span>누적 추정 매출 (이 기기)</span><b>${fi(revOf(a))}원</b><span>하루 이용자 1만 명이 오늘처럼 하면</span><b>월 ${man(revOf(day)*10000*30)}</b></div><p class="sm">가정: 1,000회 노출당 보상형 ${ECPM.rw}달러, 전면 ${ECPM.it}달러, 인게임 ${ECPM.ig}달러, 달러당 ${fi(KRW)}원. 실제 단가는 국가, 시기, 광고 네트워크에 따라 크게 달라요.</p><p class="sm">여기 숫자는 이 기기 것만이에요. 공개 사이트와 앱의 전체 이용자 합계는 운영자 구글 시트 대시보드에서 봐요. ${AD.report?`통계 보낼 곳이 설정돼 있어요. 대기 중 ${Object.keys(OP.c).length}개 항목, 기기 번호 ${OP.did}.`:'이 페이지에는 통계 보낼 곳(report)이 없어서 보내지 않아요.'}</p></div>
@@ -1964,7 +2041,7 @@ function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads
  modal(`<h2>메뉴</h2><div class="tabs mtabs" id="mTabs" role="tablist">${[['set','설정'],['rule','규칙'],['data','데이터']].map(([k,t])=>`<button class="chip${MTAB===k?' on':''}" role="tab" aria-selected="${MTAB===k}" data-mt="${k}">${t}</button>`).join('')}</div>${body}<p class="mnote">모의투자 게임이에요. 투자 권유가 아니며, 게임머니는 실제 돈이나 상품으로 바꿀 수 없어요.</p>${siteNav()}`);   // 안내는 탭마다 맨 위가 아니라 맨 아래에 한 번
  $('#mTabs').onclick=e=>{const b=e.target.closest('[data-mt]');if(b&&b.dataset.mt!==MTAB)setModal(b.dataset.mt)};
  if(MTAB==='set'){$('#sS').onclick=()=>{S.set.snd=!S.set.snd;save();topBar();setModal()};$('#sP').onclick=()=>{S.set.spd=S.set.spd===1?2:1;save();setModal()};$('#sX').onclick=()=>{S.set.x=!S.set.x;if(!S.set.x&&S.last.lev>20)S.last.lev=20;save();setModal()};
-  $('#sT').onclick=()=>{closeModal();runTutorial(false)};if($('#sO'))$('#sO').onclick=()=>{opSet(!!OP.off);setModal()};if($('#sR'))$('#sR').onclick=()=>{S.set.rank=S.set.rank===false;if(S.set.rank===false){S.rkq=[];clearTimeout(RKQT)}save();setModal()};if($('#sN'))$('#sN').onclick=()=>{S.nk=(S.nk||0)+1;save();toast('새 닉네임: '+myNick()+(S.daily.day===todayKey()&&S.daily.rk?'. 오늘 순위표엔 처음 이름으로 남아요':''),'n');setModal()};
+  $('#sT').onclick=()=>{closeModal();runTutorial(false)};if($('#sO'))$('#sO').onclick=()=>{opSet(!!OP.off);setModal()};if($('#sF'))$('#sF').onclick=()=>{FIT.set(!FIT.on);ops('dv:set:'+(FIT.on?'on':'off'));setModal();setTimeout(()=>{if(mOpen&&MTAB==='set'&&$('#sF'))setModal()},900)};if($('#sR'))$('#sR').onclick=()=>{S.set.rank=S.set.rank===false;if(S.set.rank===false){S.rkq=[];clearTimeout(RKQT)}save();setModal()};if($('#sN'))$('#sN').onclick=()=>{S.nk=(S.nk||0)+1;save();toast('새 닉네임: '+myNick()+(S.daily.day===todayKey()&&S.daily.rk?'. 오늘 순위표엔 처음 이름으로 남아요':''),'n');setModal()};
   /*@dev*/ $('#tD').onclick=()=>{S.off++;save();toast('하루가 지났어요. 출석, 청약, 오늘의 차트가 새로 열려요');closeModal();lobby();if(!attState().claimed)attModal()};$('#tM').onclick=()=>{S.bal+=1e7;save();topBar();toast('+1,000만 원 (테스트)')};
  $('#tR').onclick=()=>{modal(`<h2>처음부터 다시 할까요?</h2><p>잔고, 기록, 출석, 구매한 아이템이 모두 지워져요.</p><div class="mrow"><button class="big" id="tR2" style="background:var(--red);color:#fff">모두 지우고 다시 시작</button><button class="link" data-close>취소</button></div>`);$('#tR2').onclick=()=>{S=fresh();applySkin();save();closeModal();lobby();runTutorial(true)}};
  $('#tV').onclick=()=>{DVX.noDemo=!DVX.noDemo;try{localStorage.setItem('gukjang-dev',JSON.stringify(DVX))}catch(e){}setSponsors(window.GUKJANG_SPONSORS);if(!$('#lobby').hidden){tv();ticker()}setModal();toast(DVX.noDemo?'예시 광고를 껐어요. 로비가 공개용과 같아져요':'예시 광고를 다시 켰어요')};/*@/dev*/}
@@ -2121,7 +2198,7 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  if(!META_LIST.length)STATS.stocks=SL.filter(s=>s.kind==='stock').length;
  SCEN.splice(0,SCEN.length,...stScenList(SCEN,id=>SER[id]||null,id=>!!META[id],H));   // 시세가 있는 시나리오만 (서버도 같은 규칙, settle.js)
  for(const [k,id] of [['코스피','KOSPI'],['코스닥','KOSDAQ']]){const s=SER[id],L=MAN.cb&&MAN.cb[k];if(L)for(const d of L)CB[k].add(kNum(+d));else if(s)for(let i=1;i<s.n;i++)if(s.l[i]/s.c[i-1]-1<=-.08)CB[k].add(s.d[i])}   // 시세 파일에 확인된 날짜가 있으면 그것만(장중 -8%를 잠깐 넘고 안 걸린 날이 있어요)
- $('#app').hidden=false;show('lobby');ops('g:open');   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
+ $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
  BOOT.ready(()=>{if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(!attState().claimed)setTimeout(attModal,300)})}
 function start(hot){loadState(hot);applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();
  const man=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
