@@ -139,4 +139,23 @@ var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '
 var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
 function stHash(t) { var x = 2166136261 >>> 0; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
 function stNick(dev, nk) { var k = String(dev) + ':' + (nk | 0), h = stHash(k), g = stHash('#' + k); return ST_ADJ[h % ST_ADJ.length] + ' ' + ST_NOUN[Math.floor(h / ST_ADJ.length) % ST_NOUN.length] + ' ' + (1000 + g % 9000); }
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed };
+/* 직접 정한 닉네임 (12/19): 2~8자, 한글 완성 글자·영문·숫자만(띄어쓰기 없음), 글자가 하나는 있어야 해요.
+   욕설·혐오·성적인 말, 운영자 사칭, 전화번호 같은 긴 숫자는 막아요. 게임(바로 알려 주기)과 서버(최종 검사)가 같은 규칙을 써요.
+   같은 이름은 한 사람만: 서버가 소문자로 바꾼 stNnKey로 겹치는지 봐요. */
+var ST_NNMIN = 2, ST_NNMAX = 8;
+var ST_NNBAD = ['시발', '씨발', '씨바', '쉬발', '슈발', '시팔', '씨팔', '씹', '씨빨', '십새', '십쉐', '병신', '븅신', '빙신', '등신', '좆', '좃', '존나', '졸라', '개새', '개색', '개쌔', '개세끼', '새끼', '쌔끼', '섹기', '지랄', '미친놈', '미친년', '미친새', '엠창', '엄창', '느금', '니미', '니애미', '니엄마', '느개비', '애미', '애비', '썅', '쌍년', '쌍놈', '개년', '개놈', '창녀', '창년', '걸레', '보지', '자지', '보털', '섹스', '쎅스', '야동', '포르노', '자위', '강간', '성폭', '몸캠', '오나홀', '딸딸', '한남충', '한녀', '김치녀', '된장녀', '맘충', '급식충', '틀딱', '메갈', '일베', '워마드', '홍어', '쪽바리', '짱깨', '짱개', '깜둥', '흑형', '애자', '장애새', '운지', '노무노무', '자살', '자해', '마약', '필로폰', '운영자', '관리자', '운영진', '운영팀', '관리팀', '국장생존기', '공식', '개발자', '존버선배', 'fuck', 'fuk', 'fck', 'shit', 'bitch', 'btch', 'asshole', 'cunt', 'dick', 'pussy', 'porn', 'sex', 'nigg', 'fag', 'rape', 'nazi', 'hitler', 'admin', 'official', 'moderator', 'staff', 'tlqkf', 'qudtls', 'whssk', 'rotorl', 'wlfkf', 'sibal', 'ssibal', 'shibal', 'sival', 'byungsin', 'byeongsin', 'jonna', 'gaesaekki', 'gaesaeki'];
+function stNnKey(s) { return String(s == null ? '' : s).normalize('NFC').toLowerCase(); }
+function stNnBad(s) {   // 괜찮으면 '', 아니면 이유: short long char digit digits word
+  s = String(s == null ? '' : s).normalize('NFC');
+  if (s.length < ST_NNMIN) return 'short';
+  if (s.length > ST_NNMAX) return 'long';
+  if (!/^[가-힣a-zA-Z0-9]+$/.test(s)) return 'char';
+  if (!/[가-힣a-zA-Z]/.test(s)) return 'digit';
+  if (/[0-9]{5,}/.test(s)) return 'digits';
+  var k = s.toLowerCase(), ko = k.replace(/[0-9a-z]/g, ''), LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' };
+  var en = k.replace(/[0-9]/g, function (d) { return LEET[d] || ''; }).replace(/[^a-z]/g, ''), en2 = k.replace(/[^a-z]/g, '');   // 숫자를 글자로 바꾼 것과 숫자를 뺀 것 둘 다 봐요
+  for (var i = 0; i < ST_NNBAD.length; i++) { var w = ST_NNBAD[i]; if (k.indexOf(w) >= 0 || ko.indexOf(w) >= 0 || en.indexOf(w) >= 0 || en2.indexOf(w) >= 0) return 'word'; }
+  return '';
+}
+var ST_NNWHY = { short: '2자 이상으로 지어 주세요', long: '8자까지 쓸 수 있어요', char: '한글·영문·숫자만 쓸 수 있어요. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼 주세요', digit: '글자가 하나는 들어가야 해요', digits: '숫자는 4개까지 이어 쓸 수 있어요', word: '쓸 수 없는 말이 들어 있어요', block: '쓸 수 없는 이름이에요', taken: '다른 개미가 벌써 쓰는 이름이에요' };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };

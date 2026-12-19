@@ -3,21 +3,25 @@
                       정산 규칙은 게임과 같은 src/settle.js를 그대로 써요.
    - GET  /v1/daily?day=20261218&scen=…&dev=…   상위 10명, 롱·숏·관망 분포, 레버리지 분포, 수익률 분포, 내 순위
    - GET  /v1/season?m=202612&dev=…   월 시즌 순위(이달·지난달). 날마다 끝내기 10점 + 그날 앞선 비율로 0~40점(settle.js stSeaPts), 달마다 새로 세요
+   - POST /v1/nick    직접 정한 닉네임 맡기(12/19). 규칙(2~8자, 한글·영문·숫자, 쓸 수 없는 말)은 게임과 같은 settle.js stNnBad로 다시 검사하고,
+                      같은 이름(대소문자 무시)은 한 기기만 써요. 바꾸면 그 기기가 올린 결과와 시즌 점수의 이름도 같이 바뀌어요. nn이 비어 있으면 자동 닉네임으로 돌아가요
+   - POST /v1/nick-block   운영자만(STATS_KEY): 이름을 막아요. 그 이름을 쓰던 기기는 자동 닉네임으로 돌아가요(undo: true면 막기를 풀어요)
    - POST /v1/ops     익명 운영 통계(하루 횟수). 기기 번호 없이 날짜별 항목 합계에만 더해요
-   - GET  /v1/stats   운영 통계 보기. 비밀 값 STATS_KEY가 있을 때만 열려요(Authorization: Bearer …)
+   - GET  /v1/stats   운영 통계 보기. 비밀 값 STATS_KEY가 있을 때만 열려요(Authorization: Bearer …). 최근 정한 닉네임 목록도 같이 줘요(기기 번호는 빼고)
    - GET  /health, /v1/selftest   배포 확인용
    오늘의 차트: 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정)을 게임과 같이 읽어요. 그날의 시나리오와 정산할 차트 구간이 들어 있어서
    서버는 요청마다 작은 파일 하나만 보고 확인·정산해요. 파일이 아직 없는 날만 예전처럼 시세 파일로 계산해요(게임도 같은 규칙으로 계산해요).
-   저장하는 것: 날짜, 차트, 익명 기기 번호, 자동 닉네임, 달고 있는 칭호(게임의 칭호 목록에 있는 이름표만), 방향·레버리지·수익률. IP는 날마다 바뀌는 해시로 바꿔
+   저장하는 것: 날짜, 차트, 익명 기기 번호, 닉네임(자동 닉네임 또는 직접 정한 이름), 달고 있는 칭호(게임의 칭호 목록에 있는 이름표만), 방향·레버리지·수익률. IP는 날마다 바뀌는 해시로 바꿔
    하루 올리기 횟수 제한에만 써요(원래 IP는 저장하지 않아요). 35일이 지나면 지워요.
+   직접 정한 닉네임(이름, 익명 기기 번호, 정한 때·마지막으로 쓴 때)은 35일 동안 안 쓰면 지워요. 운영자가 막은 이름은 막은 이름 목록에 남아요.
    시즌 점수(달, 기기 번호, 닉네임, 칭호, 점수, 참가 일수)는 다음 달 말까지 두고 지워요. 운영 통계는 날짜별 항목 합계만 400일 둬요. */
 import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
 
-const { stSim, stNick, stDaily, stScenList, stSeaPts, ST } = settle;
-const VERSION = 2, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, ST } = settle;
+const VERSION = 3, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -27,6 +31,8 @@ const ocat = o => !o ? 'none' : o === 'null' ? 'null' : /^https:\/\/(www\.)?gukj
 const SC = new Map(SCEN.map(x => [x.id, x]));
 const SCEN_SIG = (() => { let h = 0; for (const ch of SCEN.map(x => [x.id, x.s, x.e, x.add || ''].join(':')).join('|')) h = (h * 31 + ch.charCodeAt(0)) | 0; return (h >>> 0).toString(36); })();   // 시나리오가 바뀌면 목록 캐시 이름도 바뀌어요
 const DEVRE = /^[0-9a-f]{16,40}$/;
+const NNDEV = 20, NNIP = 80;   // 닉네임 맡기 시도: 하루에 기기마다 20번, 같은 인터넷 연결 80번까지(서버 메모리에서만 세요)
+const nnIn = v => typeof v === 'string' ? v.normalize('NFC').trim().slice(0, 40) : '';   // 게임이 보낸 이름(검사는 stNnBad로)
 const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
 const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([at])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미) 또는 t(시즌 상위 10%)
 const ttlOf = v => {
@@ -185,7 +191,7 @@ async function submit(req, env) {
   let r = null;
   if (dir) { const { s, e } = ent ? ent.ch : await chart(env, sc); r = stSim(s, e, dir, lev, cleanActs(b.acts)); if (!Number.isFinite(r.roi)) return bad(req, 'sim'); }
   if (dry) { const v = await rank(env).view(day, sc.id, ''), res = json(req, { ok: true, dry: true, roi: r ? r.roi : null, n: v.n }); res.gj = 'dry'; return res; }
-  const row = { day, scen: sc.id, dev, nick: stNick(dev, nk), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
+  const row = { day, scen: sc.id, dev, nick: stNick(dev, nk), nn: nnIn(b.nn), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
   const out = await rank(env).submit(row, req.headers.get('cf-connecting-ip') || '');
   if (r && b.roi != null && Math.abs(+b.roi - r.roi) > 1e-6) out.diff = true;   // 게임 화면과 서버 계산이 다르면 알려 줘요(고칠 곳 찾기용)
   const res = json(req, out, out.ok ? 200 : 429); res.gj = out.ok ? (out.dup ? 'dup' : 'ok') : String(out.err || 'x'); return res;
@@ -218,13 +224,31 @@ async function same(a, b) {   // 비밀 값 비교 (해시끼리, 걸리는 시�
   const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
   const x = await h(a), y = await h(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
 }
-async function stats(req, env, url) {   // 운영자만: 깃허브 비밀 값 STATS_KEY를 넣었을 때만 열려요. web/stats.html이 불러요
+async function admin(req, env) {   // 운영자만: 깃허브 비밀 값 STATS_KEY를 넣었을 때만 열려요. 통과하면 null, 아니면 거절하는 답
   const key = String(env.STATS_KEY || '');
   if (key.length < 12) return json(req, { ok: false, err: 'off' }, 404);
   const got = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!got || !(await same(got, key))) return json(req, { ok: false, err: 'auth' }, 401);
+  return null;
+}
+async function stats(req, env, url) {   // web/stats.html이 불러요
+  const no = await admin(req, env); if (no) return no;
   const n = Math.max(1, Math.min(OPSKEEP, Math.floor(+url.searchParams.get('days')) || 35));
   return json(req, await rank(env).stats(n));
+}
+async function nickPost(req, env) {   // 직접 정한 닉네임 맡기. 게임의 닉네임 장면·메뉴 > 설정이 불러요
+  const txt = await req.text(); if (txt.length > 2048) return bad(req, 'size');
+  let b; try { b = JSON.parse(txt); } catch (e) { return bad(req, 'json'); }
+  const dev = String((b && b.dev) || ''), nk = Math.max(0, Math.min(9999, (b && b.nk) | 0));
+  if (!DEVRE.test(dev)) return bad(req, 'dev');
+  const out = await rank(env).nick(dev, nnIn(b.nn), stNick(dev, nk), req.headers.get('cf-connecting-ip') || '');
+  const res = json(req, out, out.ok ? 200 : out.err === 'limit' ? 429 : out.err === 'taken' ? 409 : 400); res.gj = out.ok ? 'ok' : out.err; return res;
+}
+async function nickBlock(req, env) {   // 운영자만: web/stats.html의 '막기' 버튼
+  const no = await admin(req, env); if (no) return no;
+  let b; try { b = JSON.parse(await req.text()); } catch (e) { return bad(req, 'json'); }
+  const nn = nnIn(b && b.nick); if (!nn) return bad(req, 'nick');
+  return json(req, await rank(env).nickBlock(nn, !!(b && b.undo)));
 }
 async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러서 게임과 같은 값이 나오는지 봐요
   const sc = SC.get('covid_ss') || SCEN[0], { s, e } = await chart(env, sc);
@@ -234,7 +258,7 @@ async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러�
   const tp = await dailyEntry(env, today);
   let pin_ok = null;   // 오늘 고정 구간과 지금 시세 파일의 같은 차트가 똑같이 정산되는지(수정주가로 시세가 바뀌면 false일 수 있어요. 그래도 그날은 고정 구간으로 정산해요)
   if (tp) { const P1 = tp.ch, P2 = await chart(env, SC.get(tp.id)), A = [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]; pin_ok = [[1, 2, []], [-1, 5, A]].every(([d, l, x]) => JSON.stringify(stSim(P1.s, P1.e, d, l, x)) === JSON.stringify(stSim(P2.s, P2.e, d, l, x))); }
-  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today, daily: tp ? tp.id : stDaily(sl, today, SCEN).id, calc: stDaily(sl, today, SCEN).id, scen_n: sl.length, pin, pin_ok, rk: await rank(env).rkDiag().catch(() => ({ err: 'wait' })) });   // 막 올린 직후 순위 저장소가 예전 코드면 잠깐 'wait'
+  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today, daily: tp ? tp.id : stDaily(sl, today, SCEN).id, calc: stDaily(sl, today, SCEN).id, scen_n: sl.length, pin, pin_ok, nn: stNnBad('개미왕') === '' && stNnBad('관리자') === 'word', rk: await rank(env).rkDiag().catch(() => ({ err: 'wait' })) });   // 막 올린 직후 순위 저장소가 예전 코드면 잠깐 'wait'
 }
 
 function tick(env, ctx, k) {
@@ -250,6 +274,11 @@ export default {
       if (url.pathname === '/v1/daily' && !chk) tick(env, ctx, 'u:pf:' + ocat(o));
       return new Response(null, { status: 204, headers: cors(req) });
     }
+    if (url.pathname === '/v1/nick' && req.method === 'POST') {   // 순위표 올리기와 같게, 게임·앱·내 컴퓨터 주소에서만 받아요
+      if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
+      try { const res = await nickPost(req, env); if (!chk) tick(env, ctx, 'u:nn:' + String(res.gj || res.status).slice(0, 12)); return res; }
+      catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
+    }
     if (url.pathname === '/v1/daily' && req.method === 'POST') {
       let res;
       if (o && !okOrigin(o)) { res = json(req, { ok: false, err: 'origin' }, 403); res.gj = 'origin'; }   // 다른 사이트가 방문자 브라우저로 결과를 올리지 못하게 해요(게임·앱·내 컴퓨터 주소만)
@@ -264,6 +293,7 @@ export default {
       if (url.pathname === '/v1/season' && req.method === 'GET') return await season(req, env, url);
       if (url.pathname === '/v1/ops' && req.method === 'POST') return await opsPost(req, env);
       if (url.pathname === '/v1/stats' && req.method === 'GET') return await stats(req, env, url);
+      if (url.pathname === '/v1/nick-block' && req.method === 'POST') return await nickBlock(req, env);
       return json(req, { ok: false, err: 'not found' }, 404);
     } catch (e) {
       return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500);
@@ -321,6 +351,10 @@ export class Rank extends DurableObject {
     }
     this.sql.exec('CREATE TABLE IF NOT EXISTS spts (m INTEGER NOT NULL, dev TEXT NOT NULL, nick TEXT NOT NULL, ttl TEXT NOT NULL, pts INTEGER NOT NULL, days INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (m, dev))');   // 월 시즌 점수 (끝난 날만 더해 둠)
     this.sql.exec('CREATE TABLE IF NOT EXISTS ops (day INTEGER PRIMARY KEY, c TEXT NOT NULL)');   // 운영 통계: 날짜별 항목 합계(JSON) 한 줄
+    this.sql.exec('CREATE TABLE IF NOT EXISTS nick (k TEXT PRIMARY KEY, dev TEXT NOT NULL UNIQUE, nick TEXT NOT NULL, auto TEXT NOT NULL, c INTEGER NOT NULL, t INTEGER NOT NULL)');   // 직접 정한 닉네임: k는 겹침 확인용 소문자, auto는 막으면 돌아갈 자동 닉네임, c 정한 때, t 마지막으로 쓴 때
+    this.sql.exec('CREATE TABLE IF NOT EXISTS nblock (k TEXT PRIMARY KEY, t INTEGER NOT NULL)');   // 운영자가 막은 이름
+    this.sql.exec('CREATE INDEX IF NOT EXISTS sub_dev ON sub (dev)');   // 이름을 바꿀 때 그 기기의 결과만 찾아요
+    this.sql.exec('CREATE INDEX IF NOT EXISTS spts_dev ON spts (dev)');
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -350,6 +384,7 @@ export class Rank extends DurableObject {
     this.sql.exec('DELETE FROM lim WHERE day < ?', kst(Date.now() - 2 * DAY));
     this.sql.exec('DELETE FROM spts WHERE m < ?', prevMon(monOf(today)));   // 시즌 점수는 지난달까지만
     this.sql.exec('DELETE FROM ops WHERE day < ?', kst(Date.now() - OPSKEEP * DAY));
+    this.sql.exec('DELETE FROM nick WHERE t < ?', Date.now() - KEEP * DAY);   // 35일 동안 안 쓴 이름은 풀어요(게임이 다시 보내면 비어 있을 때 다시 맡아요)
   }
   /* ---------- 월 시즌 ---------- */
   scensOf(d) {   // 그날 결과가 있는 차트들 (보통 오늘의 차트 하나)
@@ -439,9 +474,68 @@ export class Rank extends DurableObject {
     const from = kst(Date.now() - (n - 1) * DAY);
     const days = this.sql.exec('SELECT day, c FROM ops WHERE day >= ? ORDER BY day', from).toArray().map(r => ({ day: r.day, c: JSON.parse(r.c) }));
     const daily = this.sql.exec('SELECT day, COUNT(*) AS n, SUM(CASE WHEN dir <> 0 THEN 1 ELSE 0 END) AS pos, SUM(liq) AS liq FROM sub WHERE day >= ? GROUP BY day ORDER BY day', from).toArray();
-    return { ok: true, from, to: kst(Date.now()), days, daily };
+    const nicks = this.sql.exec('SELECT nick, c, t FROM nick ORDER BY c DESC LIMIT 60').toArray(), nickN = this.sql.exec('SELECT COUNT(*) AS n FROM nick').toArray()[0].n;
+    const blocked = this.sql.exec('SELECT k, t FROM nblock ORDER BY t DESC LIMIT 60').toArray();
+    return { ok: true, from, to: kst(Date.now()), days, daily, nicks, nickN, blocked };   // 닉네임 목록에는 기기 번호를 넣지 않아요
+  }
+  /* ---------- 직접 정한 닉네임 ---------- */
+  nickOf(dev) { return this.sql.exec('SELECT k, nick, t FROM nick WHERE dev = ?', dev).toArray()[0] || null; }
+  nickTry(dev, nn, now) {   // 이 기기가 맡을 수 있으면 '', 아니면 이유(stNnBad 이유, block, taken)
+    const why = stNnBad(nn); if (why) return why;
+    const k = stNnKey(nn);
+    if (this.sql.exec('SELECT 1 AS x FROM nblock WHERE k = ?', k).toArray().length) return 'block';
+    const o = this.sql.exec('SELECT dev, t FROM nick WHERE k = ?', k).toArray()[0];
+    return o && o.dev !== dev && now - o.t < KEEP * DAY ? 'taken' : '';   // 다른 기기가 35일 안에 쓴 이름은 안 돼요
+  }
+  nickPut(dev, nn, auto, now) {   // 검사를 통과한 이름을 맡겨요. 이 기기의 예전 이름과, 오래 안 써서 풀린 같은 이름은 지워요
+    const k = stNnKey(nn), cur = this.nickOf(dev);
+    this.ctx.storage.transactionSync(() => {
+      if (cur && cur.k === k) { this.sql.exec('UPDATE nick SET nick = ?, auto = ?, t = ? WHERE dev = ?', nn, auto, now, dev); return; }
+      this.sql.exec('DELETE FROM nick WHERE dev = ? OR k = ?', dev, k);
+      this.sql.exec('INSERT INTO nick (k, dev, nick, auto, c, t) VALUES (?, ?, ?, ?, ?, ?)', k, dev, nn, auto, now, now);
+    });
+  }
+  rename(dev, show) {   // 이 기기가 올린 결과(35일)와 시즌 점수의 이름을 바꾸고, 기억해 둔 순위를 버려요
+    this.sql.exec('UPDATE sub SET nick = ? WHERE dev = ?', show, dev);
+    this.sql.exec('UPDATE spts SET nick = ? WHERE dev = ?', show, dev);
+    for (const [key, g] of this.G) if (g.devs.has(dev)) this.G.delete(key);
+    this.SM.clear(); this.SL.clear(); this.ver++;
+  }
+  async nick(dev, nn, auto, ip) {
+    const now = Date.now(), day = kst(now), cur = this.nickOf(dev);
+    if (!nn) {   // 자동 닉네임으로 돌아가기
+      if (cur) { this.sql.exec('DELETE FROM nick WHERE dev = ?', dev); this.rename(dev, auto); }
+      return { ok: true, nick: auto, nn: '' };
+    }
+    if (cur && cur.nick === nn) { this.sql.exec('UPDATE nick SET auto = ?, t = ? WHERE dev = ?', auto, now, dev); return { ok: true, nick: nn, nn }; }
+    if (!this.NL || this.NL.day !== day) this.NL = { day, d: new Map(), i: new Map() };   // 시도 횟수(메모리에서만, 저장 안 해요)
+    const ipk = await this.ipKey(day, ip), a = this.NL.d.get(dev) || 0, c = this.NL.i.get(ipk) || 0;
+    if (a >= NNDEV || c >= NNIP) return { ok: false, err: 'limit' };
+    this.NL.d.set(dev, a + 1); this.NL.i.set(ipk, c + 1);
+    const why = this.nickTry(dev, nn, now);
+    if (why) return { ok: false, err: why === 'taken' ? 'taken' : 'bad', why };
+    this.nickPut(dev, nn, auto, now); this.rename(dev, nn); this.clean();
+    return { ok: true, nick: nn, nn };
+  }
+  nickFor(dev, nn, auto, now) {   // 순위표에 올릴 이름: 맡아 둔 이름 → (풀렸으면) 게임이 보낸 이름을 다시 맡기 → 자동 닉네임
+    const cur = this.nickOf(dev);
+    if (cur) { if (now - cur.t > 3600e3) this.sql.exec('UPDATE nick SET auto = ?, t = ? WHERE dev = ?', auto, now, dev); return { nick: cur.nick, nn: cur.nick }; }
+    if (!nn) return { nick: auto, nn: '' };
+    const why = this.nickTry(dev, nn, now);
+    if (why) return { nick: auto, nn: '', nnx: why === 'taken' || why === 'block' ? why : 'bad' };   // 게임에 알려서 이름을 지우게 해요
+    this.nickPut(dev, nn, auto, now); this.rename(dev, nn);   // 오래 안 써서 풀렸던 이름을 다시 맡아요
+    return { nick: nn, nn };
+  }
+  nickBlock(nn, undo) {
+    const k = stNnKey(nn);
+    if (undo) { this.sql.exec('DELETE FROM nblock WHERE k = ?', k); return { ok: true, undo: true }; }
+    this.sql.exec('INSERT INTO nblock (k, t) VALUES (?, ?) ON CONFLICT (k) DO NOTHING', k, Date.now());
+    const o = this.sql.exec('SELECT dev, auto FROM nick WHERE k = ?', k).toArray()[0];
+    if (o) { this.sql.exec('DELETE FROM nick WHERE k = ?', k); this.rename(o.dev, o.auto); }
+    return { ok: true, hit: !!o };
   }
   async submit(row, ip) {
+    const nx = this.nickFor(row.dev, row.nn, row.nick, Date.now()); row.nick = nx.nick;
     const g = this.group(row.day, row.scen), dup = g.devs.has(row.dev);
     if (!dup) {
       const ipk = await this.ipKey(row.day, ip), c = this.sql.exec('SELECT n FROM lim WHERE day = ? AND ip = ?', row.day, ipk).toArray();
@@ -453,7 +547,7 @@ export class Rank extends DurableObject {
       this.ver++;
       this.clean();
     }
-    const o = board(g, row.dev); o.dup = dup; return o;   // 같은 기기가 같은 날 두 번 올리면 처음 것만 남아요
+    const o = board(g, row.dev); o.dup = dup; o.nick = nx.nick; o.nn = nx.nn; if (nx.nnx) o.nnx = nx.nnx; return o;   // 같은 기기가 같은 날 두 번 올리면 처음 것만 남아요. nn: 서버가 아는 이 기기의 직접 정한 이름(게임이 맞춰요)
   }
   async view(day, scen, dev) { return board(this.group(day, scen), dev); }
 }

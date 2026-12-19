@@ -755,6 +755,54 @@ body.noscroll{overflow:hidden}
 #story .txt{font-size:18px;line-height:1.6;min-height:3.2em}
 #story .dlg.nar .txt{color:var(--ink2);font-size:17px}
 #story .cont{position:absolute;right:18px;bottom:calc(10px + env(safe-area-inset-bottom));font:400 13px var(--px);color:var(--ink2);animation:contB 1.6s ease-in-out infinite} @keyframes contB{50%{opacity:.55}}
+/* 닉네임 장면: 이야기 화면(#story)을 같이 쓰고, 말풍선 자리에 이름 칸을 넣어요 */
+#story.nnm{cursor:auto;bottom:auto;height:100%}
+#story.nnm .scene{container-type:size}
+#story.nnm .cap{display:none}
+#story.nnm .led{top:calc(env(safe-area-inset-top) + 12px)}
+#story.nnm .actor{width:min(34%,200px);width:min(34cqw,200px,calc((100cqh - 112px) / 1.25))}
+#story.nnm .dlg{overflow-y:auto;max-height:100%}
+#story.nnm .dlg{-webkit-user-select:auto;user-select:auto;cursor:auto;min-height:0;padding:14px max(18px,calc(50% - 300px)) calc(12px + env(safe-area-inset-bottom))}   /* 넓은 화면에선 이름 칸을 가운데 600px 안에 */
+#story.nnm .txt{min-height:0;margin:0}
+#story .nnled{flex-direction:column;justify-content:center;gap:7px;white-space:normal;padding:0 12px}
+#story .nnled small{position:relative;z-index:2;font:400 13px/1 var(--px);color:#8d95a8}
+#story .nnled b{position:relative;z-index:2;display:flex;align-items:baseline;justify-content:center;gap:10px;max-width:100%;font:400 21px/1.1 var(--px);color:#fff;font-weight:400}
+#story .nnled u{text-decoration:none;flex:none}
+#story .nnled em{font-style:normal;color:#ffd24a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#story .nnled i{font-style:normal;color:#ff4d55;flex:none}
+#story.won .nnled em{animation:nnBlink .5s steps(2) 3}
+@keyframes nnBlink{50%{opacity:.25}}
+#story .nntag{position:absolute;left:50%;top:2%;transform:translate(-50%,-100%);max-width:200%;background:#fff;color:#191a23;font-weight:700;font-size:14px;line-height:1;padding:7px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.3);z-index:3}
+#story.won .nntag{background:#ffd24a}
+#story .nnrow{display:flex;gap:8px;margin-top:12px}
+#story .nnrow input{flex:1;min-width:0;height:52px;border:2px solid #cfd3dd;border-radius:12px;padding:0 14px;font-size:18px;color:#191a23;background:#fff;-webkit-user-select:text;user-select:text}
+#story .nnrow input:focus{outline:none;border-color:#191a23;box-shadow:0 0 0 3px rgba(255,210,74,.6)}
+#story .nnrow input.bad{border-color:var(--red)}
+#story .nnrow .dice{flex:none;width:52px;height:52px;border-radius:12px;border:2px solid #cfd3dd;background:#f3f4f7;font-size:24px;line-height:1;padding:0}
+#story .nnrow.shk{animation:shake2 .4s linear}
+#story .nnhint{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:7px 2px 0;min-height:1.45em;font-size:14px;line-height:1.45;color:var(--ink2)}
+#story .nnhint.bad{color:var(--red);font-weight:600}
+#story .nnhint .cnt{flex:none;font-variant-numeric:tabular-nums}
+#story .nnbtn{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+#story.kb .nntag{display:none}
+@media (min-aspect-ratio:1/1) and (max-height:380px){#story.nnm .dlg .who{display:none}}
+@media (min-aspect-ratio:1/1) and (max-height:560px){   /* 가로 화면: 왼쪽 객장, 오른쪽 이름 칸 */
+ #story.nnm{grid-template-columns:1fr minmax(330px,46%);grid-template-rows:1fr}
+ #story.nnm .dlg{border-radius:20px 0 0 20px;padding-top:12px;align-self:stretch;display:flex;flex-direction:column;justify-content:safe center}
+ #story.nnm .dlg>*{flex-shrink:0}
+ #story.nnm .dlg .who{align-self:flex-start}
+ #story.nnm .txt{font-size:15px;line-height:1.45}
+ #story.nnm .actor{width:min(30cqw,200px,calc((100cqh - 100px) / 1.25))}
+ #story.nnm .led{top:calc(env(safe-area-inset-top) + 10px);height:64px}
+}
+#story.kb .txt{font-size:15px;line-height:1.45}
+#story.kb .nnbtn .link{min-height:40px}
+.nncta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#fff;border:2px solid #ffd24a;font-size:15px;line-height:1.45}
+.nncta small{display:block;margin-top:2px;font-size:13px;color:var(--ink2)}
+.nncta b{word-break:keep-all}
+.rknn{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.rkrep{margin-top:6px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @keyframes blink{50%{opacity:.2}}
 /* coach */
 #coach{position:fixed;inset:0;z-index:65;pointer-events:none}
@@ -962,7 +1010,26 @@ var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '
 var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
 function stHash(t) { var x = 2166136261 >>> 0; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
 function stNick(dev, nk) { var k = String(dev) + ':' + (nk | 0), h = stHash(k), g = stHash('#' + k); return ST_ADJ[h % ST_ADJ.length] + ' ' + ST_NOUN[Math.floor(h / ST_ADJ.length) % ST_NOUN.length] + ' ' + (1000 + g % 9000); }
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed };
+/* 직접 정한 닉네임 (12/19): 2~8자, 한글 완성 글자·영문·숫자만(띄어쓰기 없음), 글자가 하나는 있어야 해요.
+   욕설·혐오·성적인 말, 운영자 사칭, 전화번호 같은 긴 숫자는 막아요. 게임(바로 알려 주기)과 서버(최종 검사)가 같은 규칙을 써요.
+   같은 이름은 한 사람만: 서버가 소문자로 바꾼 stNnKey로 겹치는지 봐요. */
+var ST_NNMIN = 2, ST_NNMAX = 8;
+var ST_NNBAD = ['시발', '씨발', '씨바', '쉬발', '슈발', '시팔', '씨팔', '씹', '씨빨', '십새', '십쉐', '병신', '븅신', '빙신', '등신', '좆', '좃', '존나', '졸라', '개새', '개색', '개쌔', '개세끼', '새끼', '쌔끼', '섹기', '지랄', '미친놈', '미친년', '미친새', '엠창', '엄창', '느금', '니미', '니애미', '니엄마', '느개비', '애미', '애비', '썅', '쌍년', '쌍놈', '개년', '개놈', '창녀', '창년', '걸레', '보지', '자지', '보털', '섹스', '쎅스', '야동', '포르노', '자위', '강간', '성폭', '몸캠', '오나홀', '딸딸', '한남충', '한녀', '김치녀', '된장녀', '맘충', '급식충', '틀딱', '메갈', '일베', '워마드', '홍어', '쪽바리', '짱깨', '짱개', '깜둥', '흑형', '애자', '장애새', '운지', '노무노무', '자살', '자해', '마약', '필로폰', '운영자', '관리자', '운영진', '운영팀', '관리팀', '국장생존기', '공식', '개발자', '존버선배', 'fuck', 'fuk', 'fck', 'shit', 'bitch', 'btch', 'asshole', 'cunt', 'dick', 'pussy', 'porn', 'sex', 'nigg', 'fag', 'rape', 'nazi', 'hitler', 'admin', 'official', 'moderator', 'staff', 'tlqkf', 'qudtls', 'whssk', 'rotorl', 'wlfkf', 'sibal', 'ssibal', 'shibal', 'sival', 'byungsin', 'byeongsin', 'jonna', 'gaesaekki', 'gaesaeki'];
+function stNnKey(s) { return String(s == null ? '' : s).normalize('NFC').toLowerCase(); }
+function stNnBad(s) {   // 괜찮으면 '', 아니면 이유: short long char digit digits word
+  s = String(s == null ? '' : s).normalize('NFC');
+  if (s.length < ST_NNMIN) return 'short';
+  if (s.length > ST_NNMAX) return 'long';
+  if (!/^[가-힣a-zA-Z0-9]+$/.test(s)) return 'char';
+  if (!/[가-힣a-zA-Z]/.test(s)) return 'digit';
+  if (/[0-9]{5,}/.test(s)) return 'digits';
+  var k = s.toLowerCase(), ko = k.replace(/[0-9a-z]/g, ''), LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' };
+  var en = k.replace(/[0-9]/g, function (d) { return LEET[d] || ''; }).replace(/[^a-z]/g, ''), en2 = k.replace(/[^a-z]/g, '');   // 숫자를 글자로 바꾼 것과 숫자를 뺀 것 둘 다 봐요
+  for (var i = 0; i < ST_NNBAD.length; i++) { var w = ST_NNBAD[i]; if (k.indexOf(w) >= 0 || ko.indexOf(w) >= 0 || en.indexOf(w) >= 0 || en2.indexOf(w) >= 0) return 'word'; }
+  return '';
+}
+var ST_NNWHY = { short: '2자 이상으로 지어 주세요', long: '8자까지 쓸 수 있어요', char: '한글·영문·숫자만 쓸 수 있어요. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼 주세요', digit: '글자가 하나는 들어가야 해요', digits: '숫자는 4개까지 이어 쓸 수 있어요', word: '쓸 수 없는 말이 들어 있어요', block: '쓸 수 없는 이름이에요', taken: '다른 개미가 벌써 쓰는 이름이에요' };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };
 
 const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB?DB+'/':'')+p;
 let MAN={asof:'',rule:{days:20,top:200,start:'',end:'',minHistory:130},schedule:'거래일 다음 날 오후 2시쯤'};const vq=()=>MAN.asof?'?v='+MAN.asof:'';
@@ -1107,11 +1174,12 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- state ---------- */
 const KEY='gukjang-v1';   // 개발용은 저장 기록을 따로 써서, 같은 사이트에 올려도 공개용 게임 기록과 안 섞여요(처음 열 때만 공개용 기록을 복사해 와요)
-const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0},sttl:{}});   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
+const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',nnAsk:0,intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0},sttl:{}});   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
 let S=fresh();
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a}
 function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(DEV&&localStorage.getItem('gukjang-v1'))||'null')}catch(e){}if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
  {const F=fresh();for(const k in F){const f=F[k],v=S[k];if(Array.isArray(f)?!Array.isArray(v):f&&typeof f==='object'&&(!v||typeof v!=='object'||Array.isArray(v)))S[k]=f}for(const k of ['skin','acc','char'])if(!Array.isArray(S.own[k]))S.own[k]=F.own[k].slice();if(!Array.isArray(S.eq.acc))S.eq.acc=[];
+  if(typeof S.nn!=='string'||S.nn.length>16)S.nn='';   // 직접 정한 닉네임(서버가 맡아 준 이름만 들어가요)
   const b=+S.bal;S.bal=Number.isFinite(b)?Math.max(0,b):SEED;const k=+S.att.streak;S.att.streak=Number.isFinite(k)&&k>0?Math.floor(k):0}   // 깨진 값(모양이 다른 칸, 글자, 음수)은 정리해요
  if(!Array.isArray(S.rkq))S.rkq=[];if(S.daily&&S.daily.sub){if(!S.rkq.some(x=>x.day===S.daily.day))S.rkq.push({day:S.daily.day,b:S.daily.sub,n:0,at:0});delete S.daily.sub}}   // 예전 판(S.daily.sub)은 보낼 목록으로 옮겨요
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,150)}
@@ -1894,7 +1962,8 @@ $('#bShop').onclick=()=>{if(!shopOn()){toast(lockMsg('shop'),'n');return}$('#bSh
 const RKAPI=String((window.GUKJANG_RANK||{}).api||'').replace(/\/+$/,'');   // 비어 있으면 순위표가 안 보여요
 const rkOn=()=>!!RKAPI&&S.set.rank!==false;
 function devId(){if(!/^[0-9a-f]{32}$/.test(S.dev||'')){const u=new Uint8Array(16);try{crypto.getRandomValues(u)}catch(e){for(let i=0;i<16;i++)u[i]=Math.random()*256|0}S.dev=[...u].map(b=>b.toString(16).padStart(2,'0')).join('');save()}return S.dev}   // 익명 기기 번호(무작위)
-const myNick=()=>stNick(devId(),S.nk||0);
+const nnAuto=()=>stNick(devId(),S.nk||0);   // 자동 닉네임(형용사 + 개미 + 숫자)
+const myNick=()=>S.nn||nnAuto();   // 직접 정한 이름이 있으면 그것, 없으면 자동 닉네임
 const myTtl=()=>{const k=S.eq.title;return achOn()&&(ACHM[k]||(S.sttl&&S.sttl[k]&&ttlInfo(k)))?k:''};   // 순위표에 올리는 건 칭호 이름표(키)뿐, 서버는 목록에 있는 것만 받아요
 const ttlMini=k=>{const a=ttlInfo(k);return a?`<small class="rkttl"><i style="background:${a.c}"></i>${esc(a.nm)}</small>`:''};
 const rkSlim=j=>({n:j.n,ranked:j.ranked,dir:j.dir,lev:j.lev||{},liq:j.liq,med:j.med,edges:j.edges,hist:j.hist,top:j.top||[],me:j.me||null,t:Date.now()});
@@ -1918,8 +1987,8 @@ function rkQueue(day,body){S.rkq=(S.rkq||[]).filter(x=>x.day!==day);S.rkq.push({
 function rkDone(day,f){const d=S.daily;if(d&&d.day===day)f(d)}
 function rkLive(day){if(R&&R.res&&R.res.mode==='daily'&&R.res.day===day&&!$('#result').hidden&&S.daily.rk)rkBox(R.res)}   // 저절로 다시 보내 받아졌을 때 보고 있는 결과 화면도 바꿔요
 function rkPost(q){if(RKP[q.day])return RKP[q.day];
- return RKP[q.day]=rkFetch(RKAPI+'/v1/daily',{method:'POST',body:JSON.stringify(Object.assign({},q.b,{ttl:myTtl()}))})   // 내용은 JSON이지만 text/plain(기본값)으로 보내요: 브라우저가 먼저 허락을 묻는 단계(preflight)가 없어 실패할 곳이 하나 줄어요. 서버는 내용만 JSON으로 읽어요
-  .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
+ return RKP[q.day]=rkFetch(RKAPI+'/v1/daily',{method:'POST',body:JSON.stringify(Object.assign({},q.b,{ttl:myTtl(),nk:S.nk||0,nn:S.nn||''}))})   // 내용은 JSON이지만 text/plain(기본값)으로 보내요: 브라우저가 먼저 허락을 묻는 단계(preflight)가 없어 실패할 곳이 하나 줄어요. 서버는 내용만 JSON으로 읽어요
+  .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);nnSync(j);let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
   e=>{const c=rkCode(e);ops('rk:fail:'+c);if(c==='net')rkDiag();if(RKHARD.includes(c)){S.rkq=S.rkq.filter(x=>x!==q);rkDone(q.day,d=>{d.rkErr=c})}else{q.n++;q.at=Date.now()+RKWAIT[Math.min(q.n,RKWAIT.length)-1]*1000;q.e=c}save();rkTimer();throw new Error(c)})
   .finally(()=>{delete RKP[q.day]})}
 function rkTimer(){clearTimeout(RKQT);const L=(S.rkq||[]).filter(x=>x.at);if(!L.length||!rkOn())return;RKQT=setTimeout(()=>rkFlush(),Math.max(1000,Math.min(...L.map(x=>x.at))-Date.now()))}
@@ -1939,7 +2008,8 @@ function rkBox(res){const el=$('#rRank');if(res.mode!=='daily'||!RKAPI){el.hidde
  const d=S.daily,mine=!!(d&&d.day===res.day),rk=mine?d.rk:null,live=()=>R&&R.res===res&&!$('#result').hidden;
  if(!mine){el.hidden=true;return}
  if(!rk){el.innerHTML='<i class="rkh">순위표</i>다른 사람들의 결과를 불러오는 중이에요…';rkSend().then(()=>{if(live())rkBox(res)}).catch(e=>{if(live())el.innerHTML='<i class="rkh">순위표</i>'+rkMsg(rkCode(e))});return}
- el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day')}
+ el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}${nnCta()}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day');
+ const go=$('#rkNnGo');if(go)go.onclick=()=>{ops('nn:cta');nickScene({}).then(()=>{if(live())rkBox(res)})}}
 const RKB=['~-50','-50~-20','-20~0','0~20','20~50','50~100','100~'];   // 수익률(%) 칸
 let RKM=false,RKT='day',SEAJ={},SEAC=false;
 function rkDay(d){
@@ -1952,7 +2022,7 @@ function rkDay(d){
    ${rows.length?`<table class="rkt"><tr><th>순위</th><th>닉네임</th><th>포지션</th><th>수익률</th></tr>${rows.join('')}</table>`:'<p>아직 포지션을 잡고 끝낸 사람이 없어요.</p>'}
    <div class="sec"><h3>다른 사람들의 선택</h3>${rkBar(rk)}${levs?`<div class="rklev" aria-label="레버리지 분포"><b>레버리지</b>${levs}</div>`:''}</div>
    ${rk.ranked?`<div class="sec"><h3>수익률 분포</h3><div class="rkh2" role="img" aria-label="수익률 분포">${h.map((n,j)=>`<i class="${j<3?'dn':'up'}${j===myB?' me':''}" style="height:${Math.max(2,n/mx*100)}%" title="${RKB[j]} ${n}명"></i>`).join('')}</div><div class="rkx">${RKB.map(x=>`<span>${x}</span>`).join('')}</div><p class="sm" style="margin-top:6px">단위는 수익률(%)이에요.${myB>=0?' 테두리 칸에 내 결과가 있어요.':''}</p></div>`:''}
-   <p class="sm" style="margin-top:12px">순위표에는 익명 기기 번호, 자동 닉네임(${esc(myNick())}), 달고 있는 칭호, 이번 판의 방향·레버리지·매매 기록만 올라가요. 메뉴 > 설정에서 끄거나 닉네임을 바꿀 수 있어요.</p>`)};
+   <p class="sm" style="margin-top:12px">순위표에는 익명 기기 번호, 닉네임, 달고 있는 칭호, 이번 판의 방향·레버리지·매매 기록만 올라가요. 메뉴 > 설정에서 끌 수 있어요.</p>`)};
  if(d.rk)draw(d.rk);else rkShow('<p>불러오는 중이에요…</p>');
  rkRefresh().then(rk=>{if(RKM&&RKT==='day')draw(rk)}).catch(e=>{if(RKM&&RKT==='day'&&!d.rk)rkShow('<p>'+rkMsg(rkCode(e),1)+'</p>')})}
 /* 월 시즌 순위표: 날마다 끝내기 10점 + 그날 다른 사람 중 앞선 비율로 0~40점 (서버가 계산, settle.js stSeaPts). 달마다 새로 세요 */
@@ -1967,8 +2037,10 @@ function seaHTML(j,cur){const me=j.me,mo=j.m%100,left=cur?Math.max(1,kDiff(today
   <div class="sec"><h3>점수 매기는 법</h3><p class="sm">오늘의 차트를 끝내면 10점이에요. 관망하고 끝내도 받아요. 포지션을 잡았으면 그날 다른 사람 중 몇 %를 앞섰는지에 따라 0~40점을 더 받아요. 크게 걸어 1등을 해도 하루 50점이 끝이라 매일 꾸준히 하는 사람이 앞서요. 달마다 처음부터 다시 세고, 어제·오늘 점수는 결과가 더 올라오면 조금 바뀔 수 있어요.</p>
   <p class="sm">시즌 칭호는 두 가지예요. ${mo}월 개근 개미는 그 달 오늘의 차트를 ${stNeed(j.m)}번 끝내면 받아요. ${mo}월 시즌 상위 10%는 달이 끝났을 때 상위 10% 안이면 받아요. 참가자가 10명 이상일 때만 줘요. 둘 다 그 달에만 받을 수 있어요.</p></div>`}
 function rkShow(body){const cm=monKey(),pm=prevMon(cm);
- modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}`,()=>{RKM=false});RKM=true;
- $('#sheet').querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rankModal(b.dataset.rk))}
+ modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}
+  <div class="rknn"><span>내 닉네임 <b>${esc(myNick())}</b></span><button class="chip" id="rkNnB" type="button">${S.nn?'닉네임 바꾸기':'이름 직접 정하기'}</button></div><p class="sm rkrep">욕설이나 남을 흉내 낸 닉네임을 봤다면 <a href="${CAPN?'https://gukjang.net/':''}about/#contact">운영자에게 알려 주세요</a>. 확인하고 지워요.</p>`,()=>{RKM=false});RKM=true;
+ $('#sheet').querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rankModal(b.dataset.rk));
+ $('#rkNnB').onclick=()=>{const t=RKT;closeModal();nickScene({}).then(()=>rankModal(t))}}
 function rankModal(tab){if(!RKAPI)return;seaRoll();if(tab)RKT=tab;const d=S.daily,dOk=!!(d&&d.day===todayKey()&&d.res),cm=monKey(),pm=prevMon(cm);if(RKT==='pre'&&pm<SEA0)RKT='sea';
  if(RKT==='day'){if(dOk)rkDay(d);else rkShow('<p>오늘의 차트를 끝내면 오늘 순위와 다른 사람들의 선택이 보여요.</p>');return}
  const m=RKT==='pre'?pm:cm,c=SEAJ[m],tk=RKT;rkShow(c?seaHTML(c.j,m===cm):'<p>불러오는 중이에요…</p>');
@@ -2188,12 +2260,12 @@ function setModal(jump){roll();if(jump)MTAB=jump;
  const tg=(id,t,on,sub)=>`<button class="tg" id="${id}" role="switch" aria-checked="${on?'true':'false'}"><span>${t}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true"></i></button>`;
  const body=MTAB==='rule'?`<div class="sec"><h3>한 판 규칙</h3><ul class="rl"><li>실제 과거 국장 일봉이에요. 종목과 날짜는 판이 끝날 때까지 가려져요.</li><li>앞 ${H}일을 보고 방향과 걸 돈, 레버리지를 골라 들어가요. 롱은 오른다에, 숏은 내린다에 거는 거예요.</li><li>${P}일이 지나면 마지막 날 종가로 정리돼요. 중간에 '지금 정리'로 끝낼 수도 있어요.</li><li>판 중간에 창을 닫거나 새로고침하면 다음에 열 때 그날 종가로 정리돼요. 오늘의 차트도 끝낸 것으로 쳐요.</li><li>손실이 건 돈만큼 커지면 강제청산되고 건 돈을 잃어요. 레버리지가 높을수록 빨리 닿아요.</li><li>상한가·하한가, VI, 서킷브레이커, 거래정지는 그날 실제로 있었던 대로 나와요.</li><li>오늘의 차트는 모두 같은 차트예요. 가격은 들어가기 직전 종가를 100으로 놓고 보여 줘요. 가격 수준만 보고 종목을 알아보지 못하게 하려는 거예요. 결과 화면에서는 실제 가격이 나와요.</li><li>새 사건 차트는 오늘의 차트로 먼저 나와요.</li><li>공유하기의 네모 칸은 하루에 한 칸이고, 색은 주가가 아니라 그날 내 손익이에요. 빨간 칸은 번 날, 파란 칸은 잃은 날, 흰 칸은 들고 있었지만 그대로였던 날(보합·거래정지), 검은 칸은 강제청산된 날이에요. 숏은 주가가 내린 날이 빨간 칸이에요. 정리하거나 관망해서 포지션이 없던 날은 칸을 칠하지 않아요.</li></ul></div><div class="sec"><h3>경제 규칙</h3><dl class="ecol"><dt>시작 시드</dt><dd>${man(SEED)}</dd><dt>거래 수수료</dt><dd>포지션 규모의 0.1%</dd><dt>10배 초과 고배율 비용</dt><dd>증거금의 0.5%</dd><dt>출석 보상</dt><dd>순자산 등급별 하루 50만~20억, 7일차 6배, 연속 출석 최대 +50%</dd><dt>출석 보상 스킨</dt><dd>연속 출석 ${ATTSK.map(r=>r.at).join('·')}일에 1종씩. 상점에서는 못 사요</dd><dt>재기 지원금</dt><dd>잔고 100만 미만일 때 하루 1번 300만, 받은 뒤 ${REBN}판은 ${REBLEV}배까지</dd><dt>공모주 청약</dt><dd>무료 1번 + ${rwAd()?'광고 보고':'추가'} 2번, 지금 등급에서 ${man(ipoAmt(30000))}~${man(ipoAmt(1000000))}</dd><dt>오늘의 차트</dt><dd>손익은 잔고로, 완료하면 +${man(dailyAmt())}</dd><dt>보상 등급</dt><dd>출석·오늘의 차트·공모주 보상은 순자산 등급을 따라 커져요. 등급은 ${ATTG.map(x=>x.nm.replace(' 개미','')).join('·')} 순서예요</dd><dt>업적·칭호</dt><dd>${ACH.length}개이고 등급은 일반·희귀·영웅·전설이에요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요. 기록 > 업적에서 봐요</dd><dt>월 시즌</dt><dd>오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 앞선 비율로 0~40점 더. 달마다 새로 세고, 그 달에만 받는 시즌 칭호가 2개 있어요. 순위표 > 이달 시즌에서 봐요</dd><dt>추가 증거금</dt><dd>증거금의 20%, 판당 1번</dd><dt>전면 광고</dt><dd>5판마다 1번, 강제청산 직후엔 안 나와요</dd></dl></div><div class="sec"><h3>자주 쓰는 말</h3><p class="sm">게임 화면에서 점선 밑줄이 있는 낱말을 누르면 풀이가 떠요.</p><dl class="glos">${GLOS.filter(([t])=>GCORE.includes(t)).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>${(a=>a?`<p class="sm glall"><a href="${esc(a.href)}" target="_blank" rel="noopener">용어 사전 전체 보기 ›</a></p>`:'')(document.querySelector('#lobby .sitenav a[href*="glossary/"]'))}</div>`
   :MTAB==='data'?dataSec()
-  :`<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick()))+'<button class="tg" id="sN"><span>닉네임 바꾸기<small>자동으로 정해진 이름 중에서 바꿔요</small></span><b aria-hidden="true">›</b></button>':''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
+  :`<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick()))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 돌아갈 수 있어요':'순위표에 올라갈 이름을 2~8자로 정해요'}</small></span><b aria-hidden="true">›</b></button>`:''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
  `;
  modal(`<h2>메뉴</h2><div class="tabs mtabs" id="mTabs" role="tablist">${[['set','설정'],['rule','규칙'],['data','데이터']].map(([k,t])=>`<button class="chip${MTAB===k?' on':''}" role="tab" aria-selected="${MTAB===k}" data-mt="${k}">${t}</button>`).join('')}</div>${body}<p class="mnote">모의투자 게임이에요. 투자 권유가 아니며, 게임머니는 실제 돈이나 상품으로 바꿀 수 없어요.</p>${siteNav()}`);   // 안내는 탭마다 맨 위가 아니라 맨 아래에 한 번
  $('#mTabs').onclick=e=>{const b=e.target.closest('[data-mt]');if(b&&b.dataset.mt!==MTAB)setModal(b.dataset.mt)};
  if(MTAB==='set'){$('#sS').onclick=()=>{S.set.snd=!S.set.snd;save();topBar();setModal()};$('#sP').onclick=()=>{S.set.spd=S.set.spd===1?2:1;save();setModal()};$('#sX').onclick=()=>{S.set.x=!S.set.x;if(!S.set.x&&S.last.lev>20)S.last.lev=20;save();setModal()};
-  $('#sT').onclick=()=>{closeModal();runTutorial(false)};if($('#sO'))$('#sO').onclick=()=>{opSet(!!OP.off);setModal()};if($('#sF'))$('#sF').onclick=()=>{FIT.set(!FIT.on);ops('dv:set:'+(FIT.on?'on':'off'));setModal();setTimeout(()=>{if(mOpen&&MTAB==='set'&&$('#sF'))setModal()},900)};if($('#sR'))$('#sR').onclick=()=>{S.set.rank=S.set.rank===false;if(S.set.rank===false){S.rkq=[];clearTimeout(RKQT)}save();setModal()};if($('#sN'))$('#sN').onclick=()=>{S.nk=(S.nk||0)+1;save();toast('새 닉네임: '+myNick()+(S.daily.day===todayKey()&&S.daily.rk?'. 오늘 순위표엔 처음 이름으로 남아요':''),'n');setModal()};
+  $('#sT').onclick=()=>{closeModal();runTutorial(false)};if($('#sO'))$('#sO').onclick=()=>{opSet(!!OP.off);setModal()};if($('#sF'))$('#sF').onclick=()=>{FIT.set(!FIT.on);ops('dv:set:'+(FIT.on?'on':'off'));setModal();setTimeout(()=>{if(mOpen&&MTAB==='set'&&$('#sF'))setModal()},900)};if($('#sR'))$('#sR').onclick=()=>{S.set.rank=S.set.rank===false;if(S.set.rank===false){S.rkq=[];clearTimeout(RKQT)}save();setModal()};if($('#sN'))$('#sN').onclick=()=>{closeModal();nickScene({}).then(()=>setModal('set'))};
   }
  if(MTAB==='data')dataBind()}
 $('#bMenu').onclick=()=>setModal('set');
@@ -2242,6 +2314,61 @@ function story(lines,cap){return new Promise(done=>{const el=$('#story');el.hidd
  el.onclick=e=>{if(e.target.closest('#stSkip')){end('skip');return}next()};
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}else if(e.key==='Escape')end('skip')};
  next();setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60)})}
+/* 닉네임 장면 (12/19): 튜토리얼이 끝날 때 한 번(이름이 없을 때), 그리고 결과 화면·순위표·메뉴 > 설정에서 열어요.
+   규칙은 settle.js stNnBad(게임이 바로 알려 주고 서버가 다시 검사), 같은 이름은 한 사람만이라 서버가 맡아 줘야 정해져요.
+   정하면 이미 올린 결과와 시즌 순위표의 이름도 서버에서 같이 바뀌어요 */
+const NNPRE=['존버','단타','익절','떡상','양봉','장투','풀매수','물타기','상한가','차트','역발상','눈치','배짱','강철','칼손절'],NNSUF=['왕','킹','요정','장인','고수','대장','도사','개미','왕개미','불개미','신','러버','마스터','소년','천재'];
+function nnSuggest(){for(let i=0;i<40;i++){let w=NNPRE[Math.random()*NNPRE.length|0]+NNSUF[Math.random()*NNSUF.length|0];if(w.length<=6&&Math.random()<.35)w+=10+(Math.random()*90|0);if(!stNnBad(w))return w}return '개미'+(1000+(Math.random()*9000|0))}
+async function nnPost(nn){const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch(RKAPI+'/v1/nick',{method:'POST',body:JSON.stringify({dev:devId(),nk:S.nk||0,nn}),signal:c.signal});const j=await r.json().catch(()=>null);if(!j)throw new Error('HTTP '+r.status);return j}   // text/plain로 보내요(순위표 올리기와 같게)
+ catch(e){return {ok:false,err:e&&e.name==='AbortError'?'timeout':'net'}}finally{clearTimeout(tm)}}
+function nnApplied(prev){   // 이름이 바뀐 뒤: 기억해 둔 순위표의 내 이름을 바로 바꾸고, 서버에서 새로 받아요
+ const d=S.daily,now=myNick();if(d&&d.rk){const fix=x=>{if(x&&x.nick===prev)x.nick=now};fix(d.rk.me);(d.rk.top||[]).forEach(fix)}SEAJ={};save();
+ if(d&&d.rk&&rkDayOK(d.day))rkRefresh().then(()=>{if(R&&R.res&&R.res.mode==='daily'&&!$('#result').hidden)rkBox(R.res)}).catch(()=>{})}
+function nnSync(j){try{if(!j||typeof j.nn!=='string'||j.nn===(S.nn||''))return;const was=S.nn||'';S.nn=j.nn.slice(0,16);save();   // 서버가 아는 이름으로 맞춰요
+ if(j.nnx&&was)toast(`‘${was}’ 이름은 ${j.nnx==='taken'?'다른 개미가 쓰고 있어서':'쓸 수 없어서'} 자동 닉네임으로 올렸어요. 메뉴 > 설정에서 새로 정해 주세요`,'n')}catch(e){}}
+const nnCta=()=>rkOn()&&!S.nn&&!S.nnAsk?`<div class="nncta"><span>내 순위표 이름 <b>${esc(myNick())}</b> (자동)<small>이름을 직접 정하면 오늘 순위와 시즌 순위표에 그 이름으로 나와요</small></span><button class="chip on" id="rkNnGo" type="button">내 이름 정하기</button></div>`:'';
+function nickScene(opt){opt=opt||{};return new Promise(done=>{const el=$('#story'),first=!!opt.first,had=!!S.nn,auto=nnAuto();let busy=false,comp=false,fin=false;
+ el.hidden=false;el.className='nnm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','닉네임 정하기');document.body.classList.add('noscroll');
+ const line=first?'마지막으로 하나만! 오늘의 차트를 끝내면 같은 차트를 푼 개미들끼리 순위가 매겨져. 전광판 맨 위에 올라갈 네 이름을 정해 봐.':had?'이름을 바꿀 거야? 바꾸면 이미 올린 결과와 시즌 순위표의 이름도 같이 바뀌어.':'순위표에 올라갈 이름을 정해 봐. 정하면 이미 올린 결과와 시즌 순위표의 이름도 같이 바뀌어.';
+ el.innerHTML=`<div class="scene"><div class="room" aria-hidden="true">${ROOM}<div class="led nnled"><small>오늘의 차트 순위표</small><b><u>1위</u><em id="nnLed"></em><i>▲38.20%</i></b></div></div><div class="cap">${first?'첫 매매 후':'닉네임'}</div><div class="actor L" id="acL" aria-hidden="true">${antSVG({role:CAST.sb.role,mood:'h',acc:[],gold:false})}</div><div class="actor R" id="acR" aria-hidden="true"><span class="nntag" id="nnTag"></span><span id="nnMe">${antSVG({mood:'n'})}</span></div></div>
+  <form class="dlg" id="stDlg" tabindex="-1" novalidate><div class="who" style="background:${CAST.sb.c}">${esc(CAST.sb.nm)}</div><p class="txt" id="nnTxt">${line}</p>
+  <div id="nnForm"><label class="sr" for="nnIn">닉네임</label><div class="nnrow" id="nnRow"><input id="nnIn" type="text" maxlength="16" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="예: ${esc(nnSuggest())}" value="${esc(S.nn||'')}" aria-describedby="nnHint"><button type="button" class="dice" id="nnDice" aria-label="이름 추천받기" title="이름 추천받기">🎲</button></div>
+  <p class="nnhint" id="nnHint" aria-live="polite"><span id="nnMsg"></span><span class="cnt" id="nnCnt"></span></p>
+  <div class="nnbtn"><button type="submit" class="big" id="nnOk">${had?'이 이름으로 바꾸기':'이 이름으로 정하기'}</button>${had?`<button type="button" class="link" id="nnAuto">자동 닉네임으로 돌아가기 (${esc(auto)})</button>`:''}<button type="button" class="link" id="nnNo">${first?`나중에 정할래 (지금은 ${esc(auto)})`:'취소'}</button></div></div>
+  <div class="nnbtn" id="nnDone" hidden><button type="button" class="big" id="nnGo">${first?'계속':'확인'}</button></div></form>`;
+ const inp=$('#nnIn'),msg=$('#nnMsg'),cnt=$('#nnCnt'),hint=$('#nnHint'),led=$('#nnLed'),tag=$('#nnTag'),ok=$('#nnOk'),okT=ok.textContent;
+ const val=()=>inp.value.normalize('NFC').trim();
+ const say=(t,c)=>{msg.textContent=t;hint.className='nnhint'+(c?' '+c:'');inp.classList.toggle('bad',c==='bad');inp.setAttribute('aria-invalid',c==='bad'?'true':'false')};
+ const paint=()=>{const v=val(),why=comp?'':stNnBad(v);cnt.textContent=v.length+'/'+ST_NNMAX;const show=v&&(!why||why==='short');led.textContent=show?v:'???';tag.textContent=show?v:auto;   // 쓸 수 없는 말은 전광판에 안 띄워요
+  if(!v)say('2~8자, 한글·영문·숫자로 지어 주세요','');else if(why==='short')say(ST_NNWHY.short,'');else if(why)say(ST_NNWHY[why],'bad');else say('2~8자, 한글·영문·숫자로 지어 주세요','')};
+ const shake=()=>{if(RM())return;const r=$('#nnRow');r.classList.remove('shk');void r.offsetWidth;r.classList.add('shk')};
+ const vv=window.visualViewport,fit=()=>{if(!vv||fin)return;el.style.height=vv.height+'px';el.style.top=vv.offsetTop+'px';el.classList.toggle('kb',vv.height<innerHeight*.78)};   // 키보드가 올라오면 보이는 칸에 맞춰 말풍선을 키보드 위로 올려요
+ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+ const close=why=>{if(fin)return;fin=true;if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}
+  el.hidden=true;el.innerHTML='';el.className='';el.style.height='';el.style.top='';el.onkeydown=null;['role','aria-modal','aria-label'].forEach(a=>el.removeAttribute(a));document.body.classList.remove('noscroll');
+  if(!S.nnAsk){S.nnAsk=1;save()}if(why!=='set'&&first)ops('nn:skip');done(why)};
+ const won=(v,back)=>{$('#nnForm').hidden=true;$('#nnDone').hidden=false;$('#nnTxt').textContent=back?`알았어, 다시 자동 닉네임(${v})으로 부를게.`:first?`좋아, ‘${v}’! 이제 오늘의 차트에서 그 이름으로 겨뤄 봐.`:`좋아, 이제부터 순위표에 ‘${v}’ 이름으로 올라가.`;
+  led.textContent=v;tag.textContent=v;$('#nnMe').innerHTML=antSVG({mood:'h'});el.classList.add('won');if(!back)sfx.win();setTimeout(()=>{const g=$('#nnGo');if(g)g.focus({preventScroll:true})},30)};
+ const fail=j=>{say(j.err==='taken'?ST_NNWHY.taken:j.err==='bad'?(ST_NNWHY[j.why]||ST_NNWHY.block):j.err==='limit'?'오늘은 이름을 너무 여러 번 바꿨어요. 내일 다시 해 주세요':'순위표 서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'+(first?'. 나중에 메뉴 > 설정에서 정해도 돼요':''),'bad');shake()};
+ const send=async v=>{busy=true;ok.disabled=true;ok.textContent='확인하는 중…';const prev=myNick(),j=await nnPost(v);
+  if(j.ok){S.nn=typeof j.nn==='string'?j.nn:v;S.nnAsk=1;save();ops('nn:set:'+(first?'first':'edit'));nnApplied(prev)}   // 기다리는 사이 창을 닫았어도 서버가 맡은 이름은 기기에도 적어요
+  if(fin)return;busy=false;ok.disabled=false;ok.textContent=okT;
+  if(!j.ok){fail(j);if(j.err!=='net'&&j.err!=='timeout')inp.focus();return}
+  won(S.nn||auto,!S.nn)};
+ $('#stDlg').onsubmit=e=>{e.preventDefault();if(busy||comp)return;const v=val(),why=stNnBad(v);
+  if(!v){say('이름을 적어 주세요. 🎲를 누르면 추천해 드려요','bad');shake();inp.focus();return}
+  if(why){say(ST_NNWHY[why],'bad');shake();inp.focus();return}
+  if(v===S.nn){close('same');return}send(v)};
+ inp.addEventListener('compositionstart',()=>{comp=true});inp.addEventListener('compositionend',()=>{comp=false;paint()});inp.addEventListener('input',e=>{if(!e.isComposing)comp=false;paint()});
+ inp.onkeydown=e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault()};   // 한글 조합을 끝내는 Enter는 정하기로 치지 않아요
+ $('#nnDice').onclick=()=>{inp.value=nnSuggest();comp=false;paint();beep(660,.05,'square',.02)};
+ $('#nnNo').onclick=()=>close('skip');
+ if($('#nnAuto'))$('#nnAuto').onclick=()=>{if(!busy)send('')};
+ $('#nnGo').onclick=()=>close('set');
+ el.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close($('#nnDone').hidden?'skip':'set')}};   // 화면 뒤의 창(메뉴·순위표)이 Esc를 같이 받아 닫히지 않게 해요
+ paint();fit();
+ setTimeout(()=>{if(fin)return;if(matchMedia('(hover:hover) and (pointer:fine)').matches)inp.focus({preventScroll:true});else $('#stDlg').focus({preventScroll:true})},60)})}   // 터치 기기는 키보드가 바로 올라와 선배 말을 가리지 않게 스스로 누를 때까지 기다려요
 /* coach marks */
 let CO=null;
 function closeCoach(){if(CO){clearInterval(CO.tm);removeEventListener('resize',CO.draw);removeEventListener('scroll',CO.draw,true);if(CO.off)CO.off();CO=null}const c=$('#coach');c.hidden=true;c.innerHTML=''}
@@ -2300,7 +2427,10 @@ async function tutBrief(){if(!TUT.on||!R||R.mode!=='tut')return;
  await coach('#levs [data-lev="2"]','레버리지는 건 돈을 몇 배로 굴릴지야. 2배면 가격이 반 가까이 빠져야 강제청산돼.',{click:true,press:"'2배' 버튼을"});
  await coach('#bEnter','\'청산까지\'는 강제청산까지 남은 거리야. 준비됐으면 진입! 체결은 다음 날 시가로 돼.',{click:true,mood:'h',area:'.entry',press:"'진입' 버튼을"})}
 async function tutMid(){await coach('#pExit','\'지금 정리\'가 풀렸어. 누르면 지금 가격으로 판을 끝내. 버튼 바로 위 막대는 남은 증거금이야. 짧아질수록 강제청산에 가까워. 이번 판은 끝까지 가 보자.',{mood:'h',area:['#live .gwrap','#play .pbtn']})}
-async function tutOutro(res){if(!TUT.on)return;await story(OUTRO(res&&res.roi>0),'첫 매매 후');tutFinish(res,false)}
+async function tutOutro(res){if(!TUT.on)return;const L=OUTRO(res&&res.roi>0),last=L.pop(),w=await story(L,'첫 매매 후');
+ if(rkOn()&&!S.nn)await nickScene({first:true});   // 순위표에 올라갈 이름 정하기(나중으로 미룰 수 있어요)
+ if(w!=='skip'||S.nn)await story([S.nn?Object.assign({},last,{t:`그렇게 신입 개미 ‘${S.nn}’의 국장 생존기가 시작됐다.`}):last],'첫 매매 후');
+ tutFinish(res,false)}
 function tutFinish(res,skipped){closeCoach();TUT.on=false;TUT.hold=false;const pay=!skipped&&!S.tutPaid;S.story=true;S.tut=true;if(pay){S.tutPaid=true;S.bal+=TUTBONUS}save();R=null;show('lobby');
  if(pay)setTimeout(()=>rewardFX(TUTBONUS,$('#antL'),{sub:'튜토리얼 졸업 축하금',big:'🎓',emoji:['💵','🪙','💵','🎓']}),350);
  setTimeout(()=>{if(!attState().claimed&&!mOpen)attModal()},pay?2600:350)}

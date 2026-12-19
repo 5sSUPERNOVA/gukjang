@@ -84,6 +84,12 @@ if (+t.j.v >= 2) {   // 서버 2판부터: 점검용 기기 번호(dry-check)로
   console.log('다른 사이트에서 보내기', fo.status, fo.headers.get('access-control-allow-origin') || '(허용 안 함)');
   if (fo.status !== 403) { console.error('::error::다른 사이트 주소에서 보낸 결과를 막지 않아요'); process.exit(1); }
 }
+if (+t.j.v >= 3) {   // 서버 3판부터: 닉네임 맡기 길. 틀린 기기 번호와 쓸 수 없는 이름만 보내서 아무것도 저장하지 않아요
+  const nb = async b => { const r = await fetch(base + '/v1/nick?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify(b) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j, acao: r.headers.get('access-control-allow-origin') }; };
+  const n1 = await nb({ dev: 'not-a-device', nn: '개미왕', nk: 0 }), n2 = await nb({ dev: 'f'.repeat(32), nn: '관리자', nk: 0 });
+  console.log('nick check', n1.s, JSON.stringify(n1.j), '/', n2.s, JSON.stringify(n2.j), 'cors', n1.acao, 'rule', t.j.nn);
+  if (!n1.j || n1.j.err !== 'dev' || !n2.j || n2.j.err !== 'bad' || n2.j.why !== 'word' || n1.acao !== 'https://gukjang.net' || t.j.nn !== true) { console.error('::error::닉네임 맡기 길이 예상과 달라요'); process.exit(1); }
+}
 console.log('submit check', p1.s, JSON.stringify(p1.j), '/', p2.s, JSON.stringify(p2.j), 'cors', p1.acao);
 if (!p1.j || p1.j.err !== 'dev' || !p2.j || p2.j.err !== 'not daily' || p1.acao !== 'https://gukjang.net') { console.error('::error::결과 올리기 길이 예상과 달라요(오늘의 차트를 확인하는 단계에서 막혔을 수 있어요)', p1.t, p2.t); process.exit(1); }
 const v = await get('/v1/daily?day=' + today + '&scen=' + daily);
