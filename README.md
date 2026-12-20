@@ -354,7 +354,7 @@ Claude가 못 하는 일: Run workflow 누르기, 저장소 Settings(Pages, Secr
 
 오늘의 차트를 시크릿 창으로 미리 보고 다시 하는 길을 막으려고, 오늘의 차트 순위표는 계정을 연동한 사람만 올라가요. 연동하면 게임 기록을 서버에 맡겨 다른 기기에서 이어서 할 수 있고, 처음 한 번 연동 보상(100만 원 × 순자산 등급 배율)과 칭호 '주주명부 등재'를 받아요. 연동하지 않은 손님은 순위표가 닫힌 어제의 차트를 하고 '그날 했으면 몇 등'만 봐요(저장 안 함).
 
-처음 한 번만 할 일 (내가 직접, Claude는 계정이나 앱을 만들지 않아요)
+처음 한 번만 할 일 (내가 직접, Claude는 계정이나 앱을 만들지 않아요. 구글·카카오는 12/20에 해 둠)
 1. Google: [Google Auth Platform](https://console.cloud.google.com/auth/overview)에서 프로젝트 `gukjang`을 만들고 '시작하기' → 앱 이름 `국장생존기`, 대상 **외부(External)**. 브랜딩에 승인된 도메인 `gukjang.net`, 홈페이지 `https://gukjang.net/`, 개인정보처리방침 `https://gukjang.net/privacy.html`. 클라이언트 → 웹 애플리케이션 → 승인된 리디렉션 URI `https://api.gukjang.net/v1/auth/cb/google`. 범위는 `openid`만 써서 앱 게시나 심사 없이 누구나 로그인할 수 있어요.
 2. 카카오: [카카오 디벨로퍼스](https://developers.kakao.com/console/app)에서 앱(회사명은 `국장생존기`)을 만들고 [카카오 로그인] > [사용 설정] 상태 ON. [앱] > [플랫폼 키] > [REST API 키]의 리다이렉트 URI에 `https://api.gukjang.net/v1/auth/cb/kakao`. 동의항목은 켜지 않아요(회원 번호만 써요).
 3. 저장소 > Settings > Secrets and variables > Actions에 넣기: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `KAKAO_REST_KEY`(REST API 키), `KAKAO_CLIENT_SECRET`(같은 화면의 클라이언트 시크릿). 둘 중 하나만 넣어도 그 로그인부터 켜져요.
