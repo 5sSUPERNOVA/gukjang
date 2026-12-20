@@ -196,6 +196,39 @@ def eia_wti(key=None, start="2016-01-01"):
     st = start.replace("-", "")
     return [[d, None, None, None, rows[d], 0.0] for d in sorted(rows) if d >= st]
 
+WTI_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "eia", "wti.json")
+def wti_cache_save(rows):   # 마지막으로 받은 WTI 종가를 저장소(store/)에 남겨요. 봇이 시세와 같이 올려요
+    try:
+        os.makedirs(os.path.dirname(WTI_CACHE), exist_ok=True)
+        body = {"about": "EIA Cushing WTI 현물 종가(달러). EIA에서 못 받는 날은 이 값을 그대로 써요. 퍼블릭 도메인 자료, Source: U.S. Energy Information Administration.", "rows": [[r[0], r[4]] for r in rows]}
+        with open(WTI_CACHE, "w", encoding="utf-8") as f: json.dump(body, f, ensure_ascii=False, separators=(",", ":")); f.write("\n")
+    except Exception as e: log("  WTI 저장본을 못 썼어요:", e)
+def wti_cache_load():
+    try: return [[str(d), None, None, None, float(c), 0.0] for d, c in json.load(open(WTI_CACHE, encoding="utf-8"))["rows"]]
+    except Exception: return None
+def prev_closes(out_dir, sid):
+    """지난번에 만든 data.json에서 그 상품의 날짜·종가를 다시 꺼내요. 받기가 막힌 날 시세를 빼지 않고 지난 시세를 그대로 쓰려고요."""
+    try: recs = json.load(open(os.path.join(out_dir, "data.json"), encoding="utf-8"))
+    except Exception: return None
+    r = next((x for x in recs if isinstance(x, dict) and x.get("id") == sid), None)
+    if not r: return None
+    u, p = base64.b64decode(r["b"]), 0
+    def rd():
+        nonlocal p
+        x, m = 0, 1
+        while True:
+            c = u[p]; p += 1; x += (c & 127) * m; m *= 128
+            if not c & 128: return x
+    uz = lambda x: x // 2 if x % 2 == 0 else -(x + 1) // 2
+    day, C, rows = dnum(str(r["d0"])), 0, []
+    for i in range(int(r["n"])):
+        dd, dc = rd(), uz(rd())
+        for _ in range(4): rd()
+        if i: day += dd
+        C = C + dc if i else dc
+        rows.append([dt.date.fromordinal(day).strftime("%Y%m%d"), None, None, None, C / r["scale"], 0.0])
+    return rows
+
 # ---------- 코인게코 (유료 플랜) ----------
 CG = "https://pro-api.coingecko.com/api/v3"
 def utc_day(ts_ms, back=True): return dt.datetime.fromtimestamp(ts_ms / 1000 - (1 if back else 0), dt.timezone.utc).strftime("%Y%m%d")
@@ -422,7 +455,14 @@ def main():
         except Exception as e: skipped.append(f"원/달러 환율 (ECOS: {e})")
     else: skipped.append("원/달러 환율 (이번 버전엔 넣지 않음)" if not FX_READY else "원/달러 환율 (ECOS_API_KEY 없음)")
     try:
-        wti = eia_wti(EIA or None)
+        try:
+            wti = eia_wti(EIA or None)
+            if len(wti) < 1000: raise ValueError(f"받은 자료가 {len(wti)}일뿐이에요")
+            wti_cache_save(wti)
+        except Exception as e:   # EIA가 가끔 깃허브 서버를 막아요(403). 그날은 지난번에 받은 시세를 그대로 써서 WTI와 WTI 사건 차트가 빠지지 않게 해요
+            wti = wti_cache_load() or prev_closes(a.out, "DCOILWTICO")
+            if not wti: raise
+            log(f"  WTI: 이번엔 EIA에서 못 받아 지난 시세({wti[-1][0]}까지)를 그대로 써요 ({e})")
         others.append(("DCOILWTICO", "WTI 원유", "cmdty", "원자재", "원유 (미국 EIA 현물, 매주 갱신)", 100, 1, wti))
         d1 = wti[-1][0]
         sources.append({"id": "eia", "label": "WTI 원유", "text": f"Source: U.S. Energy Information Administration ({dt.date(int(d1[:4]), int(d1[4:6]), 1):%b %Y}), Cushing WTI 현물", "url": "https://www.eia.gov/petroleum/"})
