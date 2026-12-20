@@ -591,6 +591,7 @@ body.ingame #topStat{display:none}
 .sheet .x{float:right;border:0;background:var(--soft);border-radius:10px;width:44px;height:44px;font-size:22px;line-height:1}
 .sheet .x.nudge{animation:xNudge .7s ease-out} @keyframes xNudge{0%,100%{transform:none;box-shadow:none}25%{transform:scale(1.18);box-shadow:0 0 0 4px #ffd24a}55%{transform:scale(.96);box-shadow:0 0 0 4px #ffd24a}}
 .mrow{display:grid;gap:8px;margin-top:14px}
+.bkr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left}.bkr b{font-weight:700}.bkr span{color:var(--ink2);font-size:14px;white-space:nowrap}.bks{font-size:14px;color:var(--ink2);margin:0;text-align:center;text-wrap:pretty}.big .bkv{font:600 15px/1 var(--tx);opacity:.8;white-space:nowrap}
 .lgv{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
 .lgv li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--soft)}
 .lgv svg{flex:none;width:28px;height:28px;color:var(--red)}
@@ -712,6 +713,12 @@ textarea{width:100%;min-height:150px;font:15px/1.5 var(--tx);color:var(--ink);ba
 .kv b{font-weight:600;text-align:right;word-break:keep-all}
 .ecol{margin:0}.ecol dt{font-weight:700;font-size:14px;margin-top:10px}.ecol dt:first-child{margin-top:0}.ecol dd{margin:2px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}   /* 경제 규칙: 이름 아래에 설명(긴 문장을 오른쪽 정렬하지 않게) */
 .anw{margin:10px 0 0;padding:9px 11px;border-radius:10px;background:var(--tintY);border:1px dashed var(--line2);font-size:14px;line-height:1.5}
+.anc{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);display:grid;gap:2px}.anc b{font-size:16px}.anc span{font-size:14px;color:var(--ink2);text-wrap:pretty}
+.anl{display:grid;gap:10px}.anr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}.anh b{font-size:15px}.anh small{display:block;color:var(--ink2);font-size:13px;line-height:1.35;word-break:keep-all}.anv{text-align:right}.anv b{font-size:17px}.anv small{display:block;color:var(--ink2);font-size:12px}
+.anf{grid-column:1/-1;position:relative;height:14px;margin:2px 0}.anf::before{content:'';position:absolute;left:0;right:0;top:6px;height:2px;border-radius:1px;background:var(--line)}.anf .b0{position:absolute;top:0;width:2px;height:14px;margin-left:-1px;background:var(--ink2)}.anf .ci{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--line2)}.anf .pt{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink2);box-shadow:0 0 0 2px var(--paper)}
+.anf .u{background:var(--red)}.anf .ci.u{background:color-mix(in srgb,var(--red) 35%,transparent)}.anf .d{background:var(--blue)}.anf .ci.d{background:color-mix(in srgb,var(--blue) 35%,transparent)}.anf .w{background:var(--gold)}
+.ant{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--ink2)}.ant.u{color:var(--red)}.ant.d{color:var(--blue)}.ant small{font-weight:400}
+.kv i.up{color:var(--red);font-style:normal}.kv i.dn{color:var(--blue);font-style:normal}
 .sec{margin-top:18px;padding-top:14px;border-top:2px solid var(--line)}
 .sec h3{margin:0 0 6px;font:700 18px/1.2 var(--px)}
 .mtabs{margin-top:12px}.mtabs .chip{flex:1 1 0;min-height:42px}
@@ -1469,7 +1476,7 @@ let LDAY=0;function lobby(){roll();seaRoll();seaClaim();seaPoll();rkCnt();achSwe
  const g=S.bal<GRANTLINE&&S.grant.n<GRANTMAX;$('#grant').hidden=!g;if(g)$('#grantAd').textContent=rwAd()?'광고를 보면 ':'';if(g)$('#grantLeft').textContent=`하루 1번. 받으면 다음 ${REBN}판은 ${REBLEV}배까지만.`;
  const hold=$('#antL');
  const mood=S.bal<GRANTLINE?'s':(S.hist[0]&&S.hist[0].roi>0)?'h':'n';antMood(hold,mood);
- $('#say').textContent=S.bal<GRANTLINE?'계좌가… 텅 비었어. 지원금 받고 다시 해 보자.':!S.att.streak?'국장에서 살아남는 법, 1분이면 배워.':pick(['오늘도 살아남자.','레버리지는 적당히, 알지?','지라시는 거르고 차트만 봐.','물타기 전에 한 번만 더 생각해.','오늘의 차트부터 풀고 가자.','존버 선배가 그러는데, 살아남는 게 먼저래.',...((CHARS[S.eq.char]||{}).say||[]),...((CHARS[S.eq.char]||{}).say||[])]);
+ $('#say').textContent=S.bal<GRANTLINE?(S.grant.n<GRANTMAX?'계좌가… 텅 비었어. 지원금 받고 다시 해 보자.':brokeActs().length?'계좌가… 텅 비었어. 오늘 남은 보상부터 챙기자.':'오늘은 여기까지. 내일 0시에 지원금이 다시 나와.'):!S.att.streak?'국장에서 살아남는 법, 1분이면 배워.':pick(['오늘도 살아남자.','레버리지는 적당히, 알지?','지라시는 거르고 차트만 봐.','물타기 전에 한 번만 더 생각해.','오늘의 차트부터 풀고 가자.','존버 선배가 그러는데, 살아남는 게 먼저래.',...((CHARS[S.eq.char]||{}).say||[]),...((CHARS[S.eq.char]||{}).say||[])]);
  {const cg=(MAN.sources||[]).find(x=>x.id==='coingecko'),f=$('#fine');f.hidden=!cg;f.innerHTML=cg?`<a href="${esc(cg.url)}" target="_blank" rel="noopener">${esc(cg.text)}</a>`:''}   // 게임 소개와 시세 구성은 메뉴 > 데이터에 있어요
  goalUI();ttlUI();startBoard();ticker();tv();adCount('ig');bannerOn();webDisplay();liveOn();acctLobby();sdPend();frPend()}
 function gateUI(){const sh=shopOn(),ip=ipoOn(),an=S.intro.ann;$('#bShop').classList.toggle('lk',!sh);$('#bIpo').classList.toggle('lk',!ip);$('#bShop').setAttribute('aria-label',sh?'상점':'상점 (잠김, '+lockMsg('shop')+')');$('#bIpo').setAttribute('aria-label',ip?'공모주':'공모주 (잠김, 내일부터 열림)');lobbyQuiet();
@@ -1621,37 +1628,78 @@ $('#dL').onclick=()=>{if(R&&R.phase==='brief'){R.dir=1;sfx.up();briefUI()}};$('#
 $('#gBack').onclick=()=>{if(R&&R.mode==='tut'&&TUT.on){tutAbort();return}
  if(R&&R.phase==='play'){if(R.watch||!open()){R.fast=true;R.goLobby=true;return}modal(`<h2>지금 나갈까요?</h2><p>나가면 포지션을 지금 가격으로 정리하고 남은 차트는 건너뜀. 거래가 막힌 상태라면 풀리는 순간 정리됨.</p><div class="mrow"><button class="big" id="qx">정리하고 로비로</button><button class="link" data-close>계속 매매하기</button></div>`);$('#qx').onclick=()=>{closeModal();exitNow();R.fast=true;R.goLobby=true}}else{R=null;show('lobby')}};
 
-/* pattern analyzer */
+/* pattern analyzer (12/21 강화): 이 차트 시작일 전에 끝난 과거 차트만 써요(앞날을 보지 않게). 같은 종목은 빼요(이름으로 정체가 드러나지 않게).
+   방향 근거 4가지(닮은 모양, 최근 20일 흐름, 60일선과의 거리, 거래량)는 '20일 뒤 오른 비율'을 전체 평균과 비교해서 우연인지 따져요.
+   - 같은 종목은 20일마다 하나씩만 써서 결과 기간이 겹치지 않게 하고, 같은 시기 차트끼리 같이 움직이는 것은 묶음 오차로 넣어요(닮은 모양 석 달, 구간 근거 여섯 달, 묶음이 적으면 t분포로 더 깐깐하게).
+   - 가짜 근거로 점검(12/21): 이렇게 해야 '우연히 의미 있음(p<0.01)'이 1% 안팎으로 나와요. 달 묶음 + 정규분포는 닮은 모양에서 10배, 60일선 거리에서 3배쯤 자주 나왔어요.
+   - 구간 근거(최근 20일 흐름·60일선과의 거리·거래량)는 구간 안과 나머지의 차이를, 닮은 모양은 전체 평균과의 차이를 따져요.
+   - 근거 4개를 함께 보니 p < 0.01일 때만 '의미 있음'(p < 0.05는 '약한 쏠림')이라고 해요.
+   움직임 폭(변동성)은 과거에도 이어지는 경향이 강해서, 최근 60일 변동성이 비슷한 차트들의 20일 안 최대 상승·하락 폭을 같이 보여 줘요 */
 let LIB=null;
-function buildLib(){const W=10,F=[],O=[],D=[],SI=[],T=[];
- SL.forEach((s,si)=>{const c=s.c,n=s.n,lr=new Float64Array(n);for(let i=1;i<n;i++)lr[i]=c[i]>0&&c[i-1]>0?Math.log(c[i]/c[i-1]):NaN;let s1=0,s2=0,bad=0;
-  for(let i=1;i<n;i++){const x=lr[i];if(isFinite(x)){s1+=x;s2+=x*x}else bad++;if(i>60){const y=lr[i-60];if(isFinite(y)){s1-=y;s2-=y*y}else bad--}
+function buildLib(){const W=10,F=[],O=[],D=[],SI=[],T=[],R20=[],D60=[],VR=[],SD=[],MU=[],MD=[],G=[],M=[];
+ SL.forEach((s,si)=>{const c=s.c,n=s.n,lr=new Float64Array(n);for(let i=1;i<n;i++)lr[i]=c[i]>0&&c[i-1]>0?Math.log(c[i]/c[i-1]):NaN;let s1=0,s2=0,bad=0,sc=0,v5=0,v60=0,g0=-1;
+  for(let i=0;i<n;i++){sc+=c[i];v60+=s.v[i]||0;v5+=s.v[i]||0;if(i>=60){sc-=c[i-60];v60-=s.v[i-60]||0}if(i>=5)v5-=s.v[i-5]||0;
+   if(i<1)continue;const x=lr[i];if(isFinite(x)){s1+=x;s2+=x*x}else bad++;if(i>60){const y=lr[i-60];if(isFinite(y)){s1-=y;s2-=y*y}else bad--}
    const t=i;if(t<61||t+P>=n||bad>0)continue;if(!(c[t+P]>0))continue;const m=s1/60,sd=Math.sqrt(Math.max(1e-14,s2/60-m*m));if(sd<1e-4)continue;
-   for(let j=0;j<W;j++)F.push(Math.max(-4,Math.min(4,lr[t-W+1+j]/sd)));O.push(Math.log(c[t+P]/c[t]));D.push(s.d[t+P]);SI.push(si);T.push(t)}});
- LIB={W,F:Float32Array.from(F),O:Float32Array.from(O),D:Int32Array.from(D),S:Int16Array.from(SI),T:Int32Array.from(T),n:O.length}}
-function analyze(){if(!LIB)buildLib();const s=R.s,t=R.e-1,W=LIB.W,q=new Float64Array(W);let s1=0,s2=0,nv=0;
+   for(let j=0;j<W;j++)F.push(Math.max(-4,Math.min(4,lr[t-W+1+j]/sd)));O.push(Math.log(c[t+P]/c[t]));D.push(s.d[t+P]);SI.push(si);T.push(t);
+   let mu=0,md=0;for(let k=t+1;k<=t+P;k++){mu=Math.max(mu,s.h[k]/c[t]-1);md=Math.min(md,s.l[k]/c[t]-1)}MU.push(mu);MD.push(md);
+   R20.push(c[t]/c[t-20]-1);D60.push(c[t]/(sc/60)-1);VR.push(v60>0?(v5/5)/(v60/60):NaN);SD.push(sd);
+   const gg=g0<0||t-g0>=P;if(gg)g0=t;G.push(gg?1:0);M.push(Math.floor(s.d[t]/30.4375))}});   // G: 같은 종목은 20일마다 하나(결과 기간이 안 겹치게), M: 달 묶음
+ const f=a=>Float32Array.from(a);LIB={W,F:f(F),O:f(O),D:Int32Array.from(D),S:Int16Array.from(SI),T:Int32Array.from(T),R20:f(R20),D60:f(D60),VR:f(VR),SD:f(SD),MU:f(MU),MD:f(MD),G:Uint8Array.from(G),M:Int32Array.from(M),n:O.length}}
+const Phi=z=>{const t=1/(1+.3275911*Math.abs(z)),e=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-z*z/2);return z>=0?(1+e)/2:(1-e)/2};
+const pT=(z,df)=>{const t=Math.abs(z);return 2*(1-Phi(t*(1-1/(4*df))/Math.sqrt(1+t*t/(2*df))))};   // t분포 양쪽 p값(근사). 묶음이 적으면 더 깐깐하게
+const tQ=df=>{const z=1.959964;return z+(z**3+z)/(4*df)+(5*z**5+16*z**3+3*z)/(96*df*df)};   // t분포 97.5% 점(근사)
+function anStat(ks,p0,cl){const L=LIB,n=ks.length;cl=cl||3;if(n<30)return {n,p:null};let sy=0;for(const k of ks)sy+=L.O[k]>0?1:0;const p=sy/n,g=new Map();for(const k of ks){const m=Math.floor(L.M[k]/cl);g.set(m,(g.get(m)||0)+((L.O[k]>0?1:0)-p))}
+ const G=g.size;let v=0;for(const e of g.values())v+=e*e;v=Math.max(v/(n*n)*(G>1?G/(G-1):1),p*(1-p)/n);const se=Math.sqrt(Math.max(v,1e-6)),df=Math.max(1,G-1),z=p0==null?0:(p-p0)/se,w=tQ(df)*se;   // 묶음(cl달) 오차와 보통 오차 중 큰 쪽
+ return {n,G,p,se,lo:Math.max(0,p-w),hi:Math.min(1,p+w),pv:p0==null?1:pT(z,df)}}
+function anDiff(ks,B,cl){const L=LIB,inb=new Set(ks),y=k=>L.O[k]>0?1:0;let nb=0,sb=0,nr=0,sr=0;for(const k of B){if(inb.has(k)){nb++;sb+=y(k)}else{nr++;sr+=y(k)}}   // 구간 안과 나머지의 오른 비율 차이(같은 cl달은 한 묶음)
+ if(nb<30||nr<30)return null;const pb=sb/nb,pr=sr/nr,g=new Map();const gb=new Set(),gr=new Set();for(const k of B){const ib=inb.has(k),e=ib?(y(k)-pb)/nb:-(y(k)-pr)/nr,m=Math.floor(L.M[k]/cl);g.set(m,(g.get(m)||0)+e);(ib?gb:gr).add(m)}   // 자유도는 구간 안·밖 중 묶음이 적은 쪽으로(때가 몰린 구간을 깐깐하게)
+ const G=g.size;let v=0;for(const e of g.values())v+=e*e;v=Math.max(v*(G>1?G/(G-1):1),pb*(1-pb)/nb+pr*(1-pr)/nr);return {d:pb-pr,pv:pT((pb-pr)/Math.sqrt(Math.max(v,1e-8)),Math.max(1,Math.min(gb.size,gr.size)-1))}}
+const qtl=(a,q)=>a[Math.min(a.length-1,Math.max(0,Math.floor(q*(a.length-1))))];
+const Q5=['하위 20%','20~40%','가운데 20%','60~80%','상위 20%'];
+function anBucket(B,arr,x){const v=B.map(k=>arr[k]).filter(Number.isFinite).sort((a,b)=>a-b);if(v.length<150||!Number.isFinite(x))return null;const e=[.2,.4,.6,.8].map(q=>qtl(v,q)),bi=e.filter(y=>x>y).length,lo=bi?e[bi-1]:-Infinity,hi=bi<4?e[bi]:Infinity;
+ return {bi,ks:B.filter(k=>Number.isFinite(arr[k])&&arr[k]>lo&&arr[k]<=hi)}}
+function analyze(){if(!LIB)buildLib();const L=LIB,s=R.s,t=R.e-1,W=L.W,q=new Float64Array(W);let s1=0,s2=0,nv=0;
  for(let i=Math.max(1,t-59);i<=t;i++){const x=Math.log(s.c[i]/s.c[i-1]);if(!isFinite(x))continue;s1+=x;s2+=x*x;nv++}   // 데이터 맨 앞쪽 차트는 있는 만큼만(최소 20봉)
- if(nv<20||t-W<0)return null;const m=s1/nv,sd=Math.sqrt(Math.max(1e-14,s2/nv-m*m));
+ if(nv<20||t-W<0||t<20)return null;const m=s1/nv,sd=Math.sqrt(Math.max(1e-14,s2/nv-m*m));
  for(let j=0;j<W;j++){const x=Math.log(s.c[t-W+1+j]/s.c[t-W+j]);if(!isFinite(x))return null;q[j]=Math.max(-4,Math.min(4,x/sd))}
- const day=s.d[R.e],cand=[];let base=0,bn=0;
- for(let k=0;k<LIB.n;k++){if(LIB.D[k]>=day)continue;let d=0;const o=k*W;for(let j=0;j<W;j++){const z=LIB.F[o+j]-q[j];d+=z*z}cand.push([d,k]);bn++;if(LIB.O[k]>0)base++}
- if(cand.length<40)return null;   // 이 차트 시작일 전에 끝난 과거 차트가 너무 적으면(데이터 맨 앞쪽 차트) 분석하지 않아요
- cand.sort((a,b)=>a[0]-b[0]);const K=Math.min(40,cand.length),top=cand.slice(0,K).map(x=>x[1]);
- const outs=top.map(k=>Math.exp(LIB.O[k])-1).sort((a,b)=>a-b);const up=outs.filter(x=>x>0).length/K,q1=outs[Math.floor(K*.25)],med=outs[Math.floor(K/2)],q3=outs[Math.floor(K*.75)];
- const ex=[],seen=new Set();for(const k of top){const ss=SL[LIB.S[k]],key=ss.id+dStr(ss.d[LIB.T[k]],false);if(seen.has(key))continue;seen.add(key);ex.push({n:ss.name,d:dStr(ss.d[LIB.T[k]]),o:Math.exp(LIB.O[k])-1});if(ex.length===3)break}
- return {K,up,base:base/bn,q1,med,q3,ex,bn}}
+ const day=s.d[R.e],self=s.id,ok=k=>L.D[k]<day&&SL[L.S[k]].id!==self,cand=[],B=[];   // 시작일 전에 끝난 과거 차트, 같은 종목 빼고
+ for(let k=0;k<L.n;k++){if(!ok(k))continue;if(L.G[k])B.push(k);let d=0;const o=k*W;for(let j=0;j<W;j++){const z=L.F[o+j]-q[j];d+=z*z}cand.push([d,k])}
+ if(cand.length<200||B.length<40)return null;   // 이 차트 시작일 전에 끝난 과거 차트가 너무 적으면(데이터 맨 앞쪽 차트) 분석하지 않아요. 구간 근거(최근 20일 흐름 등)는 150개부터라 모자라면 그 근거만 빠져요
+ cand.sort((a,b)=>a[0]-b[0]);const K=60,top=[],last=new Map();for(const [,k] of cand){const si=L.S[k],pv=last.get(si);if(pv&&pv.some(x=>Math.abs(x-L.T[k])<P))continue;(pv||last.set(si,[]).get(si)).push(L.T[k]);top.push(k);if(top.length===K)break}   // 같은 종목은 20일 넘게 떨어진 것만
+ const base=anStat(B,null),p0=base.p;
+ let a60=0;for(let i=t-59;i<=t;i++)a60+=s.c[i];let v5=0,v60=0;for(let i=t-59;i<=t;i++){v60+=s.v[i]||0;if(i>t-5)v5+=s.v[i]||0}
+ const cur={r20:s.c[t]/s.c[t-20]-1,d60:s.c[t]/(a60/60)-1,vr:v60>0?(v5/5)/(v60/60):NaN,sd};
+ const sig=[{k:'shape',nm:'닮은 모양',d:`최근 10일 움직임이 닮은 과거 차트 ${top.length}개`,st:anStat(top,p0)}];
+ const bk=(key,arr,x,nm,dd)=>{const b=anBucket(B,arr,x);if(!b)return;const st=anStat(b.ks,p0,6),df=anDiff(b.ks,B,6);if(st.p!=null)st.pv=df?df.pv:1;sig.push({k:key,nm,d:dd(b.bi),st})};   // 구간 근거는 '구간 안 vs 나머지' 차이로 우연인지 따져요
+ const pc=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
+ bk('r20',L.R20,cur.r20,'최근 20일 흐름',bi=>`${pc(cur.r20)}, 과거 차트 중 ${Q5[bi]}`);
+ bk('d60',L.D60,cur.d60,'60일선과의 거리',bi=>`60일선보다 ${cur.d60>=0?'위로':'아래로'} ${Math.abs(cur.d60*100).toFixed(1)}%, ${Q5[bi]}`);
+ bk('vr',L.VR,cur.vr,'거래량',bi=>`최근 5일이 60일 평균의 ${cur.vr.toFixed(1)}배, ${Q5[bi]}`);
+ const vb=anBucket(B,L.SD,sd),rng=ks=>{const o=ks.map(k=>Math.exp(L.O[k])-1).sort((a,b)=>a-b),mu=ks.map(k=>L.MU[k]).sort((a,b)=>a-b),md=ks.map(k=>L.MD[k]).sort((a,b)=>a-b),rg=ks.map(k=>L.MU[k]-L.MD[k]).sort((a,b)=>a-b);return {n:ks.length,p10:qtl(o,.1),med:qtl(o,.5),p90:qtl(o,.9),mu:qtl(mu,.5),md:qtl(md,.5),rg:qtl(rg,.5)}};
+ const ra=rng(B),rv=vb?rng(vb.ks):null,rt=rng(top),vq=B.length<150?null:[0,4].map(bi=>{const v=B.map(k=>L.SD[k]).sort((x,y)=>x-y),lo=bi?qtl(v,.8):-Infinity,hi=bi?Infinity:qtl(v,.2);return rng(B.filter(k=>L.SD[k]>lo&&L.SD[k]<=hi)).rg});   // 변동성 하위·상위 20% 차트의 20일 안 고점·저점 차이(근거)
+ const ex=[],seen=new Set();for(const k of top){const ss=SL[L.S[k]],key=ss.id+dStr(ss.d[L.T[k]],false);if(seen.has(key))continue;seen.add(key);ex.push({n:ss.name,d:dStr(ss.d[L.T[k]]),o:Math.exp(L.O[k])-1});if(ex.length===3)break}
+ return {v:2,base,sig,ra,rv,vbi:vb?vb.bi:null,rt,vq,ex,nB:B.length,sd}}
 function anInfo(){const b=$('#bAn'),t=S.an.t;b.querySelector('small').textContent=R.used.an?'결과 다시 보기':t>0?`1장 쓰기 · ${t}장 있음`:rwAd()?'광고 보고 +1장':'+1장 받기';b.disabled=!R.used.an&&S.an.t<=0&&S.an.ad>=3}
 $('#bAn').onclick=()=>{if(!R||R.phase!=='brief')return;if(R.used.an){anModal(R.anRes);return}
  if(S.an.t<=0){roll();if(S.an.ad>=3){toast('오늘 충전은 끝. 출석하면 1장 생김');return}rewardedAd('패턴 분석기 이용권 1장',()=>{S.an.ad++;S.an.t++;save();anInfo()},null,'reward_ticket');return}
  const res=analyze();if(!res){toast('이 차트는 데이터 맨 앞쪽이라 비교할 과거 차트가 모자람. 이용권은 그대로','n');return}
  S.an.t--;save();R.used.an=true;R.anRes=res;anInfo();anModal(R.anRes)};
-function anModal(a){const sgn=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
- modal(`<h2>패턴 분석기 <small style="font:400 14px var(--tx);color:var(--ink2)">참고용</small></h2><p>마지막 10일의 움직임과 가장 닮은 과거 차트 ${a.K}개를 이 차트의 시작일 이전 데이터에서 찾았다. 움직임은 변동성으로 나눠서 비교했다. 아래는 각 차트의 20일 뒤 결과.</p>
- <div class="kv" style="margin-top:12px"><span>20일 뒤 상승 비율</span><b class="${a.up>=.5?'up':'dn'}">${Math.round(a.up*100)}%</b><span>비교 기준 (전체 ${fi(a.bn)}개 평균)</span><b>${Math.round(a.base*100)}%</b><span>중간값</span><b>${sgn(a.med)}</b><span>하위 25% ~ 상위 25%</span><b>${sgn(a.q1)} ~ ${sgn(a.q3)}</b></div>
- <div class="bar" aria-hidden="true"><i style="width:${a.up*100}%;background:var(--red)"></i><i style="width:${100-a.up*100}%;background:var(--blue)"></i></div>
- <p class="anw">과거에 닮은 모양이 다음에도 같은 결과를 낸다는 보장은 없다. 상승 비율이 비교 기준과 비슷하면 사실상 정보가 없는 셈이다.</p>
- <div class="sec"><h3>가장 닮은 과거 차트</h3><table>${a.ex.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.d}</td><td class="${x.o>=0?'up':'dn'}">${sgn(x.o)}</td></tr>`).join('')}</table></div>`)}
-
+function anModal(a){if(!a||a.v!==2){a=analyze();if(!a){toast('분석 결과를 다시 만들 수 없음','n');return}if(R)R.anRes=a}
+ const pc=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%',pp=x=>Math.round(x*100)+'%',p0=a.base.p,lo=Math.min(p0-.2,...a.sig.filter(x=>x.st.p!=null).map(x=>x.st.lo))-.02,hi=Math.max(p0+.2,...a.sig.filter(x=>x.st.p!=null).map(x=>x.st.hi))+.02,X=v=>((v-lo)/(hi-lo)*100).toFixed(1)+'%';
+ const vd=st=>st.p==null?['표본 부족','n']:st.pv<.01?[st.p>p0?'의미 있음: 위쪽':'의미 있음: 아래쪽',st.p>p0?'u':'d']:st.pv<.05?[st.p>p0?'약한 쏠림: 위쪽':'약한 쏠림: 아래쪽','w']:['차이 없음','n'];
+ const pvT=st=>st.p==null?'':st.pv<.001?'p<0.001':'p='+st.pv.toFixed(st.pv<.01?3:2);
+ const strong=a.sig.filter(x=>x.st.p!=null&&x.st.pv<.01),up=strong.filter(x=>x.st.p>p0).length,dn=strong.length-up;
+ const head=!strong.length?'방향: 통계적으로 의미 있는 쏠림 없음':up&&dn?'방향: 근거끼리 엇갈림':`방향: ${up?'위쪽':'아래쪽'}으로 쏠림 (${strong.map(x=>x.nm).join(', ')})`;
+ const sub=!strong.length?'과거 데이터는 롱·숏 어느 쪽도 편들지 않는다. 방향은 직접 판단할 몫이다.':up&&dn?'위쪽과 아래쪽 근거가 함께 나왔다. 어느 한쪽을 믿을 이유가 약하다.':'과거에 이런 차트는 이 방향으로 간 경우가 평균보다 많았다. 그래도 다음 차트가 같다는 보장은 없다.';
+ const row=x=>{const st=x.st,[t,c]=vd(st);return `<div class="anr"><div class="anh"><b>${x.nm}</b><small>${esc(x.d)}</small></div><div class="anv">${st.p==null?'<b>-</b>':`<b>${pp(st.p)}</b><small>${pp(st.lo)}~${pp(st.hi)}</small>`}</div>${st.p==null?'':`<div class="anf" aria-hidden="true"><i class="b0" style="left:${X(p0)}"></i><i class="ci ${c}" style="left:${X(st.lo)};width:calc(${X(st.hi)} - ${X(st.lo)})"></i><i class="pt ${c}" style="left:${X(st.p)}"></i></div>`}<div class="ant ${c}">${t}${st.p==null?'':` <small>${pvT(st)} · ${fi(st.n)}개</small>`}</div></div>`};
+ const rv=a.rv,ra=a.ra,big=rv&&ra.rg>0?rv.rg/ra.rg:null;
+ modal(`<h2>패턴 분석기 <small style="font:400 14px var(--tx);color:var(--ink2)">참고용</small></h2><p class="sm" style="margin:0">이 차트가 시작하기 전에 끝난 과거 차트 ${fi(a.nB)}개만 썼다. 한 종목에서는 20일마다 하나씩 골랐고, 이 차트와 같은 종목은 늘 뺀다.</p>
+ <div class="anc"><b>${head}</b><span>${sub}</span></div>
+ <div class="sec"><h3>20일 뒤 오른 비율 <small>전체 평균 ${pp(p0)} 기준</small></h3><div class="anl">${a.sig.map(row).join('')}</div><p class="sm" style="margin:6px 0 0">막대는 95% 신뢰 범위, 세로줄은 전체 평균이다. 막대가 세로줄에 걸치면 평균과 다르다고 할 수 없다. p는 우연히 이만큼 차이 날 확률이다. 근거 ${a.sig.length}개를 함께 보니 0.01보다 작을 때만 '의미 있음'이라 하고, 0.05보다 작으면 '약한 쏠림'(우연일 수도 있음)이라 한다. 같은 시기 차트끼리 같이 움직이는 것도 오차에 넣었다.${a.sig.length<4?' 데이터 맨 앞쪽 차트라 과거 차트가 적어서 근거 일부는 뺐다.':''}</p></div>
+ <div class="sec"><h3>움직임 폭 <small>20일 동안</small></h3><div class="kv">${rv?`<span>최근 60일 변동성</span><b>과거 차트 중 ${Q5[a.vbi]}</b><span>변동성이 비슷한 차트(${fi(rv.n)}개)</span><b>최대 <i class="up">${pc(rv.mu)}</i> · 최소 <i class="dn">${pc(rv.md)}</i></b><span>20일 뒤 결과 10~90%</span><b>${pc(rv.p10)} ~ ${pc(rv.p90)}</b>`:''}<span>전체 과거 차트</span><b>최대 <i class="up">${pc(ra.mu)}</i> · 최소 <i class="dn">${pc(ra.md)}</i></b></div>
+ <p class="anw">${big?`변동성이 비슷한 차트는 20일 안 고점과 저점 차이가 전체 과거 차트의 ${big.toFixed(1)}배였다. `:''}움직임 폭은 방향과 달리 과거에도 꽤 이어졌다. ${a.vq?`이 데이터에서 변동성 하위 20% 차트는 20일 안 고점과 저점 차이가 중간값 ${(a.vq[0]*100).toFixed(1)}%, 상위 20% 차트는 ${(a.vq[1]*100).toFixed(1)}%였다. `:''}최대·최소는 시작 가격 대비 20일 안에 가장 높이 오른 곳과 가장 깊이 내린 곳의 중간값이다. 레버리지와 손절선을 정할 때 참고하자.</p></div>
+ <div class="sec"><h3>가장 닮은 과거 차트</h3><table>${a.ex.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.d}</td><td class="${x.o>=0?'up':'dn'}">${pc(x.o)}</td></tr>`).join('')}</table></div>`)}
 /* play */
 $('#bEnter').onclick=()=>{if(!R||R.phase!=='brief'||!R.dir)return;const av=avail(),m0=Math.floor(av*R.size);if(m0<MINM)return;
  const s=R.s,p0=s.o[R.e],N0=m0*R.lev;Object.assign(R,{m0,N0,fills:[{p:p0,n:N0}],fees:N0*FEE+(R.lev>10?m0*FUND:0),phase:'play'});
@@ -1942,7 +1990,18 @@ $('#bIpo').onclick=()=>{if(!ipoOn()){toast(lockMsg('ipo'),'n');return}$('#bIpo')
 /* grant / broke */
 function grantGo(){roll();if(S.grant.n>=GRANTMAX){toast('지원금은 하루 1번. 내일 다시 받을 수 있음');return}rewardedAd('개미 재기 지원금 300만 원',()=>{S.grant.n++;S.st.granted=true;S.bal+=GRANT;S.reb=REBN;save();lobby();rewardFX(GRANT,$('#antL'),{sub:'개미 재기 지원금',emoji:['💵','💵','🩹']});setTimeout(()=>toast(`재기 기간: 다음 ${REBN}판은 레버리지 ${REBLEV}배까지만`,'n'),1800)},null,'reward_grant')}
 $('#bGrant').onclick=grantGo;
-function broke(){roll();const left=GRANTMAX-S.grant.n,more=[!attState().claimed?'오늘 출석 보상 아직 안 받음.':'',ipoOn()&&(S.ipo.free>0||S.ipo.ad<2)?'공모주 청약 보상도 남아 있음.':'',!(S.daily.day===todayKey()&&S.daily.res)?`오늘의 차트는 관망만 해도 완료 보상 ${man(dailyAmt())}.`:''].filter(Boolean);modal(`<h2>계좌가 바닥났다</h2><p>증거금으로 쓸 10만 원도 안 남음.</p><div class="mrow">${left>0?`<button class="big" id="bk">${rwPre()}지원금 300만 원 받기</button><p style="font-size:14px;color:var(--ink2);margin:0;text-align:center">하루 1번. 받으면 다음 ${REBN}판은 레버리지 ${REBLEV}배까지만.</p>`:'<p>오늘 지원금은 이미 받음. '+(more.length?more.join(' '):'내일 출석하면 보상이 다시 들어옴.')+'</p>'}<button class="link" data-close>닫기</button></div>`);const b=$('#bk');if(b)b.onclick=()=>{closeModal();grantGo()}}
+/* 바닥남 창 (12/21): 오늘 남은 보상을 버튼으로 바로 데려가요(지원금 → 출석 → 공모주 → 오늘의 차트). 새로 주는 돈은 없고 하루 한도도 그대로라 밸런스는 안 바뀌어요.
+   받을 수 있는 돈을 먼저 채워야 오늘의 차트에서 제대로 걸 수 있어서 이 순서예요. 다 받았으면 내일 0시에 다시 생기는 것만 알려 줘요 */
+function brokeActs(){const t=todayKey(),A=[],at=attState(),b0=netW(),dDone=S.daily.day===t&&!!S.daily.res,gDone=!!(S.gday&&S.gday.day===t&&S.gday.res),gst=guestDay();
+ if(GRANTMAX-S.grant.n>0)A.push({k:'grant',t:`${rwPre()}지원금 ${man(GRANT)} 받기`,s:`하루 1번. 받으면 다음 ${REBN}판은 레버리지 ${REBLEV}배까지만`,go:grantGo});
+ if(!at.claimed){const cur=at.broken&&!at.ins?1:S.att.streak+1;A.push({k:'att',t:'출석 보상 받기',v:'+'+man(attAmt(((cur-1)%7)+1,cur,b0)),go:()=>attModal()})}
+ if(ipoOn()&&(S.ipo.free>0||S.ipo.ad<2))A.push({k:'ipo',t:'공모주 청약',v:S.ipo.free>0?`무료 1번 · 최대 +${man(ipoAmt(IPO[0].r))}`:`${rwPre()}${2-S.ipo.ad}번 남음`,go:ipoModal});
+ if(gst?!gDone:!dDone)A.push({k:'daily',t:gst?'어제의 차트 하기':'오늘의 차트 하기',v:`끝내면 +${man(dailyAmt())}`,go:()=>startRound(gst?'gday':'daily')});   // 관망만 해도 끝낸 것으로 쳐요
+ return A}
+function broke(){roll();const A=brokeActs(),b0=netW(),at=attState(),nx=(at.claimed?S.att.streak:at.broken&&!at.ins?1:S.att.streak+1)+1,ta=attAmt(((nx-1)%7)+1,nx,b0),[a0,...rest]=A;   // 내일 출석: 오늘 받았거나 받는다고 보고 그다음 날ops('bk:open');ops('bk:n:'+A.length);
+ const tm=`내일 0시(${untilMidnight()} 뒤)에 다시: 출석 +${man(ta)}, 지원금 ${man(GRANT)}, 공모주 무료 1번`;
+ modal(`<h2>계좌가 바닥났다</h2><p>증거금으로 쓸 ${man(MINM)}도 안 남음.${A.length?' 오늘 남은 보상으로 바로 채우기.':' 오늘 받을 수 있는 보상은 다 받음.'}</p><div class="mrow">${a0?`<button class="big" data-bk="0">${a0.t}${a0.v?` <small class="bkv">${a0.v}</small>`:''}</button>${a0.s?`<p class="bks">${a0.s}</p>`:''}`:''}${rest.map((x,i)=>`<button class="chip bkr" data-bk="${i+1}"><b>${x.t}</b><span>${x.v||''}</span></button>`).join('')}<p class="bks">${tm}</p><button class="link" data-close>닫기</button></div>`);
+ $('#sheet').querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{const x=A[+b.dataset.bk];if(!x)return;ops('bk:go:'+x.k);closeModal();x.go()})}
 
 /* shop */
 let CONF=null;   // 비싼 물건은 한 번 더 눌러야 사져요
@@ -3061,7 +3120,7 @@ function bootFail(e){BOOT.fail();const msg=String(e&&e.message||e||''),m=$('#boo
   :local&&/HTTP 404/.test(msg)?'아직 시세 파일 없음.<small><code>python3 tools/preview.py</code>로 열면 공공데이터포털 인증키로 시세를 받아 web 폴더에 넣은 뒤 열어 줌.</small>'
   :'시세 데이터 불러오기 실패.<small>인터넷 연결을 확인하고 다시 시도. ('+esc(msg.slice(0,120))+')</small>';
  if(!file&&!$('#bootRetry')){const b=document.createElement('button');b.id='bootRetry';b.textContent='다시 시도';b.onclick=()=>location.reload();m.after(b)}}
-/*@hook*/if(/[?&]test\b/.test(location.search))window.__gj={S:()=>S,R:()=>R,nnSync,nickScene,modeScene,antSVG,ACH:()=>ACH,ACC:()=>ACC,achGrant,achCheck,recModal,CHARS,SKINS,applySkin,shopModal,attModal,lobby,setS:o=>{S=o},SER,SCEN,META:()=>META,STK:()=>STK,STATS:()=>STATS,MAN:()=>MAN,LIVE:()=>LIVE,OP:()=>OP,opFlush,TUT,AD,HOUSE:()=>HOUSE,ensure:ensureSeries,winIn,rewardFX,story,coach,daily:t=>dailyScen(t),pickRound,safeScen,rcLoad,RC:()=>RC,dailyPin,startBoard,kAdd,achNext,tierX,dailyAmt,shareText,shareURL,shareModal,card,gateUI,sdGet,sdPend,sdOffer,sdPlayed,startRound,thHTML,thCnt,thCheck,frLg,seaFrLine,rkSlim,newDev,devId,rkBox,runTutorial,tutAbort,ttlInfo,seaRoll,seaGrant,seaClaim,rankModal,seaHTML,SEAJ:()=>SEAJ,seaTier,misCheck,seaMis,misPg,ops,acct:()=>ACCT,setAcct:a=>{ACCT=a;acctSave()},AUTH:()=>AUTH,setAuth:a=>{AUTH=a},authCfg,acctSheet,acctManage,cloudPush,cloudCheck,cloudChoose,cloudFP,gDay,gdName,linkBonus,todayKey,kstHour,
+/*@hook*/if(/[?&]test\b/.test(location.search))window.__gj={S:()=>S,R:()=>R,nnSync,nickScene,modeScene,antSVG,ACH:()=>ACH,ACC:()=>ACC,achGrant,achCheck,recModal,CHARS,SKINS,applySkin,shopModal,attModal,lobby,setS:o=>{S=o},SER,SCEN,META:()=>META,STK:()=>STK,STATS:()=>STATS,MAN:()=>MAN,LIVE:()=>LIVE,OP:()=>OP,opFlush,TUT,AD,HOUSE:()=>HOUSE,ensure:ensureSeries,winIn,rewardFX,story,coach,daily:t=>dailyScen(t),pickRound,safeScen,rcLoad,RC:()=>RC,dailyPin,broke,brokeActs,analyze,anModal,anStat,anDiff,LIB:()=>LIB,setR:x=>{R=x},startBoard,kAdd,achNext,tierX,dailyAmt,shareText,shareURL,shareModal,card,gateUI,sdGet,sdPend,sdOffer,sdPlayed,startRound,thHTML,thCnt,thCheck,frLg,seaFrLine,rkSlim,newDev,devId,rkBox,runTutorial,tutAbort,ttlInfo,seaRoll,seaGrant,seaClaim,rankModal,seaHTML,SEAJ:()=>SEAJ,seaTier,misCheck,seaMis,misPg,ops,acct:()=>ACCT,setAcct:a=>{ACCT=a;acctSave()},AUTH:()=>AUTH,setAuth:a=>{AUTH=a},authCfg,acctSheet,acctManage,cloudPush,cloudCheck,cloudChoose,cloudFP,gDay,gdName,linkBonus,todayKey,kstHour,
  play:(id,mode)=>{const sc=SCEN.find(x=>x.id===id);return startRound(mode||'quick',fromScen(sc))},win:(sid,e)=>startRound('quick',{sid,e,scen:null}),quick:()=>startRound('quick'),analyze:()=>analyze(),liqP:()=>liqP(),eq:p=>eq(p),interstitial:n=>interstitial(n||(()=>{})),rewarded:(l,a,b)=>rewardedAd(l||'test',a||(()=>{}),b||(()=>{})),btn:()=>btnState(),live:()=>liveUI(),menu:j=>setModal(j)};/*@/hook*/
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
