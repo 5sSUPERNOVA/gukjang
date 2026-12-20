@@ -33,7 +33,7 @@
   원자료는 수정 전 가격이라, 그날 종가와 '대비'로 거꾸로 구한 기준가가 전날 종가와 다르면(액면분할, 무상증자 등)
   그 비율만큼 이전 가격을 고쳐 수정주가를 만들어요. 고친 뒤에도 하루 ±31%를 넘는 날이 남으면 로그에 '확인 필요'로 적어요.
 """
-import argparse, base64, csv, datetime as dt, glob, gzip, json, math, os, re, sys, time, urllib.error, urllib.request
+import argparse, base64, csv, datetime as dt, glob, gzip, hashlib, json, math, os, re, sys, time, urllib.error, urllib.request
 
 START = "20200102"   # 금융위원회 공공데이터가 2020년 1월부터 있어요
 SCEN = [  # 시나리오에 쓰는 종목 (거래대금 순위와 관계없이 항상 포함): 코드, 설명, 시작일
@@ -41,6 +41,22 @@ SCEN = [  # 시나리오에 쓰는 종목 (거래대금 순위와 관계없이 �
  ("005490","철강·소재",START),("001570","화학",START),("019170","제약",START),("096530","진단·바이오",START),
  ("011200","해운",START),("016710","도시가스 지주회사",START),("006740","제지",START),("065350","전자부품",START),
  ("035720","인터넷 플랫폼",START),("042700","반도체 장비",START),("068270","바이오",START),("294630","초전도 선재",START)]
+# 오늘의 차트 사건 차트(src/scenarios.json)에 나오는 다른 종목은 거래대금 순위와 관계없이 늘 넣어요. 종목 목록은 scenarios.json에서 읽고,
+# 첫 화면 파일(data.json)이 아니라 종목 파일(s/코드.json)로 따로 받아요(그 차트를 할 때만 받으니 첫 화면이 무거워지지 않아요).
+# 아래는 결과 화면에 보이는 업종 설명이에요. 새 사건 차트에 새 종목을 넣으면 여기에도 한 줄 넣어요(없으면 로그에 적어요).
+SCEN_HINT = {
+ "000100": "제약", "000270": "자동차", "000810": "보험", "003230": "식품", "005380": "자동차", "006800": "증권", "007660": "반도체 기판",
+ "008930": "제약 지주", "009410": "건설", "009830": "태양광·화학", "010130": "비철금속", "010140": "조선", "010950": "정유",
+ "012450": "방산·항공", "015760": "전력 공기업", "018260": "IT 서비스", "020560": "항공", "028260": "지주·건설", "028300": "바이오",
+ "034020": "발전 설비", "036460": "가스 공기업", "036570": "게임", "038500": "시멘트", "039130": "여행", "039490": "증권",
+ "041510": "엔터테인먼트", "042660": "조선", "047040": "건설", "051910": "화학·배터리", "053300": "인증 보안", "064260": "전자결제",
+ "064350": "방산·철도", "065450": "방산 부품", "066570": "가전·전장", "079550": "방산", "087010": "바이오", "090430": "화장품",
+ "100790": "벤처캐피털", "112040": "게임", "128940": "제약", "138040": "금융지주", "180640": "항공 지주", "196170": "바이오",
+ "226950": "바이오", "247540": "2차전지 소재", "249420": "제약", "259960": "게임", "263750": "게임", "277810": "로봇",
+ "278470": "화장품·미용기기", "285130": "화학·제약", "293490": "게임", "298380": "바이오", "302440": "백신",
+ "307950": "자동차 소프트웨어", "328130": "의료 AI", "352820": "엔터테인먼트", "377300": "인터넷 금융", "440110": "반도체 설계",
+ "454910": "로봇"}
+SCEN_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "scenarios.json")
 INDEX = [("KOSPI","코스피","index","지수","국내 대표 지수"),("KOSDAQ","코스닥","index","지수","국내 성장주 지수"),
          ("KPI200","코스피200","future","선물","지수선물 (코스피200 지수 기준)")]
 CRYPTO = [("BTCUSDT","bitcoin","비트코인","가상자산, 24시간 시장",100,"20200101",None),
@@ -67,6 +83,11 @@ EIA_API = os.environ.get("EIA_API_BASE", "https://api.eia.gov/v2").rstrip("/")
 EIA_TABLE = os.environ.get("EIA_TABLE_URL", "https://www.eia.gov/dnav/pet/hist/RWTCD.htm")
 
 def log(*a): print(*a, flush=True)
+def scen_extra(core):
+    """사건 차트에 나오는 종목 코드 가운데 SCEN(첫 화면 파일)에 없는 것."""
+    try: L = json.load(open(SCEN_JSON, encoding="utf-8"))
+    except Exception as e: log("  사건 차트 목록(src/scenarios.json)을 못 읽었어요:", e); return []
+    return sorted({str(x.get("s", "")) for x in L if re.fullmatch(r"\d{6}", str(x.get("s", ""))) and str(x.get("s")) not in core})
 class Stop(Exception): pass
 def get(url, headers=None, tries=4, timeout=60):
     for t in range(tries):
@@ -316,7 +337,8 @@ def main():
     top = scores[: a.top]; rank = {c: (i + 1, v) for i, (v, c) in enumerate(top)}
     if not top: log("STOP: 순위를 매길 종목이 없어요"); return 2
     log(f"순위 계산 {len(scores)}종목, 상위 {len(top)}, 커트라인 {top[-1][0]/1e8:,.0f}억")
-    scen_ids = {s[0] for s in SCEN}; need = set(rank) | scen_ids
+    scen_ids = {s[0] for s in SCEN}; extra = scen_extra(scen_ids); need = set(rank) | scen_ids | set(extra)
+    if extra: log(f"사건 차트 종목 {len(extra)}개 (순위 밖 {sum(1 for c in extra if c not in rank)}개는 종목 파일로만 넣어요)")
     hist, idx, sectors = {c: [] for c in need}, {}, {}
     for d, p in sdays:
         if d < START: continue
@@ -421,6 +443,7 @@ def main():
 
     others = [o if len(o) > 8 else o + ({},) for o in others]
     version = asof + "|" + "|".join(f"{o[0]}:{o[7][-1][0]}" for o in others) + "|cb:" + ",".join(cb.get("코스피", []) + cb.get("코스닥", []))[-60:]
+    version += "|sc:" + hashlib.sha1(json.dumps([sorted(scen_ids | set(extra)), SCEN_HINT], sort_keys=True).encode()).hexdigest()[:8]   # 사건 차트 종목이 바뀌면 시세가 그대로여도 다시 만들어요
     if a.prev and os.path.exists(a.prev) and not a.force:
         try:
             if json.load(open(a.prev, encoding="utf-8")).get("version") == version: log("NO_UPDATE: 바뀐 데이터가 없어요"); return 0
@@ -445,8 +468,17 @@ def main():
     for v, code in top:
         if code in scen_ids or not hist.get(code): continue
         ints = to_ints(hist[code]); r = info[code]
-        rec = {"id": code, "name": r.get("name", code), "kind": "stock", "mkt": r.get("mkt", ""), "hint": sectors.get(code, ""), "unit": "원", "scale": 1, "co": 0, "lim": 0.3, "d0": ints[0][0], "n": len(ints), "b": encode(ints)}
+        rec = {"id": code, "name": r.get("name", code), "kind": "stock", "mkt": r.get("mkt", ""), "hint": SCEN_HINT.get(code) or sectors.get(code, ""), "unit": "원", "scale": 1, "co": 0, "lim": 0.3, "d0": ints[0][0], "n": len(ints), "b": encode(ints)}
         f = f"s/{code}.json"; files.append(f); wjson(os.path.join(a.out, f), rec); meta.append(smeta(code, ints, f))
+    for code in extra:   # 순위 밖 사건 차트 종목: 빠른 매매에는 안 나오고(scenOnly) 그 사건 차트를 할 때만 받아요
+        if code in rank: continue
+        rows = hist.get(code, [])
+        if len(rows) < 30: log(f"  사건 차트 종목 {code} 데이터 없음 (국내 시세 저장소에 이 종목이 있는지 확인)"); continue
+        ints = to_ints(rows); r = info.get(code, {})
+        rec = {"id": code, "name": r.get("name", code), "kind": "stock", "mkt": r.get("mkt", ""), "hint": SCEN_HINT.get(code) or sectors.get(code, ""), "unit": "원", "scale": 1, "co": 0, "lim": 0.3, "d0": ints[0][0], "n": len(ints), "b": encode(ints)}
+        f = f"s/{code}.json"; files.append(f); wjson(os.path.join(a.out, f), rec); meta.append(smeta(code, ints, f, True))
+    nohint = [c for c in extra if c not in SCEN_HINT]
+    if nohint: log("  사건 차트 종목 설명(SCEN_HINT)이 없어요: " + ", ".join(nohint))
     for sid, name, kind, mkt, hint, scale, co, rows, ext in others:
         ints = to_ints(rows, scale, bool(co))
         rec = {"id": sid, "name": name, "kind": kind, "mkt": mkt, "hint": hint, "unit": UNIT[kind], "scale": scale, "co": co, "lim": ext.get("lim", 0), "d0": ints[0][0], "n": len(ints), "b": encode(ints)}
