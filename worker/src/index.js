@@ -20,6 +20,9 @@
                       게임 주소#gjreset=ok(또는 #gjdel=ok)로 돌려보내요. 끊기가 안 되면 아무것도 지우지 않고 #gjreset_err=…
    - POST /v1/friends 친구(12/20, 서버 5판). 계정끼리 친구 코드(8자리)로 서로 친구가 돼요. what: list(친구와 그날 결과), add(코드로 맺기), del(끊기), code(코드 새로 받기).
                       오늘의 차트 결과는 내가 그 차트를 끝낸 뒤에만 숫자가 보여요(친구 결과를 보고 미리 고르지 못하게). 친구는 50명까지
+   - 같은 기기 규칙(12/20, 서버 7판): 한 기기에서는 하루에 계정 하나만 오늘의 차트 순위표에 올라가요. 그날 같은 기기를 쓴 계정끼리는(로그인·결과 올리기·
+                      기록 맡기기 때 게임이 보낸 익명 기기 번호로 봐요) 먼저 낸 계정만 순위표·시즌 점수에 들어가고, 늦게 낸 계정은 '했으면 몇 등'만 받아요(xdev).
+                      계정 초기화로 기기 번호가 바뀌어도 그날(과 전날) 기록은 새 기기 번호로 옮겨 둬요(ndev). 이 기록(날짜, 기기 번호, 계정 번호, 먼저 냈는지)은 사흘 뒤 지워요
    - GET  /health, /v1/selftest   배포 확인용
    오늘의 차트: 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정)을 게임과 같이 읽어요. 그날의 시나리오와 정산할 차트 구간이 들어 있어서
    서버는 요청마다 작은 파일 하나만 보고 확인·정산해요. 파일이 아직 없는 날만 예전처럼 시세 파일로 계산해요(게임도 같은 규칙으로 계산해요).
@@ -29,7 +32,8 @@
    시즌 점수(달, 기기 번호, 닉네임, 칭호, 점수, 참가 일수)는 다음 달 말까지 두고 지워요. 운영 통계는 날짜별 항목 합계만 400일 둬요.
    계정(12/20): 계정 번호(서비스 회원 번호의 HMAC), 어느 서비스인지, 만든 때·마지막으로 쓴 때, 자동 닉네임, 연결 보상을 받았는지, 서버에 맡긴 게임 기록.
    400일 동안 안 쓰면 지워요. 계정을 지우면 그 계정의 결과·시즌 점수·닉네임·기록도 같이 지워요. 결과·시즌 점수의 '기기 번호' 칸에는 계정 번호가 들어가요.
-   친구(12/20): 내 친구 코드와 친구 목록(서로의 계정 번호, 맺은 때). 계정을 지우거나 계정이 지워지면 같이 지워요. 친구에게는 계정 번호 대신 서버가 만든 다른 번호만 보내요. */
+   친구(12/20): 내 친구 코드와 친구 목록(서로의 계정 번호, 맺은 때). 계정을 지우거나 계정이 지워지면 같이 지워요. 친구에게는 계정 번호 대신 서버가 만든 다른 번호만 보내요.
+   친구 리그(12/20, 서버 7판): 친구 목록을 물을 때 lg: 1이면 나와 친구들의 이달 시즌 점수(두 순위표)를 같이 줘요. 시즌 순위표와 같은 점수예요. */
 import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
@@ -37,7 +41,7 @@ import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST } = settle;
-const VERSION = 6, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 7, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -55,7 +59,7 @@ const FMAX = 50, FTRY = 20, FCH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 친�
 const NNDEV = 20, NNIP = 80;   // 닉네임 맡기 시도: 하루에 기기마다 20번, 같은 인터넷 연결 80번까지(서버 메모리에서만 세요)
 const nnIn = v => typeof v === 'string' ? v.normalize('NFC').trim().slice(0, 40) : '';   // 게임이 보낸 이름(검사는 stNnBad로)
 const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
-const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([atm]|[ro][1-6])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미), t(예전 시즌 상위 10%), m(시즌 미션 완주), r1~6(수익률 시즌 등급), o1~6(1배 기준 시즌 등급)
+const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([athm]|[ro][1-6])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미), t(예전 시즌 상위 10%), h(이달의 주제, 12/20), m(시즌 미션 완주), r1~6(수익률 시즌 등급), o1~6(1배 기준 시즌 등급)
 const ttlOf = v => {
   if (typeof v !== 'string') return '';
   if (TTL.has(v)) return v;
@@ -74,6 +78,7 @@ const lastDay = m => addDay((m % 100 === 12 ? m + 89 : m + 1) * 100 + 1, -1);   
 const SEA_M0 = monOf(ST.S0), OPSMAX = 500, OPSKEYS = 600, OPSKEEP = 400;
 const RKDIAG = /^(rk:(ok|client|fail:[0-9a-zA-Z ._-]{1,24}|env:[a-z]{1,8}|pr:[a-z]{1,8})|u:(pf|rk):[a-z]{1,6}(:[0-9a-zA-Z ._-]{1,24})?)$/;   // selftest에 보여 주는 순위표 올리기 진단: 게임이 센 결과(rk:)와 서버가 센 주소 종류별 요청(u:pf 허락 묻기, u:rk 올리기). 기기·IP는 없어요
 const OPKEY = /^[a-tv-z]{1,2}(:[0-9a-zA-Z가-힣ㄱ-ㅎ ._-]{1,30}){1,4}$/;   // 게임이 세는 항목 이름(u:로 시작하는 건 서버가 세요)
+const ageKey = a => (a < 0 ? 'na' : a <= 7 ? String(a) : a <= 13 ? '8-13' : a === 14 ? '14' : a <= 29 ? '15-29' : a === 30 ? '30' : a <= 89 ? '31-89' : '90+');   // 처음 온 날부터 며칠째 칸(12/20)
 
 function cors(req) {
   const o = req.headers.get('origin') || '';
@@ -197,10 +202,11 @@ function cleanActs(a) {
 }
 const rank = env => env.RANK.get(env.RANK.idFromName('rank-v1'));
 
-/* 받는 날: 오늘, 어제(새벽 3시까지), 내일(밤 9시부터: 기기 시계가 조금 빠른 경우). 손님 '어제의 차트'는 순위표가 닫힌 날(7일 안)만 */
+/* 받는 날: 오늘, 어제(새벽 3시까지), 내일(밤 9시부터: 기기 시계가 조금 빠른 경우). 손님 '어제의 차트'와 공유받은 지난 차트는 순위표가 닫힌 날(GUESTD일 안)만 */
+const GUESTD = 30;
 function dayWhy(day, now, guest) {
   const t0 = kst(now), y0 = kst(now - DAY), yOpen = kst(now - GRACE) === y0;
-  if (guest) return day < t0 && day >= addDay(t0, -7) && !(day === y0 && yOpen) ? '' : 'open';
+  if (guest) return day < t0 && day >= addDay(t0, -GUESTD) && !(day === y0 && yOpen) ? '' : 'open';
   if (day === t0) return '';
   if (day === y0) return yOpen ? '' : 'late';
   if (day === kst(now + DAY)) return kst(now + GRACE) === day ? '' : 'day';
@@ -223,11 +229,11 @@ async function submit(req, env) {
   let r = null;
   if (dir) { const { s, e } = ent ? ent.ch : await chart(env, sc); r = stSim(s, e, dir, lev, cleanActs(b.acts)); if (!Number.isFinite(r.roi)) return bad(req, 'sim'); }
   if (dry) { const v = await rank(env).view(day, sc.id, ''), res = json(req, { ok: true, dry: true, roi: r ? r.roi : null, n: v.n }); res.gj = 'dry'; return res; }
-  const row = { day, scen: sc.id, dev: DEVRE.test(dev) ? dev : '', nick: DEVRE.test(dev) ? stNick(dev, nk) : '', nn: nnIn(b.nn), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };
+  const row = { day, scen: sc.id, dev: DEVRE.test(dev) ? dev : '', hw: DEVRE.test(dev) ? dev : '', nick: DEVRE.test(dev) ? stNick(dev, nk) : '', nn: nnIn(b.nn), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };   // hw: 계정으로 내도 남겨 두는 기기 번호(같은 기기 규칙)
   const out = await rank(env).submit(row, req.headers.get('cf-connecting-ip') || '', tok, guest);
   if (r && b.roi != null && Math.abs(+b.roi - r.roi) > 1e-6) out.diff = true;   // 게임 화면과 서버 계산이 다르면 알려 줘요(고칠 곳 찾기용)
   const st = out.ok ? 200 : out.err === 'limit' ? 429 : out.err === 'auth' || out.err === 'login' ? 401 : 400;
-  const res = json(req, out, st); res.gj = out.ok ? (out.guest ? 'guest' : out.dup ? 'dup' : 'ok') : String(out.err || 'x'); return res;
+  const res = json(req, out, st); res.gj = out.ok ? (out.guest ? 'guest' : out.xdev ? 'xdev' : out.dup ? 'dup' : 'ok') : String(out.err || 'x'); return res;
 }
 async function view(req, env, url) {
   const day = +url.searchParams.get('day'), sc = SC.get(url.searchParams.get('scen') || ''), dev = url.searchParams.get('dev') || '';
@@ -250,8 +256,9 @@ async function opsPost(req, env) {   // 게임이 하루 횟수를 보내요(sen
   const c = {}; let n = 0;
   if (b.c && typeof b.c === 'object') for (const k of Object.keys(b.c)) { if (n >= 60) break; const x = Math.floor(+b.c[k]); if (OPKEY.test(k) && x >= 1 && x <= 5000) { c[k] = x; n++; } }
   const first = b.first === 1 || b.first === true, g = Math.floor(+b.gap), gap = b.v === 2 && first && g >= 0 && g <= 3650 ? g : null;
+  const ag = Math.floor(+b.age), age = first && b.age != null && Number.isFinite(ag) && ag >= -1 && ag <= 3650 ? ag : null;   // 처음 온 날부터 며칠째(12/20). -1: 예전부터 하던 기기라 모름
   const plat = ['web', 'ios', 'android'].includes(b.plat) ? b.plat : 'web';
-  return json(req, await rank(env).ops(day, plat, first, gap, c, req.headers.get('cf-connecting-ip') || ''));
+  return json(req, await rank(env).ops(day, plat, first, gap, c, req.headers.get('cf-connecting-ip') || '', age));
 }
 async function same(a, b) {   // 비밀 값 비교 (해시끼리, 걸리는 시간이 같게)
   const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
@@ -312,19 +319,19 @@ async function authClaim(req, env) {
   const out = await rank(env).authClaim(code, v, DEVRE.test(dev) ? dev : '', nk);
   const res = json(req, out, out.ok ? 200 : 400); res.gj = out.ok ? (out.first ? 'new' : 'again') : out.err; return res;
 }
-async function resetPost(req, env) {   // 계정 초기화 {dev, tok?}
+async function resetPost(req, env) {   // 계정 초기화 {dev, tok?, ndev?}. ndev: 초기화 뒤 이 기기가 쓸 새 기기 번호(같은 기기 규칙을 이어 가요)
   const b = await readBody(req, 2048); if (!b) return bad(req, 'json');
-  const dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '', tok = tokIn(b);
+  const dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '', tok = tokIn(b), nd = DEVRE.test(String(b.ndev || '')) ? String(b.ndev) : '';
   if (!dev && !tok) return bad(req, 'dev');
-  const out = await rank(env).reset(dev, tok);
+  const out = await rank(env).reset(dev, tok, nd);
   const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : 400); res.gj = out.ok ? (out.acct ? 'acct' : 'dev') : out.err; return res;
 }
 async function unlinkPost(req, env, url) {   // 서비스 쪽 연결까지 끊는 초기화·지우기 시작 {tok, dev, x, ret}
   const b = await readBody(req, 2048); if (!b) return bad(req, 'json');
-  const x = b.x === 'reset' || b.x === 'del' ? b.x : '', ret = retOk(String(b.ret || '')), dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '';
+  const x = b.x === 'reset' || b.x === 'del' ? b.x : '', ret = retOk(String(b.ret || '')), dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '', nd = DEVRE.test(String(b.ndev || '')) ? String(b.ndev) : '';
   if (!x || !ret) return bad(req, 'arg');
   const tok = tokIn(b); if (!tok) return json(req, { ok: false, err: 'auth' }, 401);
-  const out = await rank(env).unlinkStart(tok, dev, x, ret, apiBase(env, url), typeof b.tu === 'string' ? b.tu : '');
+  const out = await rank(env).unlinkStart(tok, dev, x, ret, apiBase(env, url), typeof b.tu === 'string' ? b.tu : '', nd);
   const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : 400); res.gj = out.ok ? x : out.err; return res;
 }
 async function acctPost(req, env, what) {   // bonus · delete · save · load: 모두 토큰이 있어야 해요
@@ -488,6 +495,11 @@ export class Rank extends DurableObject {
     /* 6: 계정 초기화 (12/20). wipe: 초기화한 계정 번호와 그날(2일 뒤 지워요). 그날까지의 오늘의 차트는 그 계정으로 다시 받지 않아요(미리 보고 다시 하기 막기) */
     this.sql.exec('CREATE TABLE IF NOT EXISTS wipe (acct TEXT PRIMARY KEY, day INTEGER NOT NULL, t INTEGER NOT NULL)');
     if (+(this.meta('schema') || 1) < 6) this.meta('schema', 6);
+    /* 7: 같은 기기 규칙 (12/20). dday: 그날 그 기기를 쓴 계정(s 1이면 그 계정이 그날 순위표에 결과를 냈어요), dx: 같은 기기 규칙으로 순위표에서 뺀 계정과 날. 사흘 뒤 지워요 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS dday (day INTEGER NOT NULL, dev TEXT NOT NULL, acct TEXT NOT NULL, s INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, PRIMARY KEY (day, dev, acct))');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS dday_acct ON dday (day, acct)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS dx (day INTEGER NOT NULL, acct TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (day, acct))');
+    if (+(this.meta('schema') || 1) < 7) this.meta('schema', 7);
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -520,6 +532,7 @@ export class Rank extends DurableObject {
     this.sql.exec('DELETE FROM nick WHERE t < ? AND dev NOT LIKE ?', Date.now() - KEEP * DAY, 'u%');   // 35일 동안 안 쓴 기기 이름은 풀어요(계정 이름은 계정이 있는 동안 둬요)
     this.sql.exec('DELETE FROM acode WHERE t < ?', Date.now() - 3600e3);
     this.sql.exec('DELETE FROM wipe WHERE day < ?', kst(Date.now() - 2 * DAY));   // 초기화 표시는 2일만
+    this.sql.exec('DELETE FROM dday WHERE day < ?', kst(Date.now() - 3 * DAY)); this.sql.exec('DELETE FROM dx WHERE day < ?', kst(Date.now() - 3 * DAY));   // 같은 기기 기록은 사흘만
     for (const r of this.sql.exec('SELECT id FROM acct WHERE t < ?', Date.now() - ACCKEEP * DAY).toArray()) this.acctDel(r.id);   // 400일 동안 안 쓴 계정
   }
   /* ---------- 월 시즌 ---------- */
@@ -543,7 +556,7 @@ export class Rank extends DurableObject {
       f = d;
     }
   }
-  season(m, dev) {
+  seaL(m) {   // 그 달 시즌 순위(두 순위표). 기억해 두고, 새 결과가 들어오면(ver) 다시 세요
     this.fold();
     const sf = this.sfin(), last = lastDay(m), fin = sf >= last, key = sf + '|' + (fin ? 0 : this.ver);
     let L = this.SL.get(m);
@@ -564,6 +577,11 @@ export class Rank extends DurableObject {
       L = { key, arr, arr1, idx: new Map(arr.map((x, i) => [x.dev, i])), idx1: new Map(arr1.map((x, i) => [x.dev, i])) };
       this.SL.set(m, L); while (this.SL.size > 2) this.SL.delete(this.SL.keys().next().value);
     }
+    L.fin = fin;
+    return L;
+  }
+  season(m, dev) {
+    const L = this.seaL(m), fin = L.fin, last = lastDay(m);
     const A = L.arr, B = L.arr1, n = A.length;
     const rkIn = (X, k, i) => { let a = 0, b = i; while (a < b) { const q = (a + b) >> 1; if (X[q][k] > X[i][k]) a = q + 1; else b = q; } return a + 1; };   // 점수가 같으면 같은 순위
     const o = { ok: true, m, final: fin, n, from: m === SEA_M0 ? ST.S0 : m * 100 + 1, to: last, days: stSeaDays(m), tiers: stTierPts(m),
@@ -579,7 +597,7 @@ export class Rank extends DurableObject {
     return o;
   }
   /* ---------- 운영 통계 ---------- */
-  ops(day, plat, first, gap, c, ip) {
+  ops(day, plat, first, gap, c, ip, age) {
     const t = kst(Date.now());
     if (!this.OPL || this.OPL.day !== t) this.OPL = { day: t, m: new Map() };   // IP별 하루 횟수 상한(메모리에서만 세고 저장하지 않아요)
     const k0 = this.OPL.m.get(ip) || 0; this.OPL.m.set(ip, k0 + 1);
@@ -593,6 +611,7 @@ export class Rank extends DurableObject {
     if (first) {   // 그 기기의 그날 첫 보고: 방문 기기 수, 새 기기, 지난 방문에서 며칠 만에 왔는지(게임이 계산해서 보내요)
       add('u:dau', 1); add('u:dau:' + plat, 1);
       if (gap != null) add(gap === 0 ? 'u:new' : gap === 1 ? 'u:ret1' : gap <= 7 ? 'u:ret7' : 'u:back', 1);
+      if (age != null) add('u:age:' + ageKey(age), 1);   // 처음 온 날부터 며칠째 온 기기 수(기기 번호 없이 칸 합계만)
     }
     this.sql.exec('INSERT INTO ops (day, c) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET c = excluded.c', day, JSON.stringify(C));
     this.clean();
@@ -651,7 +670,7 @@ export class Rank extends DurableObject {
   async nick(dev, nn, auto, ip, tok) {
     const now = Date.now(), day = kst(now);
     let fresh = null;
-    if (tok) { const w = await this.who(tok, now); if (!w) return { ok: false, err: 'auth' }; dev = w.id; auto = w.auto || auto; fresh = w.fresh; }   // 계정 이름
+    if (tok) { const w = await this.who(tok, now); if (!w) return { ok: false, err: 'auth' }; if (dev) this.dTouch(day, dev, w.id, now); dev = w.id; auto = w.auto || auto; fresh = w.fresh; }   // 계정 이름(기기 번호는 같은 기기 규칙에만)
     const cur = this.nickOf(dev), done = o => (fresh ? Object.assign(o, { tok: fresh }) : o);
     if (!nn) {   // 자동 닉네임으로 돌아가기
       if (cur) { this.sql.exec('DELETE FROM nick WHERE dev = ?', dev); this.rename(dev, auto); }
@@ -684,6 +703,29 @@ export class Rank extends DurableObject {
     if (o) { this.sql.exec('DELETE FROM nick WHERE k = ?', k); this.rename(o.dev, o.auto); }
     return { ok: true, hit: !!o };
   }
+  /* ---------- 같은 기기 규칙 (12/20) ---------- */
+  dTouch(day, dev, acct, now) {   // 그날 이 기기를 이 계정이 썼어요(같은 날 같은 줄은 한 번만 적어요)
+    if (!dev || !acct) return;
+    if (!this.DT || this.DT.day !== kst(now)) this.DT = { day: kst(now), m: new Set() };
+    const k = day + '|' + dev + '|' + acct; if (this.DT.m.has(k)) return;
+    this.sql.exec('INSERT OR IGNORE INTO dday (day, dev, acct, s, t) VALUES (?, ?, ?, 0, ?)', day, dev, acct, now);
+    this.DT.m.add(k); if (this.DT.m.size > 20000) this.DT.m.clear();
+  }
+  dShared(day, acct, dev, now) {   // 그날(과 오늘) 이 계정과 같은 기기를 쓴 다른 계정이 그날 순위표에 먼저 냈는지
+    const t0 = kst(now), d1 = day === t0 ? day : t0;
+    const r = this.sql.exec(`SELECT 1 AS x FROM dday b WHERE b.day = ? AND b.s = 1 AND b.acct <> ? AND b.acct IN (
+        SELECT x.acct FROM dday x WHERE x.day IN (?, ?) AND x.dev IN (SELECT y.dev FROM dday y WHERE y.day IN (?, ?) AND y.acct = ? UNION SELECT ?)) LIMIT 1`, day, acct, day, d1, day, d1, acct, dev || '-').toArray();
+    return r.length > 0;
+  }
+  dxOf(day, acct) { return this.sql.exec('SELECT 1 AS x FROM dx WHERE day = ? AND acct = ?', day, acct).toArray().length > 0; }
+  dOut(row, g, fresh, acct) {   // 같은 기기 규칙으로 뺀 결과: 저장하지 않고 '했으면 몇 등'만(손님 계산과 같아요)
+    const o = board(g, ''), roi1 = roiOne(row);
+    o.xdev = 1; o.nick = row.nick;
+    o.would = row.dir ? { roi: row.roi, roi1, liq: !!row.liq, rank: above(g.rois, row.roi) + 1, rank1: above(g.rois1, roi1) + 1, of: g.rois.length + 1 } : { roi: null, of: g.rois.length };
+    if (fresh) o.tok = fresh;
+    o.fr = this.fcount(acct);
+    return o;
+  }
   async submit(row, ip, tok, guest) {
     const now = Date.now();
     if (guest) return this.would(row, ip);   // 손님 '어제의 차트': 저장하지 않고 그날 순위표에서 몇 등이었을지만 알려 줘요
@@ -697,6 +739,14 @@ export class Rank extends DurableObject {
     else if (!row.dev) return { ok: false, err: 'dev' };
     const nx = this.nickFor(row.dev, row.nn, row.nick, now); row.nick = nx.nick;
     const g = this.group(row.day, row.scen), dup = g.devs.has(row.dev);
+    if (tok && !dup) {   // 같은 기기 규칙: 그날 같은 기기를 쓴 다른 계정이 먼저 냈으면 순위표에 안 올려요
+      this.dTouch(row.day, row.hw, row.dev, now);
+      if (this.dxOf(row.day, row.dev) || this.dShared(row.day, row.dev, row.hw, now)) {
+        this.sql.exec('INSERT OR IGNORE INTO dx (day, acct, t) VALUES (?, ?, ?)', row.day, row.dev, now);
+        const o = this.dOut(row, g, fresh, row.dev); o.nn = nx.nn; if (nx.nnx) o.nnx = nx.nnx;
+        return o;
+      }
+    }
     if (!dup) {
       const ipk = await this.ipKey(row.day, ip), c = this.sql.exec('SELECT n FROM lim WHERE day = ? AND ip = ?', row.day, ipk).toArray();
       if (c.length && c[0].n >= IPMAX) return { ok: false, err: 'limit' };
@@ -704,6 +754,7 @@ export class Rank extends DurableObject {
       this.sql.exec('INSERT INTO lim (day, ip, n) VALUES (?, ?, 1) ON CONFLICT (day, ip) DO UPDATE SET n = n + 1', row.day, ipk);
       add(g, row);
       const ds = this.DS.get(row.day); if (ds) ds.add(row.scen);
+      if (tok) this.sql.exec('INSERT INTO dday (day, dev, acct, s, t) VALUES (?, ?, ?, 1, ?) ON CONFLICT (day, dev, acct) DO UPDATE SET s = 1', row.day, row.hw || 'a:' + row.dev, row.dev, now);   // 이 계정이 그날 먼저 냈어요(초기화해도 사흘 남아요)
       this.ver++;
       this.clean();
     }
@@ -793,18 +844,19 @@ export class Rank extends DurableObject {
       } else this.sql.exec('UPDATE acct SET t = ? WHERE id = ?', now, A);
       if (dev && !this.nickOf(A)) this.sql.exec('UPDATE nick SET dev = ? WHERE dev = ?', A, dev);   // 계정 이름이 없으면 이 기기가 맡아 둔 이름을 계정 이름으로
     });
-    if (dev) { this.forget(dev, A); const nm = this.nickOf(A); this.rename(A, nm ? nm.nick : r.auto); }
+    if (dev) { this.forget(dev, A); const nm = this.nickOf(A); this.rename(A, nm ? nm.nick : r.auto); this.dTouch(kst(now), dev, A, now); }   // 같은 기기 규칙: 오늘 이 기기를 이 계정이 썼어요
     return Object.assign({ ok: true, tok: await this.tokFor(A, r.tv, now), first }, this.acctInfo(r));
   }
-  async reset(dev, tok) {   // 계정 초기화: 기기 번호의 서버 기록 + (토큰이 맞으면) 계정 전체. 토큰이 틀려도 기기 기록은 지워요(이미 지운 계정일 수 있어요)
+  async reset(dev, tok, nd) {   // 계정 초기화: 기기 번호의 서버 기록 + (토큰이 맞으면) 계정 전체. 토큰이 틀려도 기기 기록은 지워요(이미 지운 계정일 수 있어요)
     const now = Date.now(), w = tok ? await this.who(tok, now) : null;
     if (!dev && !w) return { ok: false, err: 'auth' };
-    this.wipeAll(dev, w ? w.id : '', now);
+    this.wipeAll(dev, w ? w.id : '', now, nd);
     return { ok: true, acct: !!w };
   }
-  wipeAll(dev, id, now) {   // 기기 번호의 결과·시즌 점수·닉네임, 계정 전체. 계정은 그날을 wipe에 남겨서 같은 계정으로 다시 와도 그날(과 전날) 오늘의 차트를 다시 못 올려요
+  wipeAll(dev, id, now, nd) {   // 기기 번호의 결과·시즌 점수·닉네임, 계정 전체. 계정은 그날을 wipe에 남겨서 같은 계정으로 다시 와도 그날(과 전날) 오늘의 차트를 다시 못 올려요
     if (dev) this.ctx.storage.transactionSync(() => {
       this.sql.exec('DELETE FROM sub WHERE dev = ?', dev); this.sql.exec('DELETE FROM spts WHERE dev = ?', dev); this.sql.exec('DELETE FROM nick WHERE dev = ?', dev);
+      if (nd && nd !== dev) this.sql.exec('INSERT OR IGNORE INTO dday (day, dev, acct, s, t) SELECT day, ?, acct, s, t FROM dday WHERE dev = ? AND day >= ?', nd, dev, kst(now - DAY));   // 같은 기기 규칙: 새 기기 번호로 어제·오늘 기록을 옮겨요(초기화로 다른 계정이 그날 또 올리지 못하게)
     });
     if (id) {
       this.sql.exec('INSERT INTO wipe (acct, day, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET day = excluded.day, t = excluded.t', id, kst(now), now);
@@ -812,12 +864,12 @@ export class Rank extends DurableObject {
     }
     if (dev) this.forget(dev);   // 기억해 둔 순위·시즌을 버려서 다음 요청부터 지운 기록 없이 다시 세요
   }
-  async unlinkStart(tok, dev, x, ret, base, tu) {   // 그 계정의 서비스로 한 번 더 로그인해서 같은 사람인지 확인하고 서비스 쪽 연결을 끊어요
+  async unlinkStart(tok, dev, x, ret, base, tu, nd) {   // 그 계정의 서비스로 한 번 더 로그인해서 같은 사람인지 확인하고 서비스 쪽 연결을 끊어요
     const now = Date.now(), w = await this.who(tok, now);
     if (!w) return { ok: false, err: 'auth' };
     if (!provOn(this.env, w.p)) return { ok: false, err: 'off' };   // 그 로그인이 꺼졌으면 게임이 예전 방식(/v1/reset, /v1/auth/delete)으로 지워요
     const n = hex(crypto.getRandomValues(new Uint8Array(12)));
-    const st = await this.signState({ p: w.p, r: ret, n, t: now, x, a: w.id, d: dev });
+    const st = await this.signState({ p: w.p, r: ret, n, t: now, x, a: w.id, d: dev, nd: nd || '' });
     return { ok: true, p: w.p, url: authURL(this.env, w.p, base + '/v1/auth/cb/' + w.p, st, n, tu) };
   }
   async unlinkCb(s, p, code, err, base, now) {
@@ -834,7 +886,7 @@ export class Rank extends DurableObject {
     }
     try { await unlink(this.env, p, t); }
     catch (e) { console.log('unlink ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); if (p !== 'google') return back(k + '_err=unlink'); }   // 카카오·애플은 꼭 끊어야 해서 실패하면 멈춰요. 구글은 openid만 써서 취소가 안 돼도 지워요
-    this.wipeAll(s.x === 'reset' ? s.d || '' : '', a, now);
+    this.wipeAll(s.x === 'reset' ? s.d || '' : '', a, now, s.x === 'reset' && DEVRE.test(String(s.nd || '')) ? s.nd : '');
     return back(k + '=ok');
   }
   acctDel(id) {
@@ -888,17 +940,22 @@ export class Rank extends DurableObject {
   }
   async flist(me, b, now) {   // 친구 목록과 그날 결과. 오늘 차트는 내가 끝낸 뒤에만 숫자를 보여 줘요(끝낸 친구가 누군지만 먼저 보여요)
     const today = kst(now), day = +b.day, sc = SC.get(String(b.scen || '')), ok = sc && day >= kst(now - KEEP * DAY) && day <= today;
-    const g = ok ? this.group(day, sc.id) : null, mine = g ? g.devs.get(me) || null : null, open = !!g && (!!mine || day < today);
+    const g = ok ? this.group(day, sc.id) : null, mine = g ? g.devs.get(me) || null : null, open = !!g && (!!mine || day < today || this.dxOf(day, me));   // 같은 기기 규칙으로 빠졌어도 차트는 끝낸 거라 열어요
     const res = x => (!x ? null : !open ? { done: 1 } : { dir: x.dir, lev: x.lev, roi: x.roi, roi1: x.roi1, liq: !!x.liq, rank: x.dir ? above(g.rois, x.roi) + 1 : 0, rank1: x.dir ? above(g.rois1, x.roi1) + 1 : 0 });
-    const L = this.sql.exec('SELECT b, t FROM friend WHERE a = ? ORDER BY t', me).toArray(), out = [];
-    for (const r of L) { const x = g ? g.devs.get(r.b) : null; out.push({ fid: await this.fid(r.b), nick: x ? x.nick : this.fNick(r.b), ttl: x ? x.ttl || '' : '', res: res(x) }); }
+    const L0 = this.sql.exec('SELECT b, t FROM friend WHERE a = ? ORDER BY t', me).toArray(), out = [];
+    for (const r of L0) { const x = g ? g.devs.get(r.b) : null; out.push({ fid: await this.fid(r.b), nick: x ? x.nick : this.fNick(r.b), ttl: x ? x.ttl || '' : '', res: x ? res(x) : g && this.dxOf(day, r.b) ? { done: 1, xd: 1 } : null }); }   // 같은 기기 규칙으로 빠진 친구는 결과 숫자 없이 '끝냄'만 보여요(아직 안 한 것처럼 보이지 않게)
     const o = { ok: true, code: this.fcodeOf(me, now), n: out.length, max: FMAX, friends: out, nick: this.fNick(me) };
-    if (g) { o.day = day; o.scen = sc.id; o.open = open; o.me = res(mine); o.ranked = g.rois.length; }
+    if (g) { o.day = day; o.scen = sc.id; o.open = open; o.me = res(mine); o.ranked = g.rois.length; if (!mine && this.dxOf(day, me)) o.xdev = 1; }
+    if (b.lg === 1) {   // 친구 리그: 이달 시즌 점수(시즌 순위표와 같은 점수, 친구 순서는 목록과 같아요)
+      const m = monOf(today), L = this.seaL(m), pt = id => { const i = L.idx.get(id); if (i === undefined) return null; const x = L.arr[i]; return { pts: x.pts, p1: x.p1, days: x.days }; };
+      o.lg = { m, me: pt(me), fr: out.map((f, i) => pt(L0[i].b)) };
+    }
     return o;
   }
   async acct(what, tok, b) {
     const now = Date.now(), w = await this.who(tok, now);
     if (!w) return { ok: false, err: 'auth' };
+    if (what !== 'delete' && DEVRE.test(String(b.dev || ''))) this.dTouch(kst(now), String(b.dev), w.id, now);   // 같은 기기 규칙: 오늘 이 기기를 이 계정이 썼어요
     const done = o => (w.fresh ? Object.assign(o, { tok: w.fresh }) : o);
     if (what === 'bonus') {   // 연결 보상은 계정마다 한 번(다른 기기에서 다시 연결해도 또 주지 않아요)
       const first = !w.bonus; if (first) this.sql.exec('UPDATE acct SET bonus = 1 WHERE id = ?', w.id);

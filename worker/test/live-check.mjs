@@ -112,6 +112,11 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
     console.log('unlink check', u1.s, JSON.stringify(u1.j), u2.s, JSON.stringify(u2.j));
     if (!u1.j || u1.j.err !== 'auth' || u1.s !== 401 || !u2.j || u2.j.err !== 'arg' || u2.s !== 400) { console.error('::error::연결 끊기 길이 예상과 달라요'); process.exit(1); }
   }
+  if (+t.j.v >= 7) {   // 서버 7판부터: 친구 리그(lg)와 초기화 뒤 새 기기 번호(ndev). 틀린 토큰·틀린 기기 번호만 보내서 아무것도 저장하지 않아요
+    const l1 = await pj('/v1/friends', { tok: 't1.x.y', what: 'list', lg: 1 }), r3 = await pj('/v1/reset', { dev: 'zz', ndev: 'f'.repeat(32) });
+    console.log('league/ndev check', l1.s, JSON.stringify(l1.j), r3.s, JSON.stringify(r3.j));
+    if (!l1.j || l1.j.err !== 'auth' || l1.s !== 401 || !r3.j || r3.j.err !== 'dev' || r3.s !== 400) { console.error('::error::친구 리그·초기화 길이 예상과 달라요'); process.exit(1); }
+  }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
     const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=' + encodeURIComponent('https://gukjang.net/') + '&cs=' + 'A'.repeat(43), { redirect: 'manual' });
