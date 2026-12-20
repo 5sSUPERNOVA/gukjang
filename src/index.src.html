@@ -1145,17 +1145,23 @@ const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,
 let S=fresh(),NOSAVE=0;   // NOSAVE: 서버 기록을 불러와 새로 여는 동안은 저장하지 않아요
 const AKEY=/*@dev*/'gukjang-acct-dev'||/*@/dev*/'gukjang-acct';   // 계정 연동 토큰(이 기기에만)
 const AXK=AKEY+'-x',WIPEK=()=>[KEY,AKEY,AKEY+'-v',AXK,'gukjang-authcfg','gukjang-ops','gukjang-fit','gukjang-fr'];   // 계정 초기화 때 지우는 저장 칸: 게임 기록, 계정 토큰, 로그인 확인값, 연결 끊기 표시, 로그인 설정, 통계, 화면 맞춤, 친구 초대
+const EPK=KEY+'-ep',epGet=()=>{try{return localStorage.getItem(EPK)||''}catch(e){return ''}},epNew=()=>{let v='';try{const u=new Uint8Array(8);crypto.getRandomValues(u);v=[...u].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){v=Date.now().toString(36)+Math.random().toString(36).slice(2)}try{localStorage.setItem(EPK,v)}catch(e){}return v};   // 초기화 표시(12/21): 초기화할 때마다 새 값. 초기화 전에 열어 둔 다른 탭·뒤로 가기로 돌아온 옛 화면은 값이 달라서 옛 기록을 다시 저장하지 못하고 새로 열어요
 /* 계정 초기화·지우기(12/20): 연동한 계정은 그 서비스 로그인을 한 번 거쳐 서버가 서비스 쪽 연결까지 끊고 지운 뒤 #gjreset=ok(#gjdel=ok)로 돌려보내요.
    이 기기에서 시작한 것(AXK 표시, 20분)만 받아요. 남이 만든 주소로는 아무것도 안 지워요. 초기화는 저장 기록을 읽기 전에 여기서 지워요 */
 const UNRET=(()=>{try{const h=location.hash||'';if(!/^#gj(reset|del)/.test(h))return null;const q=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
  const x=/^#gjreset/.test(h)?'reset':'del',ok=q.get('gj'+x)==='ok',err=String(q.get('gj'+x+'_err')||'').replace(/[^a-z]/g,'').slice(0,10)||'denied';
  let pd=null;try{pd=JSON.parse(localStorage.getItem(AXK)||'null');localStorage.removeItem(AXK)}catch(e){}
  if(!pd||pd.x!==x||!(Date.now()-(pd.t||0)<20*60e3))return null;
- if(ok&&x==='reset'){for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.setItem('gukjang-reset','2')}catch(e){}try{if(window.FIT&&FIT.apply)FIT.apply()}catch(e){}}
+ if(ok&&x==='reset'){for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}epNew();try{sessionStorage.setItem('gukjang-reset','2')}catch(e){}try{if(window.FIT&&FIT.apply)FIT.apply()}catch(e){}}
  return {x,ok,err:ok?'':err,a:String(pd.a||''),p:String(pd.p||'')}}catch(e){return null}})();
+let EP0=epGet(),EPR=0;   // 이 화면을 열 때의 초기화 표시
+function epStale(){NOSAVE=2;clearTimeout(saveT);saveT=0;if(EPR||document.visibilityState==='hidden')return;EPR=1;try{sessionStorage.setItem('gukjang-stale','1')}catch(e){}location.reload()}   // 다른 탭에서 초기화함: 아무것도 저장하지 않고 새로 열어요(숨은 탭은 다시 볼 때)
+function epOk(){if(epGet()===EP0)return true;epStale();return false}
+addEventListener('storage',e=>{if((e.key===EPK||e.key===null)&&epGet()!==EP0)epStale()});
+addEventListener('pageshow',e=>{if(e.persisted&&epGet()!==EP0)epStale()});   // 뒤로 가기로 돌아온 옛 화면(브라우저가 통째로 기억해 둔 화면)
 let ACCT=(()=>{try{const a=JSON.parse(localStorage.getItem(AKEY)||'null');return a&&typeof a.tok==='string'&&/^u[0-9a-f]{31}$/.test(a.a||'')?a:null}catch(e){return null}})();
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a}
-function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(DEV&&localStorage.getItem('gukjang-v1'))||'null')}catch(e){}if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
+function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(DEV&&!EP0&&localStorage.getItem('gukjang-v1'))||'null')}catch(e){}if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
  {const F=fresh();for(const k in F){const f=F[k],v=S[k];if(Array.isArray(f)?!Array.isArray(v):f&&typeof f==='object'&&(!v||typeof v!=='object'||Array.isArray(v)))S[k]=f}for(const k of ['skin','acc','char'])if(!Array.isArray(S.own[k]))S.own[k]=F.own[k].slice();if(!Array.isArray(S.eq.acc))S.eq.acc=[];
   if(typeof S.nn!=='string'||S.nn.length>16)S.nn='';   // 직접 정한 닉네임(서버가 맡아 준 이름만 들어가요)
   const b=+S.bal;S.bal=Number.isFinite(b)?Math.max(0,b):SEED;const k=+S.att.streak;S.att.streak=Number.isFinite(k)&&k>0?Math.floor(k):0}   // 깨진 값(모양이 다른 칸, 글자, 음수)은 정리해요
@@ -1166,7 +1172,7 @@ function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(
   S.att.tot=Math.max(+S.att.tot||0,S.att.streak||0)}
  if(!Array.isArray(S.rkq))S.rkq=[];if(S.daily&&S.daily.sub){if(!S.rkq.some(x=>x.day===S.daily.day))S.rkq.push({day:S.daily.day,b:S.daily.sub,n:0,at:0});delete S.daily.sub}}   // 예전 판(S.daily.sub)은 보낼 목록으로 옮겨요
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,150)}
-function saveNow(){clearTimeout(saveT);saveT=0;if(NOSAVE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(ACCT&&cloudFP()!==ACCT.fp)cloudSoon()}   // 계정을 연동했으면 잠시 뒤 서버에도 맡겨요
+function saveNow(){clearTimeout(saveT);saveT=0;if(NOSAVE||!epOk())return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(ACCT&&cloudFP()!==ACCT.fp)cloudSoon()}   // 계정을 연동했으면 잠시 뒤 서버에도 맡겨요
 addEventListener('pagehide',()=>{if(saveT)saveNow()});
 const kstNow=()=>new Date(Date.now()+9*3600e3+(DEV?(S.off||0)*864e5:0));   // 한국 시간(기기 시간대와 상관없이): 오늘의 차트·순위표 서버가 한국 날짜로 세서 게임도 같게 세요(12/20)
 function todayKey(){const d=kstNow();return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
@@ -1332,7 +1338,7 @@ let OP=(()=>{try{return JSON.parse(localStorage.getItem(OPK)||'null')}catch(e){r
 if(!OP||!/^[a-z0-9]{6,24}$/.test(OP.did||''))OP={did:(Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-6)).replace(/[^a-z0-9]/g,''),day:0,first:0,off:false,c:{}};
 const opDay=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const opAge=()=>{try{const d=S&&S.intro&&S.intro.d0;return d>0?Math.max(0,kDiff(d,todayKey())):-1}catch(e){return -1}};   // 처음 온 날부터 며칠째(12/20, 처음 온 날 0). 예전부터 하던 기기는 처음 온 날을 몰라서 -1
-const opSave=()=>{try{localStorage.setItem(OPK,JSON.stringify(OP))}catch(e){}};
+const opSave=()=>{if(!epOk())return;try{localStorage.setItem(OPK,JSON.stringify(OP))}catch(e){}};
 const opTag=x=>String(x||'').replace(/[^가-힣ㄱ-ㅎa-zA-Z0-9 ._-]/g,'').replace(/^[^가-힣ㄱ-ㅎa-zA-Z0-9]+/,'').slice(0,30).trim()||'이름없음';
 function ops(k,n){if(!AD.report||OP.off)return;const t=opDay();if(OP.day!==t){opFlush();OP.gap=OP.day?Math.max(0,kDiff(OP.day,t)):0;OP.age=opAge();OP.day=t;OP.first=1}OP.c[k]=(OP.c[k]||0)+(n||1);opSave()}
 function opFlush(){if(!AD.report||OP.off||!OP.day)return;const keys=Object.keys(OP.c);if(!keys.length&&!OP.first)return;
@@ -1342,7 +1348,7 @@ function opFlush(){if(!AD.report||OP.off||!OP.day)return;const keys=Object.keys(
  OP.c={};OP.first=0;opSave()}
 function opSet(on){OP.off=!on;if(!on){OP.c={};OP.first=0}opSave()}
 const dayCheck=()=>{if(LDAY&&LDAY!==todayKey()&&!R&&!mOpen&&!$('#lobby').hidden)lobby()};setInterval(dayCheck,30000);   // 로비를 켜 둔 채 자정을 넘기면 새 날로 다시 그려요
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){opFlush();if(saveT)saveNow();if(ACCT&&cloudFP()!==ACCT.fp)cloudPush(false,false,true)}else{if(SL.length)rkFlush();dayCheck()}});
+document.addEventListener('visibilitychange',()=>{if(!epOk())return;if(document.visibilityState==='hidden'){opFlush();if(saveT)saveNow();if(ACCT&&cloudFP()!==ACCT.fp)cloudPush(false,false,true)}else{if(SL.length)rkFlush();dayCheck()}});
 window.addEventListener('online',()=>{if(SL.length)rkFlush(1)});   // 인터넷이 다시 연결되면 순위표 보낼 목록부터 보내요
 addEventListener('pagehide',opFlush);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.keys(OP.c).length)opFlush()},180000);
@@ -1469,7 +1475,7 @@ const liveQ=k=>{const q=LQ[k];return q&&Date.now()-q.t<180000?q:null};
 
 /* lobby */
 let boardT=0,tvT=0;
-let LDAY=0;function lobby(){roll();seaRoll();seaClaim();lgClaim();seaPoll();rkCnt();achSweep();topBar();const t=todayKey();LDAY=t;
+let LDAY=0;function lobby(){if(RSTP&&rstApply())return;roll();seaRoll();seaClaim();lgClaim();seaPoll();rkCnt();achSweep();topBar();const t=todayKey();LDAY=t;
  $('#dailyNo').textContent=dayLbl(t);$('#dailyNew').hidden=!(DPIN[t]&&DPIN[t].j?DPIN[t].j.nw:t<=ST_FRZ&&newScen(t));$('#quickX').hidden=!S.set.x;rcLoad();
  if(!(DPIN[t]&&DPIN[t].j))dailyPin(t).then(j=>{if(LDAY===t&&j)$('#dailyNew').hidden=!j.nw}).catch(()=>{});   // '새 차트' 꼬리표는 서버가 내준 오늘 차트로 알아요   // 극한 모드는 빠른 매매에만(오늘의 차트는 5배 그대로)
  const dr=S.daily.day===t?S.daily.res:null,dk=()=>{if(!dr&&guestDay()){$('#dailyState').textContent=gdState();return}const rk=S.daily.day===t&&S.daily.rk,me=rk&&rk.me;$('#dailyState').textContent=dr?`완료: ${dr.watch?'관망':dr.liq?'강제청산':pct(dr.roi)}${me&&me.rank?` · ${fi(me.rank)}등${me.rank1?`(1배 ${fi(me.rank1)}등)`:''} / ${fi(rk.ranked)}명`:''}. 눌러서 결과 공유`:`모두 같은 차트로 하루 한 번 · 완료하면 +${man(dailyAmt()).replace(/ /g,'\u00a0')}`};dk();rkFlush().then(dk);
@@ -1571,12 +1577,25 @@ async function fromScenL(sc){await ensureSeries(sc.s);return fromScen(sc)}   // 
    서버도 같은 구간으로 확인·정산해요. 한 번 정한 날은 바뀌지 않아서 시세가 갱신돼도 그날은 모두 같은 차트·같은 가격으로 해요.
    2026-12-25부터는 서버가 서버만 아는 비밀 값으로 그날이 되어서야 정하고, 앞날 차트는 누구에게도 안 줘요(src/settle.js stPlan). 그래서 서버에 못 닿으면 시작하지 않아요.
    2026-12-24까지는 서버에 못 닿으면 사이트에 공개한 고정 파일(daily/날짜.json), 그것도 없으면 settle.js 규칙(stDaily)으로 해요 */
-const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.k&&Number.isInteger(x.ke)&&SCALL.some(y=>y.id===x.id));
-async function dailyPin(day){const c=DPIN[day];if(c&&(c.j||Date.now()-c.at<5e3))return c.j;let j=null,api='';try{api=RKAPI}catch(e){}
- if(api)try{const r=await fetch(api+'/v1/pin?day='+day);if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}
+const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.k&&Number.isInteger(x.ke)&&SCALL.some(y=>y.id===x.id)),
+ maskOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.mask===1&&x.k&&Number.isInteger(x.ke)&&x.ke>=H&&x.k.n===x.ke&&Number.isInteger(x.cy));   // 가린 차트(12/25부터 순위표가 열린 날): 진입 앞만, 이름·날짜 없이
+async function dailyPin(day){const c=DPIN[day];if(c&&(c.j&&!c.j.mask||Date.now()-c.at<(c.j?60e3:5e3)))return c.j;let j=null,api='';try{api=RKAPI}catch(e){}   // 가린 차트는 1분만 기억해요(새벽 3시에 어제 순위표가 닫히면 진짜 차트를 받아요)
+ if(api)try{const r=await fetch(api+'/v1/pin?day='+day);if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin;else if(x&&x.ok&&maskOk(x.mask,day))j=x.mask}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}
  if(!j&&day<=ST_FRZ)try{const r=await fetch(durl('daily/'+day+'.json'));if(r.ok){const x=await r.json();if(pinOk(x,day))j=x}}catch(e){}   // 12/24까지만: 서버에 못 닿으면 사이트의 공개 파일
- if(j&&!SER[pinId(day)])try{const k=Object.assign({},j.k);k.hint=String(k.hint||(META[k.id]||{}).ind||'').replace(/\s*·\s*/g,', ');const sr=decode(k);if(!(j.ke>=H&&j.ke+P<=sr.n&&sr.d[j.ke]===kNum(+j.e)))throw new Error('bad slice');sr.pin=day;SER[pinId(day)]=sr}catch(e){j=null}   // 깨진 구간은 없는 것으로 봐요
+ if(j&&j.mask){if(!SER[pinId(day)])try{SER[pinId(day)]=maskSer(j)}catch(e){j=null}}   // 진짜 차트가 이미 있으면(진입한 뒤) 그대로 둬요
+ else if(j)j=pinSer(j,day);
  DPIN[day]={j,at:Date.now()};return j}
+function pinSer(j,day){const o=SER[pinId(day)];if(o&&!o.mask)return j;   // 깨진 구간은 없는 것으로 봐요(null). 가린 차트가 있으면 진짜 차트로 바꿔요
+ try{const k=Object.assign({},j.k);k.hint=String(k.hint||(META[k.id]||{}).ind||'').replace(/\s*·\s*/g,', ');const sr=decode(k);if(!(j.ke>=H&&j.ke+P<=sr.n&&sr.d[j.ke]===kNum(+j.e)))throw new Error('bad slice');sr.pin=day;SER[pinId(day)]=sr;return j}catch(e){return null}}
+function maskSer(j){const k=Object.assign({},j.k,{id:pinId(j.day)});k.hint=String(k.hint||'').replace(/\s*·\s*/g,', ');const sr=decode(k);
+ if(!(sr.n===j.ke&&Math.abs(sr.c[j.ke-1]-100)<1e-9))throw new Error('bad mask');sr.pin=j.day;sr.mask=1;sr.cy=j.cy;return sr}   // cy: 시작한 해(분석기는 그해 전에 끝난 과거 차트만 봐요)
+/* 판 앞 가리기(12/25부터 순위표가 열린 날): 진입 전엔 가린 차트만 받고, 진입(관망 포함)을 서버에 먼저 적어야 진짜 차트(판 20일, 정체, 그 뒤)를 받아요.
+   서버는 계정마다 그날 처음 적은 진입만 남기고, 순위표 결과는 그 방향·배율과 같아야 받아요. get: 이미 적은 진입과 차트만 다시 받기(새로고침·다른 기기·결과 화면) */
+async function entPost(b){if(!RKAPI)throw new Error('off');const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);let r,j=null;
+ try{r=await fetch(RKAPI+'/v1/entry',{method:'POST',body:JSON.stringify(Object.assign({dev:devId()},ACCT?{tok:ACCT.tok}:{},b)),signal:c.signal});j=await r.json().catch(()=>null)}finally{clearTimeout(tm)}
+ if(j&&j.tok)acctTok(j.tok);if(!j)throw new Error('HTTP '+r.status);if(!j.ok)throw new Error(j.err||'server');
+ if(!pinOk(j.pin,b.day)||!pinSer(j.pin,b.day))throw new Error('pin');DPIN[b.day]={j:j.pin,at:Date.now()};return j}
+const dailyFull=day=>entPost({day,get:1});
 async function dailyRound(day){const j=await dailyPin(day);if(j)return {sid:pinId(day),e:j.ke,scen:SCALL.find(x=>x.id===j.id),nw:!!j.nw,pin:1};const sc=day<=ST_FRZ?dailyScen(day):null;return sc?fromScenL(sc):null}   // 12/25부터는 서버가 정한 차트만(못 받으면 다른 차트로 바꾸지 않고 멈춰요)
 /* 지나간 오늘의 차트(서버 /v1/pin?recent=1): 지난 53일에 나온 차트는 같은 차트 60일 규칙으로 앞으로 7일 안에 다시 안 나와요.
    빠른 매매·로비 시세판은 이 차트(와 튜토리얼 차트)만 써서, 앞으로 나올 오늘의 차트를 미리 보지 않게 해요. 못 받으면 사건 차트 없이 무작위 구간만 써요 */
@@ -1606,8 +1625,9 @@ async function startRound(mode,force,opt){opt=opt||{};if(S.open&&!R&&mode!=='tut
  if(BUSY)return;BUSY=true;const lt=setTimeout(()=>toast('차트 불러오는 중…','n'),300);let pk=null;
  try{pk=await (force||(mode==='daily'?dailyRound(dk):mode==='gday'?dailyRound(gk):mode==='tut'?fromScen(tutSc()):pickRound()))}catch(e){if(!isDly(mode)){const L=SCEN.filter(x=>SER[x.s]);if(L.length)pk=fromScen(pick(L))}}finally{clearTimeout(lt);BUSY=false}
  if(!pk){toast(isDly(mode)?`${mode==='gday'?gdName(gk):'오늘의 차트'} 불러오기 실패. 인터넷 연결을 확인하고 다시 누르기`:'차트 불러오기 실패. 다시 누르기','n');return}   // 오늘의 차트는 다른 차트로 바꿔 시작하지 않아요(순위표가 달라져요)
+ if(mode==='gday'&&SER[pk.sid]&&SER[pk.sid].mask){toast(`${gdName(gk)}는 새벽 3시에 그날 순위표가 닫힌 뒤에 열림. 잠시 뒤 다시 누르기`,'n');return}   // 아직 순위표가 열린 날(기기 시계가 조금 빠를 때): 진입 전에 가린 차트라 지난 차트로는 못 해요
  const s=SER[pk.sid],rd=mode==='tut'?1:Math.random()<.5?1:-1;IDX=isDly(mode)&&s.c[pk.e-1]>0?{s,b:s.c[pk.e-1]}:null;
- R={mode,dk:mode==='gday'?gk:dk,pd:dk,sh:sh?1:0,nob:sh&&!sdBonus()?1:0,sid:pk.sid,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,isDly(mode)?DLEV:S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false,half:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,cash:0,mcut:0,sl:null,tp:null,auto:null,log:[],k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null}};
+ R={mode,dk:mode==='gday'?gk:dk,pd:dk,sh:sh?1:0,nob:sh&&!sdBonus()?1:0,sid:pk.sid,s,e:pk.e,scen:pk.scen,phase:'brief',bal0:mode==='tut'?SEED:S.bal,dir:0,size:mode==='tut'?.25:S.last.size,lev:mode==='tut'?1:Math.min(S.last.lev,isDly(mode)?DLEV:S.set.x?LEVX:20),rumor:{d:rd,t:pick(RUMOR[rd])},used:{an:false,add:false,avg:false,half:false},fills:[],m0:0,mAdd:0,ex:0,fees:0,N0:0,cash:0,mcut:0,sl:null,tp:null,auto:null,log:[],k:0,t:0,p:s.c[pk.e-1],ph:0,pl:0,liq:false,out:false,exK:null,exP:null,vi:{},marks:[],blocked:false,blockedSeen:false,watch:false,V:{sc:null},mk:s.mask?1:0};
  adCount('ig');ops('g:round');show('game');if(matchMedia(TWO_MQ).matches)ops('dv:2col');$('#gName').textContent='정체 미공개';
  const hn=String(s.hint||'').replace(/\s*\(.*\)$/,''),tg=s.kind==='etf'?[hn.split(',')[0]]:[s.mkt,pk.scen&&s.kind==='stock'?'':hn];/* 원자재 ETF는 '금 선물 ETF' 하나만 (원자재 선물·환헤지는 결과 화면에) */if(s.co)tg.push('종가 데이터');/* 사건 시나리오 주식의 업종은 정답을 알려 줄 수 있어 결과 화면에서만 보여요 */if(mode==='daily'){if(pk.pin?pk.nw:newScen(dk))tg.unshift('새 차트');tg.unshift('오늘의 차트')}if(mode==='gday')tg.unshift(gdName(gk));if(mode==='tut')tg.unshift('튜토리얼');
  $('#gTags').innerHTML=tg.filter(Boolean).map((t,i)=>`<span class="tag${mode!=='quick'&&i===0?' r':''}">${esc(t)}</span>`).join('');
@@ -1623,10 +1643,10 @@ function briefUI(){const av=avail();$('#gBalL').textContent=R.mode==='tut'?'연�
  $('#dL').className='L'+(R.dir===1?' on':R.dir===-1?' off':'');$('#dS').className='S'+(R.dir===-1?' on':R.dir===1?' off':'');
  const m0=Math.floor(av*R.size),N=m0*R.lev,fee=N*FEE+(R.lev>10?m0*FUND:0),lq=100/R.lev*(m0>0?1-fee/m0:1);   // 잔고가 0이면 수수료 없이 본 거리(0으로 나누지 않게)
  $('#sumg').innerHTML=`<div><span data-term="걸 돈 (증거금)">건 돈 <i>(증거금)</i></span><b>${man(m0)}</b></div><div><span data-term="굴리는 돈 (포지션)">굴리는 돈 <i>(포지션)</i></span><b>${man(N)}</b></div><div class="lq${lq<8?' hot':lq<20?' warm':''}"><span data-term="청산까지">청산까지</span><b>${R.dir===-1?'+':R.dir===1?'-':'±'}${lq.toFixed(1)}%</b></div><div>수수료<b>${man(fee)}</b></div>`;
- const b=$('#bEnter');b.disabled=!R.dir||m0<MINM;b.textContent=!R.dir?'방향부터 고르기':m0<MINM?'건 돈은 10만 원부터':(R.dir>0?'롱':'숏')+' '+R.lev+'배로 진입'}
-$('#sizes').addEventListener('click',e=>{const b=e.target.closest('[data-size]');if(b&&R&&R.phase==='brief'){R.size=+b.dataset.size;if(R.mode!=='tut'){S.last.size=R.size;save()}sfx.tick(true);briefUI()}});
-$('#levs').addEventListener('click',e=>{const b=e.target.closest('[data-lev]');if(b&&!b.disabled&&R&&R.phase==='brief'){R.lev=+b.dataset.lev;if(R.mode!=='tut'){S.last.lev=R.lev;save()}sfx.tick(true);if(R.lev===LEVX)toast('극한 모드: 2%만 반대로 가도 청산','r');briefUI()}});
-$('#dL').onclick=()=>{if(R&&R.phase==='brief'){R.dir=1;sfx.up();briefUI()}};$('#dS').onclick=()=>{if(R&&R.phase==='brief'){R.dir=-1;sfx.down();briefUI()}};
+ const b=$('#bEnter');b.disabled=!R.dir||m0<MINM||!!R.ebusy;b.textContent=R.ebusy?'진입 적는 중…':!R.dir?'방향부터 고르기':m0<MINM?'건 돈은 10만 원부터':(R.dir>0?'롱':'숏')+' '+R.lev+'배로 진입';$('#bWatch').disabled=!!R.ebusy}
+$('#sizes').addEventListener('click',e=>{const b=e.target.closest('[data-size]');if(b&&R&&R.phase==='brief'&&!R.ebusy){R.size=+b.dataset.size;if(R.mode!=='tut'){S.last.size=R.size;save()}sfx.tick(true);briefUI()}});
+$('#levs').addEventListener('click',e=>{const b=e.target.closest('[data-lev]');if(b&&!b.disabled&&R&&R.phase==='brief'&&!R.ebusy){R.lev=+b.dataset.lev;if(R.mode!=='tut'){S.last.lev=R.lev;save()}sfx.tick(true);if(R.lev===LEVX)toast('극한 모드: 2%만 반대로 가도 청산','r');briefUI()}});
+$('#dL').onclick=()=>{if(R&&R.phase==='brief'&&!R.ebusy){R.dir=1;sfx.up();briefUI()}};$('#dS').onclick=()=>{if(R&&R.phase==='brief'&&!R.ebusy){R.dir=-1;sfx.down();briefUI()}};
 $('#gBack').onclick=()=>{if(R&&R.mode==='tut'&&TUT.on){tutAbort();return}
  if(R&&R.phase==='play'){if(R.watch||!open()){R.fast=true;R.goLobby=true;return}modal(`<h2>지금 나갈까요?</h2><p>나가면 포지션을 지금 가격으로 정리하고 남은 차트는 건너뜀. 거래가 막힌 상태라면 풀리는 순간 정리됨.</p><div class="mrow"><button class="big" id="qx">정리하고 로비로</button><button class="link" data-close>계속 매매하기</button></div>`);$('#qx').onclick=()=>{closeModal();exitNow();R.fast=true;R.goLobby=true}}else{R=null;show('lobby')}};
 
@@ -1665,7 +1685,7 @@ function analyze(){if(!LIB)buildLib();const L=LIB,s=R.s,t=R.e-1,W=L.W,q=new Floa
  for(let i=Math.max(1,t-59);i<=t;i++){const x=Math.log(s.c[i]/s.c[i-1]);if(!isFinite(x))continue;s1+=x;s2+=x*x;nv++}   // 데이터 맨 앞쪽 차트는 있는 만큼만(최소 20봉)
  if(nv<20||t-W<0||t<20)return null;const m=s1/nv,sd=Math.sqrt(Math.max(1e-14,s2/nv-m*m));
  for(let j=0;j<W;j++){const x=Math.log(s.c[t-W+1+j]/s.c[t-W+j]);if(!isFinite(x))return null;q[j]=Math.max(-4,Math.min(4,x/sd))}
- const day=s.d[R.e],self=s.id,ok=k=>L.D[k]<day&&SL[L.S[k]].id!==self,cand=[],B=[];   // 시작일 전에 끝난 과거 차트, 같은 종목 빼고
+ const day=s.mask?kNum(s.cy*10000+101):s.d[R.e],self=s.id,ok=k=>L.D[k]<day&&SL[L.S[k]].id!==self,cand=[],B=[];   // 시작일 전에 끝난 과거 차트, 같은 종목 빼고
  for(let k=0;k<L.n;k++){if(!ok(k))continue;if(L.G[k])B.push(k);let d=0;const o=k*W;for(let j=0;j<W;j++){const z=L.F[o+j]-q[j];d+=z*z}cand.push([d,k])}
  if(cand.length<200||B.length<40)return null;   // 이 차트 시작일 전에 끝난 과거 차트가 너무 적으면(데이터 맨 앞쪽 차트) 분석하지 않아요. 구간 근거(최근 20일 흐름 등)는 150개부터라 모자라면 그 근거만 빠져요
  cand.sort((a,b)=>a[0]-b[0]);const K=60,top=[],last=new Map();for(const [,k] of cand){const si=L.S[k],pv=last.get(si);if(pv&&pv.some(x=>Math.abs(x-L.T[k])<P))continue;(pv||last.set(si,[]).get(si)).push(L.T[k]);top.push(k);if(top.length===K)break}   // 같은 종목은 20일 넘게 떨어진 것만
@@ -1681,7 +1701,7 @@ function analyze(){if(!LIB)buildLib();const L=LIB,s=R.s,t=R.e-1,W=L.W,q=new Floa
  const vb=anBucket(B,L.SD,sd),rng=ks=>{const o=ks.map(k=>Math.exp(L.O[k])-1).sort((a,b)=>a-b),mu=ks.map(k=>L.MU[k]).sort((a,b)=>a-b),md=ks.map(k=>L.MD[k]).sort((a,b)=>a-b),rg=ks.map(k=>L.MU[k]-L.MD[k]).sort((a,b)=>a-b);return {n:ks.length,p10:qtl(o,.1),med:qtl(o,.5),p90:qtl(o,.9),mu:qtl(mu,.5),md:qtl(md,.5),rg:qtl(rg,.5)}};
  const ra=rng(B),rv=vb?rng(vb.ks):null,rt=rng(top),vq=B.length<150?null:[0,4].map(bi=>{const v=B.map(k=>L.SD[k]).sort((x,y)=>x-y),lo=bi?qtl(v,.8):-Infinity,hi=bi?Infinity:qtl(v,.2);return rng(B.filter(k=>L.SD[k]>lo&&L.SD[k]<=hi)).rg});   // 변동성 하위·상위 20% 차트의 20일 안 고점·저점 차이(근거)
  const ex=[],seen=new Set();for(const k of top){const ss=SL[L.S[k]],key=ss.id+dStr(ss.d[L.T[k]],false);if(seen.has(key))continue;seen.add(key);ex.push({n:ss.name,d:dStr(ss.d[L.T[k]]),o:Math.exp(L.O[k])-1});if(ex.length===3)break}
- return {v:2,base,sig,ra,rv,vbi:vb?vb.bi:null,rt,vq,ex,nB:B.length,sd}}
+ return {v:2,base,sig,ra,rv,vbi:vb?vb.bi:null,rt,vq,ex,nB:B.length,sd,mk:s.mask?1:0}}
 function anInfo(){const b=$('#bAn'),t=S.an.t;b.querySelector('small').textContent=R.used.an?'결과 다시 보기':t>0?`1장 쓰기 · ${t}장 있음`:rwAd()?'광고 보고 +1장':'+1장 받기';b.disabled=!R.used.an&&S.an.t<=0&&S.an.ad>=3}
 $('#bAn').onclick=()=>{if(!R||R.phase!=='brief')return;if(R.used.an){anModal(R.anRes);return}
  if(S.an.t<=0){roll();if(S.an.ad>=3){toast('오늘 충전은 끝. 출석하면 1장 생김');return}rewardedAd('패턴 분석기 이용권 1장',()=>{S.an.ad++;S.an.t++;save();anInfo()},null,'reward_ticket');return}
@@ -1696,17 +1716,32 @@ function anModal(a){if(!a||a.v!==2){a=analyze();if(!a){toast('분석 결과를 �
  const sub=!strong.length?'과거 데이터는 롱·숏 어느 쪽도 편들지 않는다. 방향은 직접 판단할 몫이다.':up&&dn?'위쪽과 아래쪽 근거가 함께 나왔다. 어느 한쪽을 믿을 이유가 약하다.':'과거에 이런 차트는 이 방향으로 간 경우가 평균보다 많았다. 그래도 다음 차트가 같다는 보장은 없다.';
  const row=x=>{const st=x.st,[t,c]=vd(st);return `<div class="anr"><div class="anh"><b>${x.nm}</b><small>${esc(x.d)}</small></div><div class="anv">${st.p==null?'<b>-</b>':`<b>${pp(st.p)}</b><small>${pp(st.lo)}~${pp(st.hi)}</small>`}</div>${st.p==null?'':`<div class="anf" aria-hidden="true"><i class="b0" style="left:${X(p0)}"></i><i class="ci ${c}" style="left:${X(st.lo)};width:calc(${X(st.hi)} - ${X(st.lo)})"></i><i class="pt ${c}" style="left:${X(st.p)}"></i></div>`}<div class="ant ${c}">${t}${st.p==null?'':` <small>${pvT(st)} · ${fi(st.n)}개</small>`}</div></div>`};
  const rv=a.rv,ra=a.ra,big=rv&&ra.rg>0?rv.rg/ra.rg:null;
- modal(`<h2>패턴 분석기 <small style="font:400 14px var(--tx);color:var(--ink2)">참고용</small></h2><p class="sm" style="margin:0">이 차트가 시작하기 전에 끝난 과거 차트 ${fi(a.nB)}개만 썼다. 한 종목에서는 20일마다 하나씩 골랐고, 이 차트와 같은 종목은 늘 뺀다.</p>
+ modal(`<h2>패턴 분석기 <small style="font:400 14px var(--tx);color:var(--ink2)">참고용</small></h2><p class="sm" style="margin:0">${a.mk?`이 차트가 시작한 해보다 앞서 끝난 과거 차트 ${fi(a.nB)}개만 썼다. 한 종목에서는 20일마다 하나씩 골랐다. 오늘의 차트는 진입 전에 정체를 몰라서 같은 종목도 섞일 수 있다(모두 이 차트보다 앞선 기간이다).`:`이 차트가 시작하기 전에 끝난 과거 차트 ${fi(a.nB)}개만 썼다. 한 종목에서는 20일마다 하나씩 골랐고, 이 차트와 같은 종목은 늘 뺀다.`}</p>
  <div class="anc"><b>${head}</b><span>${sub}</span></div>
  <div class="sec"><h3>20일 뒤 오른 비율 <small>전체 평균 ${pp(p0)} 기준</small></h3><div class="anl">${a.sig.map(row).join('')}</div><p class="sm" style="margin:6px 0 0">막대는 95% 신뢰 범위, 세로줄은 전체 평균이다. 막대가 세로줄에 걸치면 평균과 다르다고 할 수 없다. p는 우연히 이만큼 차이 날 확률이다. 근거 ${a.sig.length}개를 함께 보니 0.01보다 작을 때만 '의미 있음'이라 하고, 0.05보다 작으면 '약한 쏠림'(우연일 수도 있음)이라 한다. 같은 시기 차트끼리 같이 움직이는 것도 오차에 넣었다.${a.sig.length<4?' 데이터 맨 앞쪽 차트라 과거 차트가 적어서 근거 일부는 뺐다.':''}</p></div>
  <div class="sec"><h3>움직임 폭 <small>20일 동안</small></h3><div class="kv">${rv?`<span>최근 60일 변동성</span><b>과거 차트 중 ${Q5[a.vbi]}</b><span>변동성이 비슷한 차트(${fi(rv.n)}개)</span><b>최대 <i class="up">${pc(rv.mu)}</i> · 최소 <i class="dn">${pc(rv.md)}</i></b><span>20일 뒤 결과 10~90%</span><b>${pc(rv.p10)} ~ ${pc(rv.p90)}</b>`:''}<span>전체 과거 차트</span><b>최대 <i class="up">${pc(ra.mu)}</i> · 최소 <i class="dn">${pc(ra.md)}</i></b></div>
  <p class="anw">${big?`변동성이 비슷한 차트는 20일 안 고점과 저점 차이가 전체 과거 차트의 ${big.toFixed(1)}배였다. `:''}움직임 폭은 방향과 달리 과거에도 꽤 이어졌다. ${a.vq?`이 데이터에서 변동성 하위 20% 차트는 20일 안 고점과 저점 차이가 중간값 ${(a.vq[0]*100).toFixed(1)}%, 상위 20% 차트는 ${(a.vq[1]*100).toFixed(1)}%였다. `:''}최대·최소는 시작 가격 대비 20일 안에 가장 높이 오른 곳과 가장 깊이 내린 곳의 중간값이다. 레버리지와 손절선을 정할 때 참고하자.</p></div>
  <div class="sec"><h3>가장 닮은 과거 차트</h3><table>${a.ex.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.d}</td><td class="${x.o>=0?'up':'dn'}">${pc(x.o)}</td></tr>`).join('')}</table></div>`)}
 /* play */
-$('#bEnter').onclick=()=>{if(!R||R.phase!=='brief'||!R.dir)return;const av=avail(),m0=Math.floor(av*R.size);if(m0<MINM)return;
+$('#bEnter').onclick=async()=>{if(!R||R.phase!=='brief'||!R.dir||R.ebusy)return;if(Math.floor(avail()*R.size)<MINM)return;
+ if(R.mk){const w=await entFirst(R.dir,R.lev);if(!w)return;if(w==='watch'){watchGo();return}}
+ enterGo()};
+function enterGo(){const av=avail(),m0=Math.floor(av*R.size);if(m0<MINM){toast(`이미 ${R.dir>0?'롱':'숏'} ${R.lev}배로 진입한 판. 건 돈을 10만 원 이상으로 올리고 다시 누르기`,'n');briefUI();return}
  const s=R.s,p0=s.o[R.e],N0=m0*R.lev;Object.assign(R,{m0,N0,fills:[{p:p0,n:N0}],fees:N0*FEE+(R.lev>10?m0*FUND:0),phase:'play'});
  if(R.mode!=='tut'){R.sl=S.last.sl??null;R.tp=S.last.tp??null;if(R.sl!=null)R.log.push({k:-1,t:1,a:'sl',v:R.sl});if(R.tp!=null)R.log.push({k:-1,t:1,a:'tp',v:R.tp})}   // 손절·익절 선은 지난번 값으로 시작
- sfx.coin();playUI();startAnim();openSet()};
+ sfx.coin();playUI();startAnim();openSet()}
+function watchGo(){R.watch=true;R.dir=0;R.phase='play';playUI();startAnim();openSet()}
+/* 가린 오늘의 차트: 진입·관망을 서버에 먼저 적고, 받은 진짜 차트로 바꿔 끼운 뒤 시작해요.
+   이미 적은 진입이 있으면(다른 기기에서 진입했거나 진입 직후 새로고침) 서버가 처음 것을 돌려줘서 그 방향·배율로 이어 해요 */
+async function entFirst(dir,lev){const R0=R;R0.ebusy=1;briefUI();let j=null,c='';
+ try{j=await entPost({day:R0.dk,dir,lev:dir?lev:0})}catch(e){c=rkCode(e)}
+ R0.ebusy=0;if(R!==R0||R.phase!=='brief')return null;
+ if(!j){ops('en:fail:'+c.replace(/[^a-z]/g,'').slice(0,8));if(c==='auth')acctLost();toast(c==='login'||c==='auth'?'로그인이 풀려서 진입 못 함. 메뉴 > 설정에서 다시 연동':c==='late'?'어제 차트는 새벽 3시까지만 진입 가능':`진입을 서버에 못 적음. 인터넷 연결을 확인하고 다시 누르기 (오류: ${c})`,'n');briefUI();return null}
+ const s=SER[R.sid];if(!s||s.mask){briefUI();return null}
+ R.s=s;R.scen=SCALL.find(x=>x.id===j.pin.id)||null;R.mk=0;IDX={s,b:s.c[R.e-1]};R.p=s.c[R.e-1];R.V={sc:null};   // 가린 차트와 같은 자리(진입 직전 종가 100)라 화면은 그대로예요
+ const d=j.dir|0;ops(j.again?'en:again':'en:new');
+ if(j.again&&(d!==dir||(d&&j.lev!==lev)))toast(d?`이미 ${d>0?'롱':'숏'} ${j.lev}배로 진입한 판이라 그대로 이어 함`:'이미 관망을 고른 판이라 관망으로 이어 함','n');
+ if(!d)return 'watch';R.dir=d;R.lev=j.lev;return 'enter'}
 const ck=()=>R.od===R.e+R.k?R.k:R.k-1;   // 지금 시간이 속한 캔들: 캔들이 끝나고 다음 캔들이 열리기 전엔 앞 캔들의 종가 시점
 const lg=(a,v)=>{const at=R.od===R.e+R.k?{k:R.k,t:R.t}:{k:R.k-1,t:1};at.a=a;if(v!==undefined)at.v=v;R.log.push(at);openSync()};
 /* 진행 중인 판: 판이 끝나기 전에 나가면 다음에 열 때 나간 캔들의 종가로 정리해요(새로고침으로 손실을 지우거나 오늘의 차트를 다시 하지 못하게) */
@@ -1714,14 +1749,14 @@ function openSet(){if(!R||R.mode==='tut')return;S.open={v:1,mode:R.mode,dk:R.dk,
 function openSync(){const o=S.open;if(!o||!R||R.mode==='tut'||R.phase!=='play')return;o.k=Math.min(P-1,R.k);o.log=R.log.slice();o.mAdd=R.mAdd;save()}
 let SETL=null;function settleOpen(){return SETL||(SETL=settle1().finally(()=>{SETL=null}))}   // 한 번에 하나만 정리해요
 async function settle1(){const o=S.open;if(!o||R)return false;if(!['quick','daily','gday'].includes(o.mode)||!o.sid){delete S.open;save();return false}
- try{await ensureSeries(o.sid)}catch(e){if(/^no series/.test(e.message)||Date.now()-(o.t||0)>2*864e5){delete S.open;save()}return false}   // 차트를 못 불러오면 다음에 다시 해요(없어진 차트이거나 이틀이 지났으면 지워요)
+ try{await ensureSeries(o.sid)}catch(e){if(/^no series|^noent$/.test(e.message)||Date.now()-(o.t||0)>2*864e5){delete S.open;save()}return false}   // 차트를 못 불러오면 다음에 다시 해요(없어진 차트이거나 이틀이 지났으면 지워요)
  const s=SER[o.sid];if(R||S.open!==o)return false;if(!s||!(o.e>=1)||o.e+P>s.n){delete S.open;save();return false}
  const k=Math.max(0,Math.min(P-1,o.k|0)),acts=(o.log||[]).filter(x=>x&&x.k>=-1&&x.k<=k).concat(o.dir?[{k,t:1,a:'x'}]:[]),r=o.dir?stSim(s,o.e,o.dir,o.lev,acts):null;
- R={mode:o.mode,dk:o.dk,pd:o.pd||todayKey(),sh:o.sh?1:0,nob:o.nob?1:0,sid:o.sid,s,e:o.e,scen:o.scen?SCEN.find(x=>x.id===o.scen)||null:null,phase:'play',dir:o.dir,lev:o.lev,size:o.size,rumor:{d:o.rd||1,t:''},used:{an:false,add:false,avg:false,half:!!(r&&r.half)},m0:o.m0||0,mAdd:o.mAdd||0,ex:0,fees:0,cash:0,log:acts,liq:!!(r&&r.liq),out:!!(r&&!r.liq),exK:r?r.exK:null,exP:r?r.exP:null,auto:r?r.auto:null,sl:null,tp:null,watch:!!o.watch,k:k,ov:r,left:true,goLobby:true,fast:true};
+ R={mode:o.mode,dk:o.dk,pd:o.pd||todayKey(),sh:o.sh?1:0,nob:o.nob?1:0,sid:o.sid,s,e:o.e,scen:o.scen?SCALL.find(x=>x.id===o.scen)||null:null,phase:'play',dir:o.dir,lev:o.lev,size:o.size,rumor:{d:o.rd||1,t:''},used:{an:false,add:false,avg:false,half:!!(r&&r.half)},m0:o.m0||0,mAdd:o.mAdd||0,ex:0,fees:0,cash:0,log:acts,liq:!!(r&&r.liq),out:!!(r&&!r.liq),exK:r?r.exK:null,exP:r?r.exP:null,auto:r?r.auto:null,sl:null,tp:null,watch:!!o.watch,k:k,ov:r,left:true,goLobby:true,fast:true};
  finish();return true}   // 매매 기록: 순위표 서버가 이걸로 다시 계산해요
 const roiNow=()=>R.dir?(R.cash+(R.liq?0:eq(R.out?R.exP:R.p))-R.m0-R.mAdd)/(R.m0+R.mAdd):0;
 function autoExit(kind,p){R.out=true;R.pend=false;R.exK=R.k;R.exP=p;R.auto=kind;if(!R.fast){sfx.coin();toast((kind==='sl'?'손절선':'익절선')+' 도달, 자동 정리: '+sgnWon(R.cash+eq(p)-R.m0-R.mAdd),kind==='sl'?'b':'r')}btnState()}
-$('#bWatch').onclick=()=>{if(!R||R.phase!=='brief')return;R.watch=true;R.dir=0;R.phase='play';playUI();startAnim();openSet()};
+$('#bWatch').onclick=async()=>{if(!R||R.phase!=='brief'||R.ebusy)return;if(R.mk){const w=await entFirst(0,0);if(!w)return;if(w==='enter'){enterGo();return}}watchGo()};
 function playUI(){if(R.dir)$('#gBalL').textContent=R.mode==='tut'?'남은 연습 잔고':'남은 잔고';   // 판 중엔 건 돈을 뺀 잔고
  $('#brief').hidden=true;$('#game').classList.remove('brief');$('#game').classList.toggle('act',!R.watch);$('#play').hidden=R.watch;$('#live').hidden=R.watch;$('#gBal').textContent=man(avail()-R.m0-R.mAdd);$('#pSpd').textContent='속도 '+S.set.spd+'배';btnState()}
 const M=()=>R.m0+R.mAdd+R.ex-R.fees-R.mcut;   // 절반 정리하면 남은 포지션의 증거금도 반으로(mcut)
@@ -2041,8 +2076,8 @@ async function rkFetch(u,o){const c=new AbortController(),tm=setTimeout(()=>c.ab
   const j=await r.json().catch(()=>null);if(!j||!j.ok)throw new Error(j&&typeof j.err==='string'?j.err.slice(0,24):'HTTP '+r.status);return j}
  catch(e){if(e&&e.name==='AbortError')throw new Error('timeout');throw e}finally{clearTimeout(tm)}}
 const rkDayOK=k=>k===todayKey()||k===kAdd(todayKey(),-1)&&kstHour()<3;   // 서버는 오늘 결과와, 새벽 3시까지는 어제 결과도 받아요(한국 시간)
-const RKHARD=['wiped','not daily','day','dev','dir','lev','scen','sim','size','json','limit','off','nosub','late','login','open'];   // 다시 보내도 안 되는 이유
-const RKWHY={'not daily':'그날의 오늘의 차트가 아니라서 순위표에 못 올림.',day:'기기 날짜가 맞지 않아 순위표에 못 올림. 날짜와 시간 설정을 확인.',limit:'같은 인터넷 연결에서 오늘 올린 결과가 너무 많아 더는 못 올림.',lev:'이 레버리지는 오늘의 차트 순위표에 못 올라감.',off:'순위표에 올릴 수 있는 날이 지남.',late:'어제 순위표는 새벽 3시에 닫혀서 못 올림.',login:'계정을 연동해야 순위표에 올라감. 메뉴 > 설정에서 연동 가능.',open:'아직 순위표가 열려 있는 날이라 손님 순위는 계산 불가.',auth:'로그인이 풀림. 메뉴 > 설정에서 다시 연동',nosub:'이 판은 순위표에 올릴 기록이 없음.',wiped:'계정을 초기화한 날이라 이날 오늘의 차트는 순위표에 다시 안 올림. 다음 날 차트부터 다시 승부.'};
+const RKHARD=['entry','wiped','not daily','day','dev','dir','lev','scen','sim','size','json','limit','off','nosub','late','login','open'];   // 다시 보내도 안 되는 이유
+const RKWHY={entry:'서버에 적어 둔 진입(방향·배율)과 달라서 순위표에 못 올림.','not daily':'그날의 오늘의 차트가 아니라서 순위표에 못 올림.',day:'기기 날짜가 맞지 않아 순위표에 못 올림. 날짜와 시간 설정을 확인.',limit:'같은 인터넷 연결에서 오늘 올린 결과가 너무 많아 더는 못 올림.',lev:'이 레버리지는 오늘의 차트 순위표에 못 올라감.',off:'순위표에 올릴 수 있는 날이 지남.',late:'어제 순위표는 새벽 3시에 닫혀서 못 올림.',login:'계정을 연동해야 순위표에 올라감. 메뉴 > 설정에서 연동 가능.',open:'아직 순위표가 열려 있는 날이라 손님 순위는 계산 불가.',auth:'로그인이 풀림. 메뉴 > 설정에서 다시 연동',nosub:'이 판은 순위표에 올릴 기록이 없음.',wiped:'계정을 초기화한 날이라 이날 오늘의 차트는 순위표에 다시 안 올림. 다음 날 차트부터 다시 승부.'};
 function rkCode(e){const m=String((e&&e.message)||e||'');return e&&e.name==='AbortError'?'timeout':RKHARD.includes(m)||/^HTTP \d{3}$/.test(m)||/^[a-z][a-z ._-]{0,23}$/.test(m)?m:'net'}
 function rkMsg(c,modal){return esc(RKWHY[c]||(RKHARD.includes(c)?'서버가 이 판의 기록을 받지 않음.':modal?'순위표 서버 연결 실패. 잠시 뒤 다시 시도':'순위표 서버 연결 실패. 결과는 기기에 남겨 두고 잠시 뒤 자동으로 다시 보냄.'))+` <small class="rkc">(오류: ${esc(c)})</small>`}
 /* 순위표 보낼 목록(S.rkq): 끝낸 오늘의 차트 결과는 서버가 받을 때까지 기기에 남아요. 게임을 다시 열 때, 로비에 올 때, 인터넷이 다시 연결될 때,
@@ -2780,10 +2815,22 @@ const gDay=()=>kAdd(todayKey(),kstHour()<3?-2:-1);   // 손님 지난 차트의 
 const gdName=k=>{const t=todayKey();return k===kAdd(t,-1)?'어제의 차트':k===kAdd(t,-2)?'그제의 차트':`${dayLbl(k)} 차트`};
 const tmLbl=t=>{const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent||'');   // 앱 안의 브라우저: 구글은 이런 창에서 로그인을 막아요
-function acctSave(){try{if(ACCT)localStorage.setItem(AKEY,JSON.stringify(ACCT));else localStorage.removeItem(AKEY)}catch(e){}}
+function acctSave(){if(!epOk())return;try{if(ACCT)localStorage.setItem(AKEY,JSON.stringify(ACCT));else localStorage.removeItem(AKEY)}catch(e){}}
 function acctTok(t){if(ACCT&&typeof t==='string'&&t.length<400&&t!==ACCT.tok){ACCT.tok=t;acctSave()}}   // 30일 넘은 토큰은 서버가 새것을 같이 줘요
 function acctGone(){ACCT=null;acctSave();S.nn='';SEAJ={};if(S.daily)delete S.daily.rk;save()}
-function acctLost(){if(!ACCT)return;acctGone();ops('ac:lost');toast('로그인이 풀림. 메뉴 > 설정에서 다시 연동','n');if(!$('#lobby').hidden&&!R&&!mOpen)lobby()}
+function acctLost(){if(!ACCT)return;const tk=ACCT.tok;acctGone();ops('ac:lost');
+ rstWhy(tk).then(r=>{if(r)return;toast('로그인이 풀림. 메뉴 > 설정에서 다시 연동','n');if(!$('#lobby').hidden&&!R&&!mOpen)lobby()})}
+/* 다른 기기에서 초기화(12/21): 로그인이 풀린 까닭이 '같은 계정을 다른 기기에서 초기화'면 이 기기 기록도 지우고 처음부터. 판 중간이면 판을 마친 뒤 로비에서 */
+async function rstWhy(tk){if(!RKAPI||!tk)return false;let j=null;const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
+ try{const r=await fetch(RKAPI+'/v1/auth/why',{method:'POST',body:JSON.stringify({tok:tk}),signal:c.signal});j=await r.json().catch(()=>null)}catch(e){}finally{clearTimeout(tm)}
+ if(!j||!j.ok||j.reset!==true)return false;ops('ac:rst');RSTP=1;rstApply();return true}
+let RSTP=0;function rstApply(){if(!RSTP||R)return false;if(!epOk())return true;
+ try{const pd=JSON.parse(localStorage.getItem(AXK)||'null');if(pd&&pd.x==='reset'&&Date.now()-(pd.t||0)<20*60e3){RSTP=0;return false}}catch(e){}   // 이 브라우저의 다른 탭이 초기화하러 로그인 화면에 가 있으면 돌아온 그 탭이 지워요
+ RSTP=0;opFlush();OP.c={};OP.first=0;NOSAVE=1;clearTimeout(saveT);saveT=0;clearTimeout(CLT);CLT=0;const d=S.dev;
+ for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}
+ try{if(/^[0-9a-f]{32}$/.test(d||''))localStorage.setItem(NDEVK,JSON.stringify({d,t:Date.now()}))}catch(e){}   // 기기 번호는 그대로(같은 기기 규칙이 이어져요)
+ epNew();try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','3')}catch(e){}
+ location.replace(location.pathname+location.search);return true}
 function authCfg(wait){if(!RKAPI)return Promise.resolve(AUTH);
  const p=AUTHP||(AUTHP=rkFetch(RKAPI+'/v1/auth/cfg').then(j=>{const on=(Array.isArray(j.on)?j.on:[]).filter(x=>typeof x==='string'&&/^[a-z]{3,10}$/.test(x)),ch=on.join()!==AUTH.on.join();
    AUTH={on,t:Date.now()};try{localStorage.setItem(ACFG,JSON.stringify(AUTH))}catch(e){}if(ch&&!R&&!mOpen&&!$('#lobby').hidden)lobby();return AUTH},()=>AUTH).finally(()=>{AUTHP=null}));
@@ -2824,7 +2871,7 @@ function cloudFP(o){o=o||S;try{return String(stHash(JSON.stringify([Math.round(+
 const cloudSum=()=>({w:Math.round(netW()),b:Math.round(S.bal),r:S.st.played|0,a:Object.keys(S.ach||{}).length,d:S.st.dailyN|0,n:S.att.streak|0});   // 고르는 창에 보여 줄 숫자만
 let CLT=0,CLD=0,CLP=null;
 function cloudSoon(ms){if(!ACCT||ACCT.cf||!RKAPI||NOSAVE)return;const at=Date.now()+(ms==null?60e3:ms);if(CLT&&CLD<=at)return;clearTimeout(CLT);CLD=at;CLT=setTimeout(()=>{CLT=0;CLD=0;cloudPush()},Math.max(0,at-Date.now()))}
-function cloudPush(first,force,ka){if(!ACCT||!RKAPI||NOSAVE)return Promise.resolve(null);   // NOSAVE: 서버 기록을 불러와 새로 여는 중(창이 닫히며 예전 기록을 맡기면 안 돼요)
+function cloudPush(first,force,ka){if(!ACCT||!RKAPI||NOSAVE||!epOk())return Promise.resolve(null);   // NOSAVE: 서버 기록을 불러와 새로 여는 중(창이 닫히며 예전 기록을 맡기면 안 돼요)
  if(CLP)return CLP;if(ACCT.cf&&!force)return Promise.resolve(null);clearTimeout(CLT);CLT=0;CLD=0;
  const o=cloudObj(),sv=JSON.stringify(o),fp=cloudFP(o);if(!first&&!force&&fp===ACCT.fp)return Promise.resolve(null);
  if(sv.length>230000){ops('ac:big');return Promise.resolve(null)}
@@ -2847,7 +2894,7 @@ async function cloudLoad(msg){let k;try{k=await acctPost('load',{want:1})}catch(
  return cloudApply(o,k,msg)}
 function cloudApply(o,k,msg){if(R&&R.phase==='play')return false;   // 판 중간엔 안 바꿔요
  for(const x of CLOUD_KEEP){if(S[x]!==undefined)o[x]=S[x];else delete o[x]}
- NOSAVE=1;clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){NOSAVE=0;return false}
+ if(!epOk())return false;NOSAVE=1;clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){NOSAVE=0;return false}
  ACCT.svn=k.svn;ACCT.svt=k.svt;ACCT.fp=cloudFP(o);delete ACCT.cf;acctSave();try{sessionStorage.setItem(AMSG,msg||'load')}catch(e){}
  ops('ac:ld:'+(msg||'load'));location.reload();return true}   // 새로 열어서 불러온 기록으로 처음부터 그려요
 function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;CFSEEN=1;const sv=cf.sum||{},me=cloudSum(),
@@ -2887,7 +2934,7 @@ function acctManage(){if(!ACCT){acctSheet({from:'menu'});return}if(ACCT.cf){clou
    서버는 초기화한 계정의 그날 오늘의 차트를 다시 받지 않아요(미리 보고 다시 하기 막기). 서버에 못 닿으면 아무것도 지우지 않아요 */
 function resetAsk(){const a=ACCT,pn=a?(PVN[a.p]?PVN[a.p]+' 계정':'로그인한 계정'):'',pv=a?PVN[a.p]||'로그인한 서비스':'',ul=a&&AUTH.on.includes(a.p);
  modal(`<div class="lgn"><h2>계정을 초기화할까요?</h2><p>처음 온 사람처럼 튜토리얼부터 다시 시작. 지운 기록은 되돌릴 수 없음.</p>
-  <ul class="rsl"><li><b>이 기기</b><span>잔고, 출석, 업적과 칭호, 산 물건과 꾸미기, 판 기록, 설정</span></li>${RKAPI?`<li><b>순위표</b><span>오늘의 차트 결과, 월 시즌 점수, 닉네임${a?', 친구':''}</span></li>`:''}${a?`<li><b>계정 연동</b><span>${esc(pn)} 연동과 서버에 맡긴 기록${ul?`, ${esc(pv)} 쪽 연결`:''}</span></li>`:''}</ul>
+  <ul class="rsl"><li><b>이 기기</b><span>잔고, 출석, 업적과 칭호, 산 물건과 꾸미기, 판 기록, 설정</span></li>${RKAPI?`<li><b>순위표</b><span>오늘의 차트 결과, 월 시즌 점수, 닉네임${a?', 친구':''}</span></li>`:''}${a?`<li><b>계정 연동</b><span>${esc(pn)} 연동과 서버에 맡긴 기록${ul?`, ${esc(pv)} 쪽 연결`:''}</span></li><li><b>다른 기기</b><span>이 계정으로 연동한 다른 기기도 다음에 열 때 처음부터</span></li>`:''}</ul>
   ${a?`<p class="rsn">${ul?`<b>누르면 ${esc(pv)} 로그인 화면을 한 번 거침.</b> 같은 계정인지 확인하고 ${esc(pv)} 쪽 연결까지 끊음. `:''}<b>초기화한 날의 오늘의 차트는</b> 같은 계정으로 다시 연동해도 순위표에 안 올라감. 다음 날 차트부터 다시 승부.${ul?'':` ${esc(pv)} 쪽 '연결된 앱' 목록은 그 서비스 설정에서 따로 끊을 수 있음.`}</p>`:authOn()?'<p class="rsn">로그아웃한 계정이 있다면 그 계정 기록은 남음. 지우려면 메뉴 &gt; 설정에서 다시 로그인한 뒤 초기화.</p>':''}
   <div class="mrow"><button class="big red" id="rsGo" type="button">모두 지우고 처음부터</button><button class="link lgl" id="rsNo" type="button">취소</button></div></div>`);
  $('#rsNo').onclick=()=>setModal('set');$('#rsGo').onclick=()=>resetGo($('#rsGo'))}
@@ -2911,7 +2958,7 @@ async function resetGo(b){if(b.dataset.busy)return;b.dataset.busy=1;b.textConten
   if(!j||!j.ok){b.dataset.busy='';b.textContent='모두 지우고 처음부터';toast('서버 기록을 지우지 못해서 아무것도 지우지 않음. 인터넷 연결을 확인하고 다시 시도','n');return}}
  ops('ac:reset');opFlush();OP.c={};OP.first=0;   // 초기화 수만 세고 보내요(재방문 통계에서 뺄 수 있게)
  NOSAVE=1;clearTimeout(saveT);saveT=0;clearTimeout(CLT);CLT=0;
- for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}
+ for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}epNew();
  try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','1')}catch(e){}
  location.replace(location.pathname+location.search)}
 function acctConfirm(del){const pv=ACCT?PVN[ACCT.p]||'로그인한 서비스':'',ul=ACCT&&AUTH.on.includes(ACCT.p);
@@ -3113,7 +3160,7 @@ const BOOT=(()=>{const el=$('#boot'),cv=$('#btCv'),bar=$('#btBar'),pc=$('#btPct'
   fail(){dead=true;gob.classList.remove('on');el.classList.add('fail');face('s')}}})();
 let META={},META_LIST=[],STK=[],STATS={stocks:0,kospi:0,kosdaq:0,other:0,scenOnly:0,candles:0,d0:'',d1:''};
 const PEND={};
-function ensureSeries(id){if(SER[id])return Promise.resolve(SER[id]);if(/^D\d{8}$/.test(id))return dailyPin(+id.slice(1)).then(()=>{if(!SER[id])throw new Error('no daily '+id);return SER[id]});const m=META[id];if(!m||!m.f||m.f==='core')return Promise.reject(new Error('no series '+id));if(PEND[id])return PEND[id];
+function ensureSeries(id){if(SER[id]&&!SER[id].mask)return Promise.resolve(SER[id]);if(/^D\d{8}$/.test(id)){const d=+id.slice(1);return dailyPin(d).then(()=>SER[id]&&SER[id].mask?dailyFull(d):0).then(()=>{if(!SER[id]||SER[id].mask)throw new Error('no daily '+id);return SER[id]})}   // 가린 차트면 적어 둔 진입으로 진짜 차트를 받아요const m=META[id];if(!m||!m.f||m.f==='core')return Promise.reject(new Error('no series '+id));if(PEND[id])return PEND[id];
  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});return PEND[id]=get(durl(m.f)+vq()).catch(e=>{if(DB)return get(m.f+vq());throw e}).then(r=>{r.hint=String(r.hint||m.ind||'');const s=decode(r);SER[s.id]=s;delete PEND[id];return s}).catch(e=>{delete PEND[id];throw e})}
 async function fetchJSON(url,prog){const res=await fetch(url);if(!res.ok)throw new Error(url+' HTTP '+res.status);const rd=prog&&res.body&&res.body.getReader?res.body.getReader():null;if(!rd)return res.json();
  const ch=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;BOOT.bytes(got)}
@@ -3127,7 +3174,7 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  SCEN.splice(0,SCEN.length,...stScenList(SCEN,id=>SER[id]||null,id=>!!META[id],H));   // 시세가 있는 시나리오만 (서버도 같은 규칙, settle.js)
  for(const [k,id] of [['코스피','KOSPI'],['코스닥','KOSDAQ']]){const s=SER[id],L=MAN.cb&&MAN.cb[k];if(L)for(const d of L)CB[k].add(kNum(+d));else if(s)for(let i=1;i<s.n;i++)if(s.l[i]/s.c[i-1]-1<=-.08)CB[k].add(s.d[i])}   // 시세 파일에 확인된 날짜가 있으면 그것만(장중 -8%를 잠깐 넘고 안 걸린 날이 있어요)
  $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);authCfg();   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
- BOOT.ready(()=>{acctBoot();try{const rs=sessionStorage.getItem('gukjang-reset');if(rs){sessionStorage.removeItem('gukjang-reset');if(rs==='2')ops('ac:reset');ops('ac:fresh');const pv=rs==='2'&&UNRET?PVN[UNRET.p]:'';setTimeout(()=>{const t=$('#toasts');t.style.zIndex='90';toast(pv?`계정 초기화 완료. ${pv} 쪽 연결도 끊음. 처음부터 다시 시작`:'계정 초기화 완료. 처음부터 다시 시작','n');setTimeout(()=>{t.style.zIndex=''},5000)},300)}}catch(e){}if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(sdGet())setTimeout(sdPend,50);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}   // 공유 주소로 왔으면 그 차트부터(출석은 로비에서 받을 수 있어요)
+ BOOT.ready(()=>{acctBoot();try{const rs=sessionStorage.getItem('gukjang-reset')||(sessionStorage.getItem('gukjang-stale')?'s':'');sessionStorage.removeItem('gukjang-stale');if(rs){sessionStorage.removeItem('gukjang-reset');if(rs==='2')ops('ac:reset');ops(rs==='s'?'ac:stale':'ac:fresh');const pv=rs==='2'&&UNRET?PVN[UNRET.p]:'';setTimeout(()=>{const t=$('#toasts');t.style.zIndex='90';toast(rs==='s'?'다른 창에서 계정을 초기화해서 새로 열었음':rs==='3'?'다른 기기에서 계정을 초기화해서 이 기기도 처음부터 다시 시작':pv?`계정 초기화 완료. ${pv} 쪽 연결도 끊음. 처음부터 다시 시작`:'계정 초기화 완료. 처음부터 다시 시작','n');setTimeout(()=>{t.style.zIndex=''},5000)},300)}}catch(e){}if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(sdGet())setTimeout(sdPend,50);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}   // 공유 주소로 왔으면 그 차트부터(출석은 로비에서 받을 수 있어요)
 function start(hot){loadState(hot);try{ARV.splice(0).forEach(k=>ops(k))}catch(e){}applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();
  const man=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
  (DB?man(durl('manifest.json')).catch(()=>null).then(m=>m||man('manifest.json')):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}

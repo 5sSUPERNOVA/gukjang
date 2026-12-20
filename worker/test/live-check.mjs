@@ -64,41 +64,59 @@ if (!pin[today]) console.log('::warning::서버가 아직 오늘의 차트를 �
 if (t.j.pin_ok === false) console.log('::warning::오늘 차트 구간과 지금 시세 파일의 정산이 달라요(수정주가 등으로 시세가 바뀐 경우). 오늘 순위는 정해 둔 구간으로 정산해요');
 if (!t.j.rk || typeof t.j.rk !== 'object' || t.j.rk.err) { console.error('::error::selftest에 순위표 올리기 결과(rk)가 없어요(순위 저장소가 새 코드로 안 바뀜)'); process.exit(1); }
 // 오늘의 차트(게임이 받는 그대로): 구간만으로 정산이 되는지. 내일·모레는 내주지 않아야 해요
-let daily = t.j.daily || null, pj0 = null;
+let daily = t.j.daily || null, pj0 = null, masked = false;
 if (+t.j.v >= 8) {
   const pg = await get('/v1/pin?day=' + today + '&chk=1');
-  const pp = pg.j && pg.j.pin;
+  const pp = pg.j && pg.j.pin, pm = pg.j && pg.j.mask;
+  masked = +t.j.v >= 10 && today > st.ST_FRZ;   // 서버 10판·12/25부터: 순위표가 열린 날은 진입 전에 가린 차트만(이름·날짜·판 20일 없이)
+  if (masked) {
+    if (pg.s !== 200 || pp || !pm || pm.day !== today || pm.mask !== 1 || ['id', 's', 'e', 'th'].some(k => k in pm) || !Number.isInteger(pm.ke) || !pm.k || pm.k.n !== pm.ke || pm.k.d0 !== '20000103') { console.error('::error::오늘의 가린 차트(/v1/pin)가 이상해요(정체가 보이거나 모양이 달라요)', pg.s, pg.j && pg.j.err); process.exit(1); }
+    const ms = decode(pm.k);
+    if (Math.abs(ms.c[pm.ke - 1] - 100) > 1e-9 || ms.n !== pm.ke) { console.error('::error::가린 차트 구간이 이상해요'); process.exit(1); }
+    console.log('pin today: 가린 차트', ms.n + '일');
+  } else {
   if (pg.s !== 200 || !pp || pp.day !== today || !SC.some(x => x.id === pp.id) || !Number.isInteger(pp.ke) || !pp.k) { console.error('::error::오늘의 차트(/v1/pin)를 못 받았어요', pg.s, pg.j && pg.j.err); process.exit(1); }
   const ps = decode(pp.k), sce = SC.find(x => x.id === pp.id);
   if (ps.d[pp.ke] !== kNum(+sce.e) || pp.ke + st.ST.P > ps.n) { console.error('::error::오늘의 차트 구간이 이상해요'); process.exit(1); }
   daily = pp.id; pj0 = st.stSim(ps, pp.ke, 1, 1, []);
+  }
   const f1 = await get('/v1/pin?day=' + addDay(today, 1) + '&chk=1'), f2 = await get('/v1/pin?day=' + addDay(today, 2) + '&chk=1');
-  console.log('pin today', pg.s, 'cors', pg.acao, '구간', ps.n + '일', pp.th ? '주제 날' : '', '/ 내일', f1.s, f1.j && f1.j.err, '/ 모레', f2.s, f2.j && f2.j.err, t.j.fut ? '(자정 직전이라 내일 차트가 열려 있어요)' : '');
+  console.log('pin cors', pg.acao, '/ 내일', f1.s, f1.j && f1.j.err, '/ 모레', f2.s, f2.j && f2.j.err, t.j.fut ? '(자정 직전이라 내일 차트가 열려 있어요)' : '');
   if ((!t.j.fut && (f1.s !== 403 || f1.j.err !== 'future')) || f2.s !== 403 || f2.j.err !== 'future') { console.error('::error::서버가 앞날 오늘의 차트를 내줘요(내주면 안 돼요)'); process.exit(1); }
   const rc = await get('/v1/pin?recent=1&chk=1');
   const rcOk = rc.s === 200 && rc.j && rc.j.ok && rc.j.today === today && Array.isArray(rc.j.days) && rc.j.days.every(([d, id]) => d < today && SC.some(x => x.id === id)) && Array.isArray(rc.j.seen);
   console.log('recent', rc.s, rcOk ? rc.j.days.length + '일, 지나간 차트 ' + rc.j.seen.length + '개' : JSON.stringify(rc.j).slice(0, 200));
   if (!rcOk) { console.error('::error::지나간 오늘의 차트 목록(/v1/pin?recent=1)이 이상해요'); process.exit(1); }
+  const kh = new Date(Date.now() + 9 * 3600e3).getUTCHours(), yd = addDay(today, -1);
+  if (+t.j.v >= 10 && yd > st.ST_FRZ && kh < 2 && rc.j.days.some(([d]) => d === yd)) { console.error('::error::순위표가 아직 열린 어제 차트를 지나간 목록에 보여 줘요'); process.exit(1); }   // 새벽 3시 전(점검 시간 여유 1시간)
   if (t.j.plan !== (today > st.ST_FRZ ? 'server' : 'site')) { console.error('::error::오늘의 차트를 정한 곳이 예상과 달라요', t.j.plan); process.exit(1); }
 }
-if (!daily) { console.error('::error::오늘의 차트를 몰라서 결과 올리기 길을 확인할 수 없어요'); process.exit(1); }
+if (!daily && !masked) { console.error('::error::오늘의 차트를 몰라서 결과 올리기 길을 확인할 수 없어요'); process.exit(1); }
+const other = SL.find(x => x.id !== daily).id;
+if (masked) daily = other;   // 가린 날: 이름을 몰라도 같은 답이어야 해요(맞는 이름인지 알려 주면 정체를 맞혀 보는 길이 돼요)
 // 결과 올리기 길도 확인해요. 저장되지 않게 일부러 틀린 값을 보내고, 서버가 그 이유로 거절하는지만 봐요
 async function post(body, plain) {   // plain: 게임처럼 text/plain으로 / 아니면 예전 게임처럼 application/json으로. chk=1은 서버 진단 집계에서 빼 달라는 표시
   const r = await fetch(base + '/v1/daily?chk=1', { method: 'POST', headers: { 'content-type': plain ? 'text/plain;charset=UTF-8' : 'application/json', origin: 'https://gukjang.net' }, body: JSON.stringify(body) });
   const x = await r.text(); let j = null; try { j = JSON.parse(x); } catch (e) {}
   return { s: r.status, j, t: x.slice(0, 200), acao: r.headers.get('access-control-allow-origin') };
 }
-const other = SL.find(x => x.id !== daily).id;
 const p1 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 2, acts: [], dev: 'not-a-device', nk: 0, roi: 0 });   // 기기 번호가 틀려서 저장 안 돼요
 const p2 = await post({ v: 1, day: today, scen: other, dir: 1, lev: 2, acts: [], dev: 'not-a-device', nk: 0, roi: 0 });   // 오늘의 차트가 아니라서 저장 안 돼요
 const p3 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 2, acts: [], dev: 'not-a-device', nk: 0, roi: 0 }, true);   // 게임과 같은 text/plain 보내기(저장 안 돼요)
 console.log('text/plain', p3.s, JSON.stringify(p3.j), 'cors', p3.acao);
 if (!p3.j || p3.j.err !== 'dev' || p3.acao !== 'https://gukjang.net') { console.error('::error::text/plain으로 보낸 결과를 서버가 읽지 못해요', p3.t); process.exit(1); }
 if (+t.j.v >= 2) {   // 서버 2판부터: 점검용 기기 번호(dry-check)로 확인·정산·순위 읽기까지 하고 저장은 안 해요
-  const p4 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0 }, true);
-  console.log('dry', p4.s, JSON.stringify(p4.j && { ok: p4.j.ok, dry: p4.j.dry, err: p4.j.err }), pj0 ? '게임 정산과 같음=' + (p4.j && p4.j.roi === pj0.roi) : '');
+  const p4 = await post({ v: 1, day: today, scen: masked ? '@day' : daily, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0 }, true);
+  console.log('dry', p4.s, JSON.stringify(p4.j && { ok: p4.j.ok, dry: p4.j.dry, err: p4.j.err, roi: masked ? p4.j.roi : undefined }), pj0 ? '게임 정산과 같음=' + (p4.j && p4.j.roi === pj0.roi) : '');
   if (!p4.j || !p4.j.ok || !p4.j.dry) { console.error('::error::점검용 보내기(전 과정)가 안 돼요', p4.t); process.exit(1); }
   if (pj0 && p4.j.roi !== pj0.roi) { console.error('::error::오늘의 차트 정산이 서버와 게임(받은 구간)에서 달라요'); process.exit(1); }
+  if (masked && p4.j.roi !== null) { console.error('::error::순위표가 열린 날 점검 보내기가 수익률(정답)을 알려 줘요'); process.exit(1); }
+  if (masked) {   // 가린 날: 이름을 넣은 점검은 받지 않아요, 진입은 계정만(토큰 없이 보내서 아무것도 안 적어요)
+    const p5 = await post({ v: 1, day: today, scen: other, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0 }, true);
+    const en = await fetch(base + '/v1/entry?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify({ day: today, dir: 1, lev: 1 }) }), ej = await en.json().catch(() => null);
+    console.log('masked checks', p5.s, JSON.stringify(p5.j), '/ entry', en.status, JSON.stringify(ej));
+    if (!p5.j || p5.j.err !== 'scen' || !ej || !['login', 'dev'].includes(ej.err)) { console.error('::error::가린 날 점검 길이 예상과 달라요'); process.exit(1); }
+  }
   const fo = await fetch(base + '/v1/daily?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://example.com' }, body: '{}' });
   console.log('다른 사이트에서 보내기', fo.status, fo.headers.get('access-control-allow-origin') || '(허용 안 함)');
   if (fo.status !== 403) { console.error('::error::다른 사이트 주소에서 보낸 결과를 막지 않아요'); process.exit(1); }
@@ -146,10 +164,10 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
   if (cfg.j.on.length) console.log('::notice::로그인이 켜져 있어요(' + cfg.j.on.join(', ') + '). 오늘의 차트 순위표에는 계정으로 낸 결과만 올라가요');
 }
 console.log('submit check', p1.s, JSON.stringify(p1.j), '/', p2.s, JSON.stringify(p2.j), 'cors', p1.acao);
-if (!p1.j || p1.j.err !== 'dev' || !p2.j || p2.j.err !== 'not daily' || p1.acao !== 'https://gukjang.net') { console.error('::error::결과 올리기 길이 예상과 달라요(오늘의 차트를 확인하는 단계에서 막혔을 수 있어요)', p1.t, p2.t); process.exit(1); }
+if (!p1.j || p1.j.err !== 'dev' || !p2.j || p2.j.err !== (masked ? 'dev' : 'not daily') || p1.acao !== 'https://gukjang.net') { console.error('::error::결과 올리기 길이 예상과 달라요(오늘의 차트를 확인하는 단계에서 막혔을 수 있어요)', p1.t, p2.t); process.exit(1); }
 const v = await get('/v1/daily?day=' + today + '&scen=' + daily);
 console.log('board', v.s, JSON.stringify(v.j && Object.assign({}, v.j, { scen: v.j.scen ? '(가림)' : v.j.scen })).slice(0, 400));
-if (!v.j || !v.j.ok) process.exit(1);
+if (masked ? !(v.s === 403 && v.j && v.j.err === 'entry') : (!v.j || !v.j.ok)) { console.error('::error::오늘 순위표 보기가 예상과 달라요' + (masked ? '(가린 날은 진입을 적은 계정만 봐요)' : '')); process.exit(1); }
 // 막 올린 뒤 몇십 초는 순위 저장소(Durable Object)가 예전 코드로 남아 있을 수 있어서 새 기능은 몇 번 다시 물어봐요
 const m = Math.floor(today / 100); let sv = null;
 for (let i = 0; i < 12; i++) { sv = await get('/v1/season?m=' + m); if (sv.j && sv.j.ok) break; console.log('season 기다리는 중', sv.s, sv.t.slice(0, 160)); await sleep(10000); }   // 월 시즌 순위
@@ -162,4 +180,4 @@ for (let i = 0; i < 6; i++) {   // 빈 보고(숫자를 더하지 않아요)
 }
 console.log('ops', op.status, JSON.stringify(oj));
 if (!oj || !oj.ok) { console.error('::error::운영 통계 받는 곳이 응답하지 않아요'); process.exit(1); }
-console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트가 게임과 같아요(${t.j.plan === 'server' ? '서버가 비밀 값으로 정한 날' : t.j.plan === 'site' ? '공개 고정 일정' : '계산'}). 오늘 참가 ${v.j.n}명, 이달 시즌 ${sv.j.n}명`);
+console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트가 게임과 같아요(${t.j.plan === 'server' ? '서버가 비밀 값으로 정한 날' : t.j.plan === 'site' ? '공개 고정 일정' : '계산'}${masked ? ', 진입 전엔 가린 차트' : ''}). 오늘 참가 ${masked ? '(가림)' : v.j.n + '명'}, 이달 시즌 ${sv.j.n}명`);

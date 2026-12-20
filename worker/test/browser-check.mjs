@@ -47,20 +47,23 @@ async function inPage(page) {
     await t('health', async () => { const r = await fetch(API + '/health', { cache: 'no-store' }), j = await r.json(); return r.status + (j.ok ? ' ok' : ' -'); });
     await t('json', () => post(JSON.stringify({ scen: '__check__' }), true));
     await t('plain', () => post(JSON.stringify({ scen: '__check__' }), false));
-    let id = null;
-    await t('pin', async () => {   // 게임처럼 서버에서 오늘의 차트를 받아요(서버 8판부터). 예전 서버면 사이트의 고정 파일
+    let id = null, mk = false;
+    await t('pin', async () => {   // 게임처럼 서버에서 오늘의 차트를 받아요(서버 8판부터). 예전 서버면 사이트의 고정 파일. 서버 10판·12/25부터 순위표가 열린 날은 가린 차트(이름 없음)
       const r = await fetch(ver >= 8 ? API + '/v1/pin?day=' + day + '&chk=1' : '/daily/' + day + '.json', { cache: 'no-store' }); if (!r.ok) return 'HTTP ' + r.status;
-      const j = await r.json(), p = ver >= 8 ? j.pin : j; id = (p && p.id) || null; return id ? 'ok' : 'no id';
+      const j = await r.json(), p = ver >= 8 ? j.pin : j; id = (p && p.id) || null;
+      if (!id && ver >= 10 && j.mask) { mk = true; return j.mask.id || j.mask.s || j.mask.k.n !== j.mask.ke ? 'mask leaks' : 'ok mask'; }
+      return id ? 'ok' : 'no id';
     });
     if (ver >= 8) await t('future', async () => { const n = new Date(Date.UTC(Math.floor(day / 1e4), Math.floor(day / 100) % 100 - 1, day % 100 + 2)); const d2 = n.getUTCFullYear() * 10000 + (n.getUTCMonth() + 1) * 100 + n.getUTCDate(); const r = await fetch(API + '/v1/pin?day=' + d2 + '&chk=1', { cache: 'no-store' }), j = await r.json().catch(() => null); return r.status + ' ' + (j ? j.err || 'ok' : '-'); });
-    if (id) {
-      await t('dry', () => post(JSON.stringify({ v: 1, day, scen: id, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0, chk: 1 }), false));
-      await t('view', async () => { const r = await fetch(API + '/v1/daily?day=' + day + '&scen=' + encodeURIComponent(id), { cache: 'no-store' }), j = await r.json(); return r.status + (j.ok ? ' ok' : ' ' + j.err); });
+    if (id || mk) {
+      await t('dry', () => post(JSON.stringify({ v: 1, day, scen: mk ? '@day' : id, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0, chk: 1 }), false));
+      await t('view', async () => { const r = await fetch(API + '/v1/daily?day=' + day + '&scen=' + encodeURIComponent(id || '__check__'), { cache: 'no-store' }), j = await r.json(); return r.status + (j.ok ? ' ok' : ' ' + j.err); });   // 가린 날은 진입을 적은 계정만 봐요(403 entry)
     }
+    if (ver >= 10) await t('entry', async () => { const r = await fetch(API + '/v1/entry?chk=1', { method: 'POST', body: JSON.stringify({ day, dir: 1, lev: 1 }) }), j = await r.json().catch(() => null); return r.status + ' ' + (j ? (j.ok ? 'ok' : j.err) : '-'); });   // 토큰 없이: 아무것도 안 적어요
     return out;
   }, { API, day, ver });
 }
-const NAME = { health: '서버 확인', json: '예전 방식(허락 묻고 보내기)', plain: '지금 방식(바로 보내기)', pin: '오늘의 차트 받기', future: '모레 차트(안 줘야 함)', dry: '전 과정(정산·순위, 저장 안 함)', view: '순위표 보기' };
+const NAME = { health: '서버 확인', json: '예전 방식(허락 묻고 보내기)', plain: '지금 방식(바로 보내기)', pin: '오늘의 차트 받기', future: '모레 차트(안 줘야 함)', dry: '전 과정(정산·순위, 저장 안 함)', view: '순위표 보기', entry: '진입 적기(토큰 없이, 안 적힘)' };
 const show = r => Object.keys(NAME).filter(k => k in r).map(k => NAME[k] + ' ' + r[k]).join(' · ');
 
 for (const name of BROWSERS) {
@@ -79,9 +82,10 @@ for (const name of BROWSERS) {
       const http = /^http:/.test(origin);
       console.log(`${name} ${origin} (페이지 ${res ? res.status() : '-'}): ${show(r)}`);
       if (cons.length) console.log('  브라우저 콘솔:', cons.slice(0, 4).join(' | '));
-      const want = { health: /^200 ok$/, json: /^400 scen$/, plain: /^400 scen$/, pin: /^ok$/, future: /^403 future$/, dry: ver >= 2 ? /^200 ok dry$/ : /^400 dev$/, view: /^200 ok$/ };
+      const mk = r.pin === 'ok mask';
+      const want = { health: /^200 ok$/, json: /^400 scen$/, plain: /^400 scen$/, pin: /^ok( mask)?$/, future: /^403 future$/, dry: ver >= 2 ? /^200 ok dry$/ : /^400 dev$/, view: mk ? /^403 entry$/ : /^200 ok$/, entry: /^(401 login|400 dev)$/ };
       const bad = Object.keys(want).filter(k => k in r && !want[k].test(r[k]));
-      if (!('pin' in r) || r.pin !== 'ok') console.log('::warning::' + name + ': 오늘의 차트를 못 받아서 전 과정 확인은 건너뛰었어요');
+      if (!('pin' in r) || !/^ok( mask)?$/.test(r.pin)) console.log('::warning::' + name + ': 오늘의 차트를 못 받아서 전 과정 확인은 건너뛰었어요');
       if (bad.length) {
         const m = `${name} ${http ? 'http' : 'https'} 주소에서 순위표가 안 돼요: ${bad.map(k => NAME[k]).join(', ')}`;
         if (http && ver < 2) console.log('::warning::' + m + ' (예전 서버는 http 주소를 허용하지 않았어요)'); else err(m);
