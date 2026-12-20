@@ -580,6 +580,7 @@ body.ingame #topStat{display:none}
 .sheet h2{margin:0 0 4px;font:700 24px/1.15 var(--px)}
 .sheet p{margin:6px 0}
 .sheet .x{float:right;border:0;background:var(--soft);border-radius:10px;width:44px;height:44px;font-size:22px;line-height:1}
+.sheet .x.nudge{animation:xNudge .7s ease-out} @keyframes xNudge{0%,100%{transform:none;box-shadow:none}25%{transform:scale(1.18);box-shadow:0 0 0 4px #ffd24a}55%{transform:scale(.96);box-shadow:0 0 0 4px #ffd24a}}
 .mrow{display:grid;gap:8px;margin-top:14px}
 .lgv{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
 .lgv li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--soft)}
@@ -704,7 +705,6 @@ textarea{width:100%;min-height:150px;font:15px/1.5 var(--tx);color:var(--ink);ba
 .anw{margin:10px 0 0;padding:9px 11px;border-radius:10px;background:var(--tintY);border:1px dashed var(--line2);font-size:14px;line-height:1.5}
 .sec{margin-top:18px;padding-top:14px;border-top:2px solid var(--line)}
 .sec h3{margin:0 0 6px;font:700 18px/1.2 var(--px)}
-.mnote{margin:16px 0 0;padding:9px 12px;border-radius:10px;background:var(--soft);font-size:13.5px;line-height:1.5;color:var(--ink2)}
 .mtabs{margin-top:12px}.mtabs .chip{flex:1 1 0;min-height:42px}
 .tgl{margin-top:8px}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 16px/1.3 var(--tx);text-align:left}
@@ -828,36 +828,36 @@ body.noscroll{overflow:hidden}
 #story .txt{font-size:18px;line-height:1.6;min-height:3.2em}
 #story .dlg.nar .txt{color:var(--ink2);font-size:17px}
 #story .cont{position:absolute;right:18px;bottom:calc(10px + env(safe-area-inset-bottom));font:400 13px var(--px);color:var(--ink2);animation:contB 1.6s ease-in-out infinite} @keyframes contB{50%{opacity:.55}}
-/* 두 가지 판 장면: 이야기 화면(#story)에 로비 두 버튼 모양 머리를 단 비교표 */
-#story .mdb{position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 12px);width:calc(100% - 24px);max-width:560px;table-layout:fixed;border-collapse:separate;border-spacing:0;background:#0b0d12;border-radius:14px;box-shadow:0 0 0 4px #3a3f4f;color:#eef0f5;font-size:13.5px;line-height:1.35}
-#story .mdb th,#story .mdb td{padding:7px 8px;text-align:left;vertical-align:middle;border-top:1px solid rgba(255,255,255,.09);transition:opacity .3s,filter .3s}
-#story .mdb thead td,#story .mdb thead th{border-top:0;padding:10px 5px 8px}
-#story .mdb tbody th{font-size:12.5px;font-weight:600;color:#9aa2b5;padding-left:12px;white-space:nowrap}
-#story .mdb thead td{width:74px}
-#story .mdb tbody td{font-weight:600}
-#story .mdb small{display:block;font-size:11.5px;font-weight:400;color:#9aa2b5;margin-top:1px}
-#story .mdk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;border-radius:11px;padding:8px 7px 8px 10px;min-height:52px}
-#story .mdk b{font:700 15px/1.15 var(--px);white-space:nowrap}
-#story .mdk small{grid-column:1;margin-top:3px;font-size:11.5px;color:inherit;opacity:.75}
-#story .mdk .go{grid-row:1/3;grid-column:2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
-#story .mdk .go svg{width:14px;height:14px}
-@media (max-width:390px){#story .mdb thead td{width:64px}#story .mdk{padding-left:8px;padding-right:6px;column-gap:4px}#story .mdk .go{width:24px;height:24px}}   /* 좁은 폰: 이름이 한 줄에 들어가게 칸을 조금 넓혀요 */
-#story .mdk.d{background:var(--cta,#191a23);color:var(--onCta,#fff);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16)}
-#story .mdk.d .go{background:var(--red);color:#fff}
-#story .mdk.q{background:#f4f4f6;color:#191a23;border:2px solid #191a23}
-#story .mdk.q .go{background:#191a23;color:#fff}
-#story .mdb[data-on="d"] .q,#story .mdb[data-on="q"] .d{opacity:.34;filter:saturate(.2)}
-#story .mdb[data-on="d"] td.d,#story .mdb[data-on="q"] td.q{color:#ffd24a}
-#story.mdm .actor{width:min(32%,190px)}
+/* 두 가지 판 장면: 이야기 장면과 같은 객장 방. 벽의 TV 자리에 간판 이름표를 단 안내판 두 개(시세판 같은 화면), 켜진 쪽만 밝아요 */
 #story.mdm .cap{display:none}
+#story.mdm .led{top:calc(env(safe-area-inset-top) + 12px)}
+#story.mdm.noled .led{display:none}
+#story .mdg{position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 106px);width:calc(100% - 28px);max-width:560px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;row-gap:9px;color:#eef0f5;font-size:14px;line-height:1.35;font-weight:600}
+#story.mdm.noled .mdg{top:calc(env(safe-area-inset-top) + 22px)}
+#story .mdp{grid-row:1/-1;margin-top:20px;border-radius:12px;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 1.3px) 0 0/5px 5px,#0b0d12;box-shadow:0 0 0 4px #3a3f4f,inset 0 0 0 1px #000}
+#story .mdp.d,#story .mdh.d,#story .mdc.d{grid-column:1}
+#story .mdp.q,#story .mdh.q,#story .mdc.q{grid-column:2}
+#story .mdh{grid-row:1;position:relative;z-index:1;margin:0 8px;padding:10px 6px 9px;border-radius:8px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#story .mdh b{display:block;font:700 17px/1.1 var(--px);white-space:nowrap}
+#story .mdh em{position:absolute;top:-10px;right:-6px;transform:rotate(6deg);font:700 12px/1 var(--px);font-style:normal;background:#ffd24a;color:#191a23;padding:4px 7px 3px;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+#story .mdh.d{background:#e5323b;color:#fff}
+#story .mdh.q{background:#f4f4f6;color:#191a23}
+#story .mdc{position:relative;display:grid;grid-template-columns:18px 1fr;column-gap:7px;align-items:start;padding:0 10px 0 11px;word-break:keep-all;overflow-wrap:anywhere}
+#story .mdc svg{width:18px;height:18px;margin-top:1px;color:#ffd24a}
+#story .mdc small{display:block;font-size:12px;font-weight:400;color:#9aa2b5;margin-top:1px}
+#story .mdp,#story .mdh,#story .mdc{transition:filter .35s,box-shadow .35s}
+#story .mdg[data-on="d"] .mdp.d{box-shadow:0 0 0 4px #3a3f4f,inset 0 0 0 1px #000,0 0 26px 2px rgba(255,77,85,.32)}
+#story .mdg[data-on="q"] .mdp.q{box-shadow:0 0 0 4px #3a3f4f,inset 0 0 0 1px #000,0 0 26px 2px rgba(244,244,246,.22)}
+#story .mdg[data-on="d"] .q,#story .mdg[data-on="q"] .d{filter:brightness(.42) saturate(.3)}   /* 꺼진 쪽은 화면을 끈 듯 */
+#story.mdm .actor{width:min(42%,200px)}
 #story .txt.mdin{animation:mdIn .25s ease-out} @keyframes mdIn{from{opacity:0;transform:translateY(4px)}}
-@media (min-aspect-ratio:1/1) and (max-height:560px){   /* 가로 화면: 왼쪽 비교표, 오른쪽 대사 */
+@media (max-width:360px){#story .mdg{width:calc(100% - 24px);column-gap:10px;font-size:13.5px}#story .mdh{margin:0 6px}#story .mdh b{font-size:16px}#story .mdc{padding:0 7px 0 9px;column-gap:6px}#story .mdc svg{width:16px;height:16px}}   /* 좁은 폰 */
+@media (min-aspect-ratio:1/1) and (max-height:560px){   /* 가로 화면: 왼쪽 객장(안내판), 오른쪽 대사 */
  #story.mdm{grid-template-columns:1fr minmax(300px,40%);grid-template-rows:1fr}
  #story.mdm .dlg{border-radius:20px 0 0 20px;display:flex;flex-direction:column;justify-content:center;min-height:0}
  #story.mdm .dlg .who{align-self:flex-start}
  #story.mdm .txt{font-size:16px;line-height:1.5}
- #story .mdb{top:10px;font-size:13px}
- #story .mdb th,#story .mdb td{padding-top:5px;padding-bottom:5px}
+ #story .mdg{font-size:13px;row-gap:7px}
 }
 /* 닉네임 장면: 이야기 화면(#story)을 같이 쓰고, 말풍선 자리에 이름 칸을 넣어요 */
 #story.nnm{cursor:auto;bottom:auto;height:100%}
@@ -1421,10 +1421,11 @@ function antMood(el,m){el.innerHTML=antSVG({mood:m,clipTop:el.id==='antL'?LOBCLI
 
 /* ---------- ui helpers ---------- */
 function toast(t,c=''){const box=$('#toasts');while(box.children.length>=2)box.firstChild.remove();const d=document.createElement('div');d.className='toast '+c;d.textContent=t;box.append(d);setTimeout(()=>d.remove(),2500)}
-let mOpen=false,mClose=null;
-function modal(html,onClose){{const t=$('#achT');if(t)t.textContent=''}$('#sheet').innerHTML=`<button class="x" data-close aria-label="닫기">×</button>`+html;$('#sheet').style.minHeight='';$('#modal').hidden=false;mOpen=true;mClose=onClose||null;$('#sheet').scrollTop=0}
-function closeModal(){if(!mOpen)return;$('#modal').hidden=true;mOpen=false;const f=mClose;mClose=null;if(f)f()}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeModal()});
+let mOpen=false,mClose=null,mLock=false;   // mLock: 바깥(어두운 곳)을 눌러도 안 닫히고 X로만 닫는 창(튜토리얼 뒤 첫 계정 연동 창)
+function modal(html,onClose,o){{const t=$('#achT');if(t)t.textContent=''}mLock=!!(o&&o.lock);$('#sheet').innerHTML=`<button class="x" data-close aria-label="닫기">×</button>`+html;$('#sheet').style.minHeight='';$('#modal').hidden=false;mOpen=true;mClose=onClose||null;$('#sheet').scrollTop=0}
+function closeModal(){if(!mOpen)return;$('#modal').hidden=true;mOpen=false;mLock=false;const f=mClose;mClose=null;if(f)f()}
+$('#modal').addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeModal();return}if(e.target.id!=='modal')return;
+ if(!mLock){closeModal();return}const x=$('#sheet .x');if(x){x.classList.remove('nudge');void x.offsetWidth;x.classList.add('nudge')}});   // 잠긴 창: 바깥을 누르면 닫는 X를 콕 집어 보여요
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 /* ---------- ads ----------
    공급원
@@ -2660,7 +2661,7 @@ function setModal(jump){roll();if(jump)MTAB=jump;
   :MTAB==='data'?dataSec()
   :`${acctRow()}<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?(guestDay()?'':tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick())))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 돌아갈 수 있어요':'순위표에 올라갈 이름을 2~8자로 정해요'}</small></span><b aria-hidden="true">›</b></button>`:''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div><div class="rsz"><button class="tg rsb" id="sW" type="button"><span>계정 초기화<small>모든 기록과 계정 연동을 지우고 처음부터 시작해요</small></span><b aria-hidden="true">›</b></button></div>
  `;
- modal(`<h2>메뉴</h2><div class="tabs mtabs" id="mTabs" role="tablist">${[['set','설정'],['rule','규칙'],['data','데이터']].map(([k,t])=>`<button class="chip${MTAB===k?' on':''}" role="tab" aria-selected="${MTAB===k}" data-mt="${k}">${t}</button>`).join('')}</div>${body}<p class="mnote">모의투자 게임이에요. 투자 권유가 아니며, 게임머니는 실제 돈이나 상품으로 바꿀 수 없어요.</p>${siteNav()}`);   // 안내는 탭마다 맨 위가 아니라 맨 아래에 한 번
+ modal(`<h2>메뉴</h2><div class="tabs mtabs" id="mTabs" role="tablist">${[['set','설정'],['rule','규칙'],['data','데이터']].map(([k,t])=>`<button class="chip${MTAB===k?' on':''}" role="tab" aria-selected="${MTAB===k}" data-mt="${k}">${t}</button>`).join('')}</div>${body}${siteNav()}`);   // 안내는 탭마다 맨 위가 아니라 맨 아래에 한 번
  $('#mTabs').onclick=e=>{const b=e.target.closest('[data-mt]');if(b&&b.dataset.mt!==MTAB)setModal(b.dataset.mt)};
  if(MTAB==='set'){$('#sS').onclick=()=>{S.set.snd=!S.set.snd;save();topBar();setModal()};$('#sP').onclick=()=>{S.set.spd=S.set.spd===1?2:1;save();setModal()};$('#sX').onclick=()=>{S.set.x=!S.set.x;if(!S.set.x&&S.last.lev>20)S.last.lev=20;save();setModal()};
   $('#sT').onclick=()=>{closeModal();runTutorial(false)};$('#sW').onclick=resetAsk;if($('#sO'))$('#sO').onclick=()=>{opSet(!!OP.off);setModal()};if($('#sF'))$('#sF').onclick=()=>{FIT.set(!FIT.on);ops('dv:set:'+(FIT.on?'on':'off'));setModal();setTimeout(()=>{if(mOpen&&MTAB==='set'&&$('#sF'))setModal()},900)};if($('#sR'))$('#sR').onclick=()=>{S.set.rank=S.set.rank===false;if(S.set.rank===false){S.rkq=[];clearTimeout(RKQT)}save();setModal()};if($('#sN'))$('#sN').onclick=()=>{closeModal();nickScene({}).then(()=>setModal('set'))};if($('#sA'))$('#sA').onclick=()=>{if(ACCT)acctManage();else acctSheet({from:'menu'})};
@@ -2683,13 +2684,14 @@ const OUTRO=win=>[
  {w:'sb',m:win?'h':'n',t:win?'첫 판부터 익절이라니, 제법인데?':'괜찮아, 수업료라고 생각해. 첫 판에 깡통 안 찬 게 어디야.',L:['sb',win?'h':'n'],R:['me',win?'h':'s']},
  {w:'sb',m:'n',t:({kospi_3000:'방금 그 차트는 2021년 1월, 코스피가 처음으로 3,000을 넘던 구간이야.',ss_9man:'방금 그 차트는 2021년 1월, 삼성전자가 처음으로 9만 원을 넘던 \'9만전자\' 구간이야.'}[tutSc().id]||'방금 그 차트도 진짜 있었던 일이야.')+' 여기 나오는 차트는 전부 실제 일봉이다.'},
  {t:'그렇게 신입 개미의 국장 생존기가 시작됐다.',fx:'win'}];
-const ROOM=(()=>{const cd=j=>{const P=[[6,14,1],[12,10,0],[9,18,1],[14,8,1],[8,12,0],[16,20,1],[10,9,0],[18,16,1]];return P.map((q,i)=>{const k=P[(i+j*3)%8],x=10+i*10.5,h=k[1],y=44-k[0]-h*.6,c=k[2]?'#ff4d55':'#4f93ff';return `<path d="M${x+2.5} ${y-4}V${y+h+4}" stroke="${c}" stroke-width="1.2"/><rect x="${x}" y="${y}" width="5" height="${h}" fill="${c}"/>`}).join('')};
- return `<svg class="bg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="stWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f3e"/><stop offset="1" stop-color="#1d2030"/></linearGradient></defs><rect width="400" height="600" fill="url(#stWall)"/><g stroke="#fff" stroke-opacity=".035" stroke-width="2">${Array.from({length:20},(_,i)=>`<path d="M${i*20+10} 0V356"/>`).join('')}</g>
- <g transform="translate(322 216)"><circle r="27" fill="#f4f4f6" stroke="#3a3f4f" stroke-width="5"/><path d="M0 0L-13 1" stroke="#191a23" stroke-width="3.6" stroke-linecap="round"/><path d="M0 0L-16.5 -9.5" stroke="#191a23" stroke-width="2.4" stroke-linecap="round"/><circle r="2.6" fill="#e5323b"/></g>
+const [ROOM,ROOMB]=(()=>{const cd=j=>{const P=[[6,14,1],[12,10,0],[9,18,1],[14,8,1],[8,12,0],[16,20,1],[10,9,0],[18,16,1]];return P.map((q,i)=>{const k=P[(i+j*3)%8],x=10+i*10.5,h=k[1],y=44-k[0]-h*.6,c=k[2]?'#ff4d55':'#4f93ff';return `<path d="M${x+2.5} ${y-4}V${y+h+4}" stroke="${c}" stroke-width="1.2"/><rect x="${x}" y="${y}" width="5" height="${h}" fill="${c}"/>`}).join('')};
+ const head=`<svg class="bg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="stWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f3e"/><stop offset="1" stop-color="#1d2030"/></linearGradient></defs><rect width="400" height="600" fill="url(#stWall)"/><g stroke="#fff" stroke-opacity=".035" stroke-width="2">${Array.from({length:20},(_,i)=>`<path d="M${i*20+10} 0V356"/>`).join('')}</g>`,
+ deco=`<g transform="translate(322 216)"><circle r="27" fill="#f4f4f6" stroke="#3a3f4f" stroke-width="5"/><path d="M0 0L-13 1" stroke="#191a23" stroke-width="3.6" stroke-linecap="round"/><path d="M0 0L-16.5 -9.5" stroke="#191a23" stroke-width="2.4" stroke-linecap="round"/><circle r="2.6" fill="#e5323b"/></g>
  <g transform="translate(46 186)"><rect width="150" height="44" rx="6" fill="#e5323b"/><text x="75" y="29" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Galmuri11,Pretendard Variable,sans-serif">개미 마을 객장</text></g>
- ${[22,150,278].map((x,j)=>`<g transform="translate(${x} 280)"><rect width="100" height="66" rx="5" fill="#0e1118" stroke="#3d4254" stroke-width="3"/>${cd(j)}<rect x="44" y="66" width="12" height="12" fill="#3d4254"/></g>`).join('')}
- <rect y="354" width="400" height="22" fill="#6e4b36"/><rect y="376" width="400" height="54" fill="#4f3627"/><path d="M0 377H400" stroke="#2c1f17" stroke-width="3"/>
- <rect y="430" width="400" height="170" fill="#3a281f"/><g stroke="#2c1f17" stroke-width="2" opacity=".8"><path d="M0 470H400M0 520H400M0 575H400"/>${[-200,-100,0,100,200,300,400,500,600].map(x=>`<path d="M${200+(x-200)*.35} 430L${x} 600"/>`).join('')}</g></svg>`})();
+ ${[22,150,278].map((x,j)=>`<g transform="translate(${x} 280)"><rect width="100" height="66" rx="5" fill="#0e1118" stroke="#3d4254" stroke-width="3"/>${cd(j)}<rect x="44" y="66" width="12" height="12" fill="#3d4254"/></g>`).join('')}`,
+ foot=`<rect y="354" width="400" height="22" fill="#6e4b36"/><rect y="376" width="400" height="54" fill="#4f3627"/><path d="M0 377H400" stroke="#2c1f17" stroke-width="3"/>
+ <rect y="430" width="400" height="170" fill="#3a281f"/><g stroke="#2c1f17" stroke-width="2" opacity=".8"><path d="M0 470H400M0 520H400M0 575H400"/>${[-200,-100,0,100,200,300,400,500,600].map(x=>`<path d="M${200+(x-200)*.35} 430L${x} 600"/>`).join('')}</g></svg>`;
+ return [head+deco+foot,head+foot]})();   // ROOMB: 시계·간판·TV를 뺀 방(두 가지 판 장면이 그 자리에 안내판 두 개를 걸어요)
 function ledText(){const t=['KOSPI','KOSDAQ','005930','000660','GOLD','OIL','BTCUSDT','USDKRW'].map(k=>SER[k]).filter(Boolean).map(s=>{const i=s.n-1,ch=chg(s,i);return `<i class="${ch>=0?'u':'d'}">${esc(s.name)} ${fmtP(s,s.c[i])} ${ch>=0?'▲':'▼'}${Math.abs(ch*100).toFixed(2)}%</i>`}).join('　　');return t+'　　'+t}
 function story(lines,cap){return new Promise(done=>{const el=$('#story');el.hidden=false;document.body.classList.add('noscroll');
  el.innerHTML=`<div class="scene"><div class="room" aria-hidden="true">${ROOM}<div class="led"><span>${ledText()}</span></div></div><div class="cap">${esc(cap||'')}</div><button class="skip" id="stSkip">건너뛰기</button><div class="actor L off" id="acL"></div><div class="actor R off" id="acR"></div><div class="flash" id="stFlash"></div></div><div class="dlg" id="stDlg" tabindex="0" aria-live="polite"><div class="who" id="stWho"></div><div class="txt" id="stTxt"></div><span class="cont" aria-hidden="true">눌러서 계속</span></div>`;
@@ -2712,27 +2714,37 @@ function story(lines,cap){return new Promise(done=>{const el=$('#story');el.hidd
  el.onclick=e=>{if(e.target.closest('#stSkip')){end('skip');return}next()};
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}else if(e.key==='Escape')end('skip')};
  next();setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60)})}
-/* 두 가지 판 장면 (12/20): 튜토리얼 연습 판 뒤에 오늘의 차트와 빠른 매매를 나란히 견줘요(둘이 헷갈린다는 피드백이 많았어요).
-   머리는 로비의 두 버튼과 같은 모양, 줄은 차트·횟수·순위·레버리지·얻는 것·참가(로그인이 켜졌을 때). 대사 두 줄이 한쪽씩 밝혀요 */
+/* 두 가지 판 장면 (12/20, 16시에 다시 그림): 튜토리얼 연습 판 뒤에 오늘의 차트와 빠른 매매를 견줘요(둘이 헷갈린다는 피드백이 많았어요).
+   이야기 장면과 같은 객장 방(위 시세판, 아래 책상과 개미)에서, 벽의 TV 자리에 안내판 두 개를 걸어요. 간판 모양 이름표 + 시세판 같은 화면.
+   두 판의 줄은 한 격자에 놓아서 글이 두 줄이 돼도 높이가 맞아요. 대사 두 줄이 한쪽씩 켜요(다른 쪽은 화면이 꺼진 듯 어둡게) */
+const MDI={chart:'<path d="M5.5 2.5v13" stroke="#ff4d55" stroke-width="1.6"/><rect x="3" y="5" width="5" height="7" rx=".6" fill="#ff4d55"/><path d="M12.5 3.5v12" stroke="#4f93ff" stroke-width="1.6"/><rect x="10" y="7.5" width="5" height="5.5" rx=".6" fill="#4f93ff"/>',
+ clock:'<circle cx="9" cy="9" r="6.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.4V9l2.7 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ cup:'<path d="M5 2.5h8v4a4 4 0 0 1-8 0z" fill="currentColor"/><path d="M5 4.2H2.6a2.4 2.4 0 0 0 2.6 3.2M13 4.2h2.4a2.4 2.4 0 0 1-2.6 3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="10" width="2" height="3" fill="currentColor"/><rect x="5.3" y="12.8" width="7.4" height="2.7" rx=".9" fill="currentColor"/>',
+ bolt:'<path d="M10.6 1.5 4 10.2h4.3l-1.1 6.3L14 7.9H9.7z" fill="currentColor"/>',
+ coin:'<circle cx="9" cy="9" r="6.8" fill="currentColor"/><circle cx="9" cy="9" r="4.3" fill="none" stroke="#0b0d12" stroke-width="1.4" opacity=".5"/>',
+ key:'<circle cx="6" cy="9" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.7 9h6.2M14.1 9v3.1M11.9 9v2.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
 function modeScene(){return new Promise(done=>{const el=$('#story'),gate=authOn();let i=-1,fin=false;
- const go='<i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></i>';
- const rows=[['차트','그날 모두 같은 차트','판마다 무작위 차트'],['횟수','하루 한 번<small>0시에 새 차트</small>','몇 번이든'],['순위',RKAPI?'순위표 · 친구 · 월 시즌':'내 기록','없음'],
-  ['레버리지',DLEV+'배까지',(S.set.x?LEVX:20)+'배까지'],['얻는 것','손익 + 완료 보상','손익'],...(gate?[['참가','계정 연동<small>손님은 어제의 차트</small>','바로']]:[])];
+ const rows=[['chart','차트','모두 같은 차트','판마다 무작위 차트'],['clock','횟수','하루 한 번<small>0시에 새 차트</small>','몇 번이든'],['cup','순위',RKAPI?'순위표 · 친구 · 시즌':'내 기록만','순위 없음'],
+  ['bolt','배율',`배율 최대 ${DLEV}배`,`배율 최대 ${S.set.x?LEVX:20}배`],['coin','얻는 것','손익 + 완료 보상','손익만'],...(gate?[['key','참가','계정 연동<small>손님은 어제의 차트</small>','바로 시작']]:[])];
  const L=[{on:'d',t:`로비엔 판이 두 가지야. 오늘의 차트는 매일 0시에 새로 열리는 시험이야. 그날은 모두가 같은 차트를 하루 한 번만 풀고${RKAPI?', 순위표에서 겨뤄':''}.`},
   {on:'q',t:'빠른 매매는 연습장이야. 판마다 다른 차트가 무작위로 나오고, 몇 번이든 할 수 있어. 순위엔 안 들어가고 손익만 남아. 방금 한 판도 연습이었어.'}];
+ const cell=(k,r,[ic,lb,a,b])=>`<div class="mdc ${k}" style="grid-row:${r}"><svg viewBox="0 0 18 18" aria-hidden="true">${MDI[ic]}</svg><span><span class="sr">${lb}: </span>${k==='d'?a:b}</span></div>`;
  el.hidden=false;el.className='mdm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','오늘의 차트와 빠른 매매');document.body.classList.add('noscroll');
- el.innerHTML=`<div class="scene"><div class="room" aria-hidden="true">${ROOM}</div>
-  <table class="mdb" id="mdB" data-on="d"><caption class="sr">오늘의 차트와 빠른 매매 비교</caption><thead><tr><td></td><th class="d" scope="col"><span class="mdk d"><b>오늘의 차트</b><small>시험</small>${go}</span></th><th class="q" scope="col"><span class="mdk q"><b>빠른 매매</b><small>연습장</small>${go}</span></th></tr></thead>
-  <tbody>${rows.map(([k,a,b])=>`<tr><th scope="row">${k}</th><td class="d">${a}</td><td class="q">${b}</td></tr>`).join('')}</tbody></table>
+ el.innerHTML=`<div class="scene"><div class="room" aria-hidden="true">${ROOMB}<div class="led"><span>${ledText()}</span></div></div>
+  <div class="mdg" id="mdB" data-on="d" style="grid-template-rows:auto repeat(${rows.length},auto) 3px"><i class="mdp d" aria-hidden="true"></i><i class="mdp q" aria-hidden="true"></i>
+   <div class="mdh d"><b>오늘의 차트</b><em>시험</em></div><div class="mdh q"><b>빠른 매매</b><em>연습장</em></div>
+   ${rows.map((w,n)=>cell('d',n+2,w)+cell('q',n+2,w)).join('')}</div>
   <div class="actor L" id="acL" aria-hidden="true">${antSVG({role:CAST.sb.role,mood:'h',acc:[],gold:false})}</div><div class="actor R dim" id="acR" aria-hidden="true">${antSVG({mood:'n'})}</div></div>
   <div class="dlg" id="stDlg" tabindex="0" aria-live="polite"><div class="who" style="background:${CAST.sb.c}">${esc(CAST.sb.nm)}</div><div class="txt" id="stTxt"></div><span class="cont" id="mdCont" aria-hidden="true"></span></div>`;
- const fit=()=>{const sc=el.querySelector('.scene'),b=$('#mdB');if(!sc||!b)return;const room=sc.clientHeight-b.offsetTop-b.offsetHeight-14;   // 표 아래 남은 높이만큼만 개미를 그려요(표를 가리지 않게)
-  el.querySelectorAll('.actor').forEach(a=>{const w=Math.min(sc.clientWidth*.32,190,room/1.07);a.style.width=w+'px';a.hidden=w<64})};
+ const fit=()=>{const sc=el.querySelector('.scene'),b=$('#mdB');if(!sc||!b)return;   // 안내판 아래 남은 높이만큼만 개미를 그려요. 개미가 너무 작아지면 위 시세판을 접어요(작은 폰·가로 화면)
+  const W=sc.clientWidth,room=()=>sc.clientHeight-b.offsetTop-b.offsetHeight-12;el.classList.remove('noled');let r=room();if(r/1.07<84){el.classList.add('noled');r=room()}
+  el.querySelectorAll('.actor').forEach(a=>{const w=Math.min(W*.42,200,r/1.07);a.style.width=w+'px';a.hidden=w<60})};
  const end=()=>{if(fin)return;fin=true;removeEventListener('resize',fit);el.hidden=true;el.innerHTML='';el.className='';el.onclick=el.onkeydown=null;['role','aria-modal','aria-label'].forEach(a=>el.removeAttribute(a));document.body.classList.remove('noscroll');done()};
  const next=()=>{i++;if(i>=L.length){end();return}const l=L[i];$('#mdB').dataset.on=l.on;const tx=$('#stTxt');tx.textContent=l.t;tx.classList.remove('mdin');void tx.offsetWidth;tx.classList.add('mdin');
   $('#mdCont').textContent=i<L.length-1?`눌러서 계속 ${i+1}/${L.length}`:'눌러서 계속';if(i)beep(660,.03,'square',.01)};
  el.onclick=()=>next();el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}else if(e.key==='Escape')end()};
- addEventListener('resize',fit);next();requestAnimationFrame(fit);setTimeout(fit,120);setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60)})}
+ addEventListener('resize',fit);next();fit();requestAnimationFrame(fit);setTimeout(fit,120);setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!fin)fit()})})}   // 픽셀 글꼴이 늦게 오면 줄 높이가 바뀌어요
 /* 닉네임 장면 (12/19): 튜토리얼이 끝날 때 한 번(이름이 없을 때), 그리고 결과 화면·순위표·메뉴 > 설정에서 열어요.
    규칙은 settle.js stNnBad(게임이 바로 알려 주고 서버가 다시 검사), 같은 이름은 한 사람만이라 서버가 맡아 줘야 정해져요.
    정하면 이미 올린 결과와 시즌 순위표의 이름도 서버에서 같이 바뀌어요 */
@@ -2858,7 +2870,7 @@ function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;CFSEEN=1;const sv=cf
   const j=await cloudPush(false,true);if(j){closeModal();toast('이 기기 기록을 서버에 맡겼어요','r');linkBonus()}else{back();toast('서버에 맡기지 못했어요. 인터넷 연결을 확인해 주세요','n')}}}
 /* 화면: 로그인 창, 계정 관리, 메뉴 > 설정 줄 */
 function acctAsk(){return !!(TUT.first&&!(S.intro.ann||{}).acct&&guestDay()&&authProv().length&&!mOpen)}   // 처음 튜토리얼을 마친 뒤 첫 로비에서 한 번만
-function acctSheet(o){o=o||{};const from=o.from||'menu',P=authProv();
+function acctSheet(o){o=o||{};const from=o.from||'menu',P=authProv(),lock=from==='first'||from==='friend';   // lock: 12/20 사용자 "외부 터치만으로 넘어가지 말고 X를 눌러야 꺼지게"
  if(!P.length){toast('로그인을 준비하는 중이에요. 잠시 뒤 다시 해 주세요','n');authCfg();return}
  if(from==='first'||from==='friend'){S.intro.ann.acct=1;save()}ops('ac:sheet:'+from);
  const B=Math.round(LINKBON*tierX()),gd=from==='daily',gk=gDay(),g=S.gday&&S.gday.day===todayKey()&&S.gday.res;
@@ -2867,7 +2879,7 @@ function acctSheet(o){o=o||{};const from=o.from||'menu',P=authProv();
   <div class="lgbs">${P.map(p=>`<button class="lgb ${LGC[p]}" data-lg="${p}" type="button">${LGI[p]}<span>${LGT[p]}</span></button>`).join('')}</div>
   ${INAPP&&P.includes('google')?'<p class="lgw">카카오톡·인스타그램 안의 브라우저에서는 Google 로그인이 막혀 있어요. 오른쪽 위 메뉴의 ‘다른 브라우저로 열기’를 써 주세요.</p>':''}
   <p class="lgp">이메일·이름·프로필 사진은 받지 않아요. 로그인한 서비스가 주는 회원 번호로 만든 익명 계정 번호만 저장해요. <a href="${CAPN?'https://gukjang.net/':''}privacy.html#account" target="_blank" rel="noopener">개인정보처리방침</a></p>
-  ${gd?`<button class="lgg" id="lgGuest" type="button"><b>${g?gdName(S.gday.gk)+' 결과 보기':'손님으로 '+gdName(gk)+' 하기'}</b><small>${g?'오늘은 이미 했어요. 내일 또 할 수 있어요':'순위표엔 안 올라가요. 그날 했으면 몇 등이었는지 알려 줘요'}</small></button>`:`<button class="link lgl" data-close type="button">${from==='first'||from==='friend'?'나중에 할게요':'닫기'}</button>`}</div>`);
+  ${gd?`<button class="lgg" id="lgGuest" type="button"><b>${g?gdName(S.gday.gk)+' 결과 보기':'손님으로 '+gdName(gk)+' 하기'}</b><small>${g?'오늘은 이미 했어요. 내일 또 할 수 있어요':'순위표엔 안 올라가요. 그날 했으면 몇 등이었는지 알려 줘요'}</small></button>`:lock?'':'<button class="link lgl" data-close type="button">닫기</button>'}</div>`,null,{lock});
  $('#sheet').querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>loginGo(b.dataset.lg,from));
  const gb=$('#lgGuest');if(gb)gb.onclick=()=>{closeModal();startRound('gday')}}
 function acctManage(){if(!ACCT){acctSheet({from:'menu'});return}if(ACCT.cf){cloudChoose();return}const p=ACCT.p;
