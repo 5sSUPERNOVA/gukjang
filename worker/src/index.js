@@ -2,7 +2,8 @@
    - POST /v1/daily   오늘의 차트 결과 올리기. 게임이 보낸 수익률은 믿지 않고, 매매 기록(acts)을 차트 데이터로 다시 계산해요.
                       정산 규칙은 게임과 같은 src/settle.js를 그대로 써요.
    - GET  /v1/daily?day=20261218&scen=…&dev=…   상위 10명, 롱·숏·관망 분포, 레버리지 분포, 수익률 분포, 내 순위
-   - GET  /v1/season?m=202612&dev=…   월 시즌 순위(이달·지난달). 날마다 끝내기 10점 + 그날 앞선 비율로 0~40점(settle.js stSeaPts), 달마다 새로 세요
+   - GET  /v1/season?m=202612&dev=…   월 시즌 순위(이달·지난달). 날마다 끝내기 10점 + 그날 앞선 비율로 0~40점(settle.js stSeaPts), 달마다 새로 세요.
+                      12/20부터 순위표가 둘(수익률, 1배 기준)이라 시즌 점수·등급(settle.js stTier)도 둘이에요
    - POST /v1/nick    직접 정한 닉네임 맡기(12/19). 규칙(2~8자, 한글·영문·숫자, 쓸 수 없는 말)은 게임과 같은 settle.js stNnBad로 다시 검사하고,
                       같은 이름(대소문자 무시)은 한 기기만 써요. 바꾸면 그 기기가 올린 결과와 시즌 점수의 이름도 같이 바뀌어요. nn이 비어 있으면 자동 닉네임으로 돌아가요
    - POST /v1/nick-block   운영자만(STATS_KEY): 이름을 막아요. 그 이름을 쓰던 기기는 자동 닉네임으로 돌아가요(undo: true면 막기를 풀어요)
@@ -20,7 +21,7 @@ import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
 
-const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, ST } = settle;
+const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST } = settle;
 const VERSION = 3, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
@@ -34,7 +35,7 @@ const DEVRE = /^[0-9a-f]{16,40}$/;
 const NNDEV = 20, NNIP = 80;   // 닉네임 맡기 시도: 하루에 기기마다 20번, 같은 인터넷 연결 80번까지(서버 메모리에서만 세요)
 const nnIn = v => typeof v === 'string' ? v.normalize('NFC').trim().slice(0, 40) : '';   // 게임이 보낸 이름(검사는 stNnBad로)
 const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
-const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([at])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미) 또는 t(시즌 상위 10%)
+const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([atm]|[ro][1-6])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미), t(예전 시즌 상위 10%), m(시즌 미션 완주), r1~6(수익률 시즌 등급), o1~6(1배 기준 시즌 등급)
 const ttlOf = v => {
   if (typeof v !== 'string') return '';
   if (TTL.has(v)) return v;
@@ -302,39 +303,49 @@ export default {
 };
 
 /* 순위 저장소: 하나만 두고(모든 요청이 한 곳으로), 날짜·차트별 순위는 메모리에 정렬해 둬서 읽기 비용이 거의 없어요 */
+const insDesc = (A, v) => { let lo = 0, hi = A.length; while (lo < hi) { const m = (lo + hi) >> 1; if (A[m] >= v) lo = m + 1; else hi = m; } A.splice(lo, 0, v); };   // 큰 값부터, 같은 값이면 먼저 온 것 뒤에
+const topIn = (T, x, k) => { if (T.length < 10 || x[k] > T[T.length - 1][k]) { T.push(x); T.sort((a, b) => b[k] - a[k]); if (T.length > 10) T.length = 10; } };   // 정렬이 안정적이라 같은 값이면 먼저 낸 사람이 위
+const above = (R, v) => { let lo = 0, hi = R.length; while (lo < hi) { const m = (lo + hi) >> 1; if (R[m] > v) lo = m + 1; else hi = m; } return lo; };   // 나보다 높은 사람 수
+const atOrAbove = (R, v) => { let lo = 0, hi = R.length; while (lo < hi) { const m = (lo + hi) >> 1; if (R[m] >= v) lo = m + 1; else hi = m; } return lo; };
+/* 순위표는 둘이에요(12/20): 수익률(배율 포함, 예전부터 있던 순위)과 1배 기준 수익률(수익률 ÷ 배율 = 같은 때 들어가 같은 때 나왔을 때 1배라면 낸 수익률).
+   강제청산은 -100% ÷ 배율이라, 큰 배율로 청산되면 그 배율이 버틴 만큼만 잃은 걸로 쳐요 */
+const roiOne = r => (r.dir && r.roi != null ? r.roi / (r.lev || 1) : null);
 function add(g, r) {
-  g.devs.set(r.dev, { roi: r.roi, nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, liq: !!r.liq });
+  const roi1 = roiOne(r);
+  g.devs.set(r.dev, { roi: r.roi, roi1, nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, liq: !!r.liq });
   g.dir[r.dir] = (g.dir[r.dir] || 0) + 1;
   if (!r.dir) return;
   g.lev[r.lev] = (g.lev[r.lev] || 0) + 1; if (r.liq) g.liq++;
-  let lo = 0, hi = g.rois.length; while (lo < hi) { const m = (lo + hi) >> 1; if (g.rois[m] >= r.roi) lo = m + 1; else hi = m; }
-  g.rois.splice(lo, 0, r.roi);   // 큰 수익률부터
-  if (g.top.length < 10 || r.roi > g.top[g.top.length - 1].roi) { g.top.push({ nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, roi: r.roi, liq: !!r.liq }); g.top.sort((a, b) => b.roi - a.roi); if (g.top.length > 10) g.top.length = 10; }
+  insDesc(g.rois, r.roi); insDesc(g.rois1, roi1);
+  const x = { nick: r.nick, ttl: r.ttl || '', dir: r.dir, lev: r.lev, roi: r.roi, roi1, liq: !!r.liq };
+  topIn(g.top, x, 'roi'); topIn(g.top1, x, 'roi1');
 }
-/* 그날 결과 → 시즌 점수. 같은 기기가 그날 여러 차트에 있으면(드문 경우) 높은 점수 하나만 */
+/* 그날 결과 → 시즌 점수(두 순위표 따로). 같은 기기가 그날 여러 차트에 있으면(드문 경우) 순위표마다 높은 점수 하나만 */
 function ptsOf(g, out) {
-  const R = g.rois, n = R.length;
+  const R = g.rois, R1 = g.rois1, n = R.length;
   for (const [dev, x] of g.devs) {
-    let p = 10;
+    let p = 10, p1 = 10;
     if (x.dir && n && x.roi != null) {
-      let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (R[m] > x.roi) a = m + 1; else b = m; }   // 나보다 높은 사람 수
-      let c = a, d = n; while (c < d) { const m = (c + d) >> 1; if (R[m] >= x.roi) c = m + 1; else d = m; }   // 나보다 높거나 같은 사람 수
-      p = stSeaPts(n - c, c - a, n);
+      const a = above(R, x.roi), c = atOrAbove(R, x.roi); p = stSeaPts(n - c, c - a, n);
+      const a1 = above(R1, x.roi1), c1 = atOrAbove(R1, x.roi1); p1 = stSeaPts(n - c1, c1 - a1, n);
     }
     const o = out.get(dev);
-    if (!o || p > o.p) out.set(dev, { p, nick: x.nick, ttl: x.ttl || '' });
+    if (!o) out.set(dev, { p, p1, nick: x.nick, ttl: x.ttl || '' });
+    else { if (p > o.p) o.p = p; if (p1 > o.p1) o.p1 = p1; }
   }
   return out;
 }
 const EDGES = [-0.5, -0.2, 0, 0.2, 0.5, 1];   // 수익률 분포 칸: -50% 아래, -50~-20, -20~0, 0~20, 20~50, 50~100, 100% 이상
+const EDGES1 = [-0.2, -0.1, 0, 0.1, 0.2, 0.5];   // 1배 기준 분포 칸: -20% 아래, -20~-10, -10~0, 0~10, 10~20, 20~50, 50% 이상
+const histOf = (R, E) => { const h = new Array(E.length + 1).fill(0); for (const x of R) { let j = 0; while (j < E.length && x >= E[j]) j++; h[j]++; } return h; };
 function board(g, dev) {
-  const n = g.rois.length, hist = new Array(EDGES.length + 1).fill(0);
-  for (const x of g.rois) { let j = 0; while (j < EDGES.length && x >= EDGES[j]) j++; hist[j]++; }
-  const o = { ok: true, n: g.devs.size, ranked: n, dir: { long: g.dir[1] || 0, short: g.dir[-1] || 0, watch: g.dir[0] || 0 }, lev: g.lev, liq: g.liq, med: n ? g.rois[n >> 1] : null, edges: EDGES, hist, top: g.top };
+  const n = g.rois.length;
+  const o = { ok: true, n: g.devs.size, ranked: n, dir: { long: g.dir[1] || 0, short: g.dir[-1] || 0, watch: g.dir[0] || 0 }, lev: g.lev, liq: g.liq, med: n ? g.rois[n >> 1] : null, edges: EDGES, hist: histOf(g.rois, EDGES), top: g.top,
+    one: { med: n ? g.rois1[n >> 1] : null, edges: EDGES1, hist: histOf(g.rois1, EDGES1), top: g.top1 } };
   const me = dev ? g.devs.get(dev) : null;
   if (me) {
-    o.me = { nick: me.nick, ttl: me.ttl, roi: me.roi, dir: me.dir, lev: me.lev, liq: me.liq };
-    if (me.dir) { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (g.rois[m] > me.roi) lo = m + 1; else hi = m; } o.me.rank = lo + 1; }
+    o.me = { nick: me.nick, ttl: me.ttl, roi: me.roi, roi1: me.roi1, dir: me.dir, lev: me.lev, liq: me.liq };
+    if (me.dir) { o.me.rank = above(g.rois, me.roi) + 1; o.me.rank1 = above(g.rois1, me.roi1) + 1; }
   }
   return o;
 }
@@ -349,7 +360,12 @@ export class Rank extends DurableObject {
       try { this.sql.exec("ALTER TABLE sub ADD COLUMN ttl TEXT NOT NULL DEFAULT ''"); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
       this.meta('schema', 2);
     }
-    this.sql.exec('CREATE TABLE IF NOT EXISTS spts (m INTEGER NOT NULL, dev TEXT NOT NULL, nick TEXT NOT NULL, ttl TEXT NOT NULL, pts INTEGER NOT NULL, days INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (m, dev))');   // 월 시즌 점수 (끝난 날만 더해 둠)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS spts (m INTEGER NOT NULL, dev TEXT NOT NULL, nick TEXT NOT NULL, ttl TEXT NOT NULL, pts INTEGER NOT NULL, p1 INTEGER NOT NULL DEFAULT 0, days INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (m, dev))');   // 월 시즌 점수 (끝난 날만 더해 둠). pts 수익률 순위표, p1 1배 기준 순위표
+    if (+(this.meta('schema') || 1) < 3) {   // 3: 1배 기준 시즌 점수 칸 (12/20). 남아 있는 결과(35일)로 시즌 점수를 처음부터 다시 더해요(시즌은 12/18부터라 빠지는 날이 없어요)
+      try { this.sql.exec('ALTER TABLE spts ADD COLUMN p1 INTEGER NOT NULL DEFAULT 0'); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+      this.sql.exec('DELETE FROM spts'); this.sql.exec("DELETE FROM meta WHERE k = 'sfin'");
+      this.meta('schema', 3);
+    }
     this.sql.exec('CREATE TABLE IF NOT EXISTS ops (day INTEGER PRIMARY KEY, c TEXT NOT NULL)');   // 운영 통계: 날짜별 항목 합계(JSON) 한 줄
     this.sql.exec('CREATE TABLE IF NOT EXISTS nick (k TEXT PRIMARY KEY, dev TEXT NOT NULL UNIQUE, nick TEXT NOT NULL, auto TEXT NOT NULL, c INTEGER NOT NULL, t INTEGER NOT NULL)');   // 직접 정한 닉네임: k는 겹침 확인용 소문자, auto는 막으면 돌아갈 자동 닉네임, c 정한 때, t 마지막으로 쓴 때
     this.sql.exec('CREATE TABLE IF NOT EXISTS nblock (k TEXT PRIMARY KEY, t INTEGER NOT NULL)');   // 운영자가 막은 이름
@@ -369,7 +385,7 @@ export class Rank extends DurableObject {
   group(day, scen) {
     const key = day + '|' + scen; let g = this.G.get(key);
     if (!g) {
-      g = { rois: [], dir: {}, lev: {}, liq: 0, top: [], devs: new Map() };
+      g = { rois: [], rois1: [], dir: {}, lev: {}, liq: 0, top: [], top1: [], devs: new Map() };
       for (const r of this.sql.exec('SELECT dev, nick, ttl, dir, lev, roi, liq FROM sub WHERE day = ? AND scen = ? ORDER BY t', day, scen)) add(g, r);
       this.G.set(key, g);
       while (this.G.size > 8) this.G.delete(this.G.keys().next().value);
@@ -401,7 +417,7 @@ export class Rank extends DurableObject {
     while (f < lim) {
       const d = addDay(f, 1), m = monOf(d), P = this.dayPts(d);
       this.ctx.storage.transactionSync(() => {
-        for (const [dev, x] of P) this.sql.exec('INSERT INTO spts (m, dev, nick, ttl, pts, days, last) VALUES (?, ?, ?, ?, ?, 1, ?) ON CONFLICT (m, dev) DO UPDATE SET pts = pts + excluded.pts, days = days + 1, nick = excluded.nick, ttl = excluded.ttl, last = excluded.last', m, dev, x.nick, x.ttl, x.p, d);
+        for (const [dev, x] of P) this.sql.exec('INSERT INTO spts (m, dev, nick, ttl, pts, p1, days, last) VALUES (?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT (m, dev) DO UPDATE SET pts = pts + excluded.pts, p1 = p1 + excluded.p1, days = days + 1, nick = excluded.nick, ttl = excluded.ttl, last = excluded.last', m, dev, x.nick, x.ttl, x.p, x.p1, d);
         this.meta('sfin', d);
       });
       f = d;
@@ -414,22 +430,32 @@ export class Rank extends DurableObject {
     if (!L || L.key !== key) {
       const T = new Map(), mk = m + '|' + sf;
       let rows = this.SM.get(mk);
-      if (!rows) { rows = this.sql.exec('SELECT dev, nick, ttl, pts, days FROM spts WHERE m = ?', m).toArray(); this.SM.set(mk, rows); while (this.SM.size > 3) this.SM.delete(this.SM.keys().next().value); }
-      for (const r of rows) T.set(r.dev, { nick: r.nick, ttl: r.ttl, pts: r.pts, days: r.days });
+      if (!rows) { rows = this.sql.exec('SELECT dev, nick, ttl, pts, p1, days FROM spts WHERE m = ?', m).toArray(); this.SM.set(mk, rows); while (this.SM.size > 3) this.SM.delete(this.SM.keys().next().value); }
+      for (const r of rows) T.set(r.dev, { nick: r.nick, ttl: r.ttl, pts: r.pts, p1: r.p1, days: r.days, f: r.pts, f1: r.p1 });   // f·f1: 끝난 날만 더한 점수(더는 안 바뀌어요). 게임은 이걸로 시즌 등급 칭호를 줘요
       if (!fin) {   // 아직 결과가 올라오는 날(어제·오늘)은 메모리의 순위로 바로 더해요
         const end = Math.min(last, kst(Date.now() + DAY));
         for (let d = addDay(Math.max(sf, addDay(m * 100 + 1, -1)), 1); d <= end; d = addDay(d, 1)) {
-          for (const [dv, x] of this.dayPts(d)) { const t = T.get(dv); if (t) { t.pts += x.p; t.days++; t.nick = x.nick; t.ttl = x.ttl; } else T.set(dv, { nick: x.nick, ttl: x.ttl, pts: x.p, days: 1 }); }
+          for (const [dv, x] of this.dayPts(d)) { const t = T.get(dv); if (t) { t.pts += x.p; t.p1 += x.p1; t.days++; t.nick = x.nick; t.ttl = x.ttl; } else T.set(dv, { nick: x.nick, ttl: x.ttl, pts: x.p, p1: x.p1, days: 1, f: 0, f1: 0 }); }
         }
       }
-      const arr = [...T].map(([dv, x]) => Object.assign({ dev: dv }, x)).sort((a, b) => b.pts - a.pts || b.days - a.days || (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0));
-      L = { key, arr, idx: new Map(arr.map((x, i) => [x.dev, i])) };
+      const nm = (a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0);
+      const all = [...T].map(([dv, x]) => Object.assign({ dev: dv }, x));
+      const arr = all.slice().sort((a, b) => b.pts - a.pts || b.days - a.days || nm(a, b)), arr1 = all.slice().sort((a, b) => b.p1 - a.p1 || b.days - a.days || nm(a, b));
+      L = { key, arr, arr1, idx: new Map(arr.map((x, i) => [x.dev, i])), idx1: new Map(arr1.map((x, i) => [x.dev, i])) };
       this.SL.set(m, L); while (this.SL.size > 2) this.SL.delete(this.SL.keys().next().value);
     }
-    const A = L.arr, n = A.length, rk = i => { let a = 0, b = i; while (a < b) { const q = (a + b) >> 1; if (A[q].pts > A[i].pts) a = q + 1; else b = q; } return a + 1; };
-    const o = { ok: true, m, final: fin, n, from: m === SEA_M0 ? ST.S0 : m * 100 + 1, to: last, top: A.slice(0, 10).map((x, i) => ({ rank: rk(i), nick: x.nick, ttl: x.ttl, pts: x.pts, days: x.days })) };
+    const A = L.arr, B = L.arr1, n = A.length;
+    const rkIn = (X, k, i) => { let a = 0, b = i; while (a < b) { const q = (a + b) >> 1; if (X[q][k] > X[i][k]) a = q + 1; else b = q; } return a + 1; };   // 점수가 같으면 같은 순위
+    const o = { ok: true, m, final: fin, n, from: m === SEA_M0 ? ST.S0 : m * 100 + 1, to: last, days: stSeaDays(m), tiers: stTierPts(m),
+      top: A.slice(0, 10).map((x, i) => ({ rank: rkIn(A, 'pts', i), nick: x.nick, ttl: x.ttl, pts: x.pts, days: x.days })),
+      one: { top: B.slice(0, 10).map((x, i) => ({ rank: rkIn(B, 'p1', i), nick: x.nick, ttl: x.ttl, pts: x.p1, days: x.days })) } };
     const i = dev ? L.idx.get(dev) : undefined;
-    if (i !== undefined) { const x = A[i], r = rk(i); o.me = { rank: r, nick: x.nick, ttl: x.ttl, pts: x.pts, days: x.days, t: fin && n >= 10 && r <= Math.ceil(n * 0.1) }; }   // t: 시즌 상위 10% 칭호를 받을 수 있는지
+    if (i !== undefined) {
+      const x = A[i], r = rkIn(A, 'pts', i), r1 = rkIn(B, 'p1', L.idx1.get(dev));
+      o.me = { rank: r, nick: x.nick, ttl: x.ttl, pts: x.pts, days: x.days, f: x.f, rank1: r1, p1: x.p1, f1: x.f1,
+        t: fin && n >= 10 && r <= Math.ceil(n * 0.1),   // 예전 게임용(시즌 상위 10%)
+        ms: fin && stMaster(x.pts, m, r, n), ms1: fin && stMaster(x.p1, m, r1, n) };   // 마스터: 끝난 시즌에서 다이아 + 상위 1%
+    }
     return o;
   }
   /* ---------- 운영 통계 ---------- */

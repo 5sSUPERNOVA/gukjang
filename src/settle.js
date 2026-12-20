@@ -134,6 +134,14 @@ function stDaily(SC, t, ALL) {
 function stSeaPts(L, E, n) { return 10 + (n > 1 ? Math.round(40 * (L + (E - 1) / 2) / (n - 1)) : n === 1 ? 20 : 0); }
 /* 개근 개미 시즌 칭호: 그 달에 오늘의 차트를 끝낸 날 수. 첫 시즌(2026년 12월)은 12/18부터라 10일 */
 function stNeed(m) { return m === Math.floor(ST.S0 / 100) ? 10 : 20; }
+/* 시즌 등급 (12/20): 순위표가 두 개(수익률, 1배 기준)라 시즌 점수도 둘이고, 등급도 따로 매겨요.
+   하루 최대 50점이라 기준은 '시즌 날 수 × 50점'의 10·25·45·60·75%(10점 단위)예요. 날 수는 그 달 날 수(첫 시즌은 12/18부터 14일).
+   1 브론즈, 2 실버, 3 골드, 4 플래티넘, 5 다이아. 6 마스터는 시즌이 끝났을 때 다이아이면서 상위 1% 안(최소 1등, 참가 10명 이상) */
+var ST_TIERF = [0.1, 0.25, 0.45, 0.6, 0.75];
+function stSeaDays(m) { var y = Math.floor(m / 100), mo = m % 100, n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return m === Math.floor(ST.S0 / 100) ? n - (ST.S0 % 100) + 1 : n; }
+function stTierPts(m) { var D = stSeaDays(m); return ST_TIERF.map(function (f) { return Math.round(D * 50 * f / 10) * 10; }); }
+function stTier(pts, m) { var T = stTierPts(m), t = 0; for (var i = 0; i < T.length; i++) if (pts >= T[i]) t = i + 1; return t; }
+function stMaster(pts, m, rank, n) { return n >= 10 && stTier(pts, m) >= 5 && rank <= Math.max(1, Math.ceil(n * 0.01)); }
 
 var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '꼼꼼한', '씩씩한', '반짝이는', '묵묵한', '부지런한', '대담한', '신중한', '유쾌한', '차분한', '날쌘', '끈질긴', '배짱 있는', '눈치 빠른', '계획적인', '낙천적인'];
 var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
@@ -158,4 +166,4 @@ function stNnBad(s) {   // 괜찮으면 '', 아니면 이유: short long char di
   return '';
 }
 var ST_NNWHY = { short: '2자 이상으로 지어 주세요', long: '8자까지 쓸 수 있어요', char: '한글·영문·숫자만 쓸 수 있어요. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼 주세요', digit: '글자가 하나는 들어가야 해요', digits: '숫자는 4개까지 이어 쓸 수 있어요', word: '쓸 수 없는 말이 들어 있어요', block: '쓸 수 없는 이름이에요', taken: '다른 개미가 벌써 쓰는 이름이에요' };
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stSeaDays: stSeaDays, stTierPts: stTierPts, stTier: stTier, stMaster: stMaster, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };

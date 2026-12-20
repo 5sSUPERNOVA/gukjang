@@ -246,6 +246,11 @@ body.ingame #topStat{display:none}
 .achx{margin:10px 0 0}
 .achn{margin-top:12px;padding:10px;border-radius:14px;background:var(--soft)}.achn .ach-h{margin:0 0 0 2px}.achn .achs{margin-top:8px}.achn .ach{background:var(--paper)}
 .seab{margin-top:12px;padding:10px;border-radius:14px;border:1.5px solid #0f9d8a55}.seab .ach-h{margin:0 0 0 2px}.seab .achs{margin-top:8px}.seab .ach-h+.achs+.seago{margin-top:8px}.seab .seago{display:block;margin:8px 0 0 auto}.seab .ach-h:not(:first-child){margin-top:12px}
+.tabs.sub{margin-top:8px}.tabs.sub .chip{min-height:34px;padding:0 10px;font-size:13.5px}
+.tierb{display:inline-block;padding:0 7px;border-radius:6px;font-size:12px;line-height:19px;font-weight:700;color:#fff;background:var(--tc,#8e99a4);vertical-align:1px;white-space:nowrap}
+.seat{flex-basis:100%;display:grid;gap:4px;margin-top:6px}.seat small{font-size:12.5px;color:var(--ink2)}.seat .gp{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.seat .gp i{display:block;height:100%;background:var(--tc,#f0b40f)}
+.tlad{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.tlad span{font-size:12px;padding:2px 7px;border-radius:7px;background:var(--soft);color:var(--ink2);white-space:nowrap}.tlad span.on{background:var(--tc);color:#fff;font-weight:700}
+.smis{display:grid;gap:6px;margin-top:8px}.smis div{padding:8px 10px;border-radius:10px;background:var(--soft)}.smis b{display:block;font-size:13.5px;font-weight:700}.smis small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}.smis .gp{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:5px}.smis .gp i{display:block;height:100%;background:#ef7d00}.smis div.ok b::after{content:' ✓';color:#0f9d8a}
 .seame{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft)}.seame b{font-size:16px}.seame span{font-size:13.5px;color:var(--ink2)}
 .rkt .rkttl{display:block;margin-top:2px;font-size:11.5px;line-height:1.3;color:var(--ink2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}.rkt .rkttl i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .ach-h{margin:10px 0 0;font-size:15px}.ach-h small{font-weight:400;color:var(--ink2);font-size:13px;margin-left:4px}
@@ -294,6 +299,7 @@ body.ingame #topStat{display:none}
 .cta #dailyNo{font-size:15px;font-weight:400;opacity:.72;margin-left:3px;vertical-align:1px;white-space:nowrap}
 .nwt{font-style:normal;display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font:400 11px/18px var(--px);background:#ffd24a;color:#191a23;vertical-align:2px}.nwt[hidden]{display:none}
 .g4 button.lk{color:var(--ink2);background:var(--soft);border-style:dashed}.g4 button.lk svg{opacity:.45}.g4 button.lk::after{content:'잠김';position:absolute;top:5px;right:6px;font-size:10px;line-height:15px;padding:0 4px;border-radius:4px;background:var(--line);color:var(--ink2)}
+.dot.gift{animation:dotP 1.6s ease-in-out infinite}@keyframes dotP{50%{box-shadow:0 0 0 5px rgba(229,50,59,.25)}}
 .g4 button.nw::after{content:'NEW';position:absolute;top:5px;right:6px;font:400 10px/15px var(--px);padding:0 4px;border-radius:4px;background:var(--red);color:#fff}
 .chip.lk{color:var(--ink2);border-style:dashed}
 .dot{position:absolute;top:6px;right:8px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:400 12px/18px var(--px);padding:0 5px}
@@ -1003,6 +1009,14 @@ function stDaily(SC, t, ALL) {
 function stSeaPts(L, E, n) { return 10 + (n > 1 ? Math.round(40 * (L + (E - 1) / 2) / (n - 1)) : n === 1 ? 20 : 0); }
 /* 개근 개미 시즌 칭호: 그 달에 오늘의 차트를 끝낸 날 수. 첫 시즌(2026년 12월)은 12/18부터라 10일 */
 function stNeed(m) { return m === Math.floor(ST.S0 / 100) ? 10 : 20; }
+/* 시즌 등급 (12/20): 순위표가 두 개(수익률, 1배 기준)라 시즌 점수도 둘이고, 등급도 따로 매겨요.
+   하루 최대 50점이라 기준은 '시즌 날 수 × 50점'의 10·25·45·60·75%(10점 단위)예요. 날 수는 그 달 날 수(첫 시즌은 12/18부터 14일).
+   1 브론즈, 2 실버, 3 골드, 4 플래티넘, 5 다이아. 6 마스터는 시즌이 끝났을 때 다이아이면서 상위 1% 안(최소 1등, 참가 10명 이상) */
+var ST_TIERF = [0.1, 0.25, 0.45, 0.6, 0.75];
+function stSeaDays(m) { var y = Math.floor(m / 100), mo = m % 100, n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return m === Math.floor(ST.S0 / 100) ? n - (ST.S0 % 100) + 1 : n; }
+function stTierPts(m) { var D = stSeaDays(m); return ST_TIERF.map(function (f) { return Math.round(D * 50 * f / 10) * 10; }); }
+function stTier(pts, m) { var T = stTierPts(m), t = 0; for (var i = 0; i < T.length; i++) if (pts >= T[i]) t = i + 1; return t; }
+function stMaster(pts, m, rank, n) { return n >= 10 && stTier(pts, m) >= 5 && rank <= Math.max(1, Math.ceil(n * 0.01)); }
 
 var ST_ADJ = ['든든한', '재빠른', '느긋한', '용감한', '침착한', '꼼꼼한', '씩씩한', '반짝이는', '묵묵한', '부지런한', '대담한', '신중한', '유쾌한', '차분한', '날쌘', '끈질긴', '배짱 있는', '눈치 빠른', '계획적인', '낙천적인'];
 var ST_NOUN = ['개미', '일개미', '병정개미', '불개미', '왕개미', '꿀개미', '잎꾼개미', '새내기 개미', '고수 개미', '단타 개미', '장투 개미', '차트 개미'];
@@ -1027,7 +1041,7 @@ function stNnBad(s) {   // 괜찮으면 '', 아니면 이유: short long char di
   return '';
 }
 var ST_NNWHY = { short: '2자 이상으로 지어 주세요', long: '8자까지 쓸 수 있어요', char: '한글·영문·숫자만 쓸 수 있어요. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼 주세요', digit: '글자가 하나는 들어가야 해요', digits: '숫자는 4개까지 이어 쓸 수 있어요', word: '쓸 수 없는 말이 들어 있어요', block: '쓸 수 없는 이름이에요', taken: '다른 개미가 벌써 쓰는 이름이에요' };
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stSeaDays: stSeaDays, stTierPts: stTierPts, stTier: stTier, stMaster: stMaster, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };
 
 const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB?DB+'/':'')+p;
 let MAN={asof:'',rule:{days:20,top:200,start:'',end:'',minHistory:130},schedule:'거래일 다음 날 오후 2시쯤'};const vq=()=>MAN.asof?'?v='+MAN.asof:'';
@@ -1043,7 +1057,7 @@ const netW=()=>S.bal+spent();   // 순자산
 const tierX=b=>ATTG[attG(b==null?netW():b)].base/ATTG[0].base;   // 새내기 1, 억대 4, 10억대 20, 100억대 100, 1,000억대 600, 조 단위 4,000
 const dailyAmt=()=>DAILYBONUS*tierX(),ipoAmt=r=>r*tierX();
 /* 처음 며칠은 하나씩 열어요: 상점은 3판, 업적은 5판, 공모주는 둘째 날부터. 예전부터 하던 사람(intro.d0 0)은 다 열려 있어요 */
-const SHOPN=3,ACHN=5,newbie=()=>!!(S.intro&&S.intro.d0>0),shopOn=()=>!newbie()||S.st.played>=SHOPN,achOn=()=>!newbie()||S.st.played>=ACHN,ipoOn=()=>!newbie()||todayKey()>S.intro.d0;
+const SHOPN=3,ACHN=5,newbie=()=>!!(S.intro&&S.intro.d0>0),shopOn=()=>!newbie()||S.st.played>=SHOPN,achOn=()=>!newbie()||S.st.played>=ACHN,ipoOn=()=>!newbie()||todayKey()>S.intro.d0,attFirst=()=>newbie()&&todayKey()===S.intro.d0&&!S.att.last;   // 처음 온 날엔 출석 창을 저절로 띄우지 않고 로비 배지로만 알려요
 const lockMsg=k=>k==='shop'?`상점은 ${Math.max(1,SHOPN-S.st.played)}판 더 하면 열려요`:k==='ipo'?'공모주 청약은 내일부터 열려요':`업적은 ${Math.max(1,ACHN-S.st.played)}판 더 하면 열려요`;
 const attWk=st=>Math.min(5,Math.floor((Math.max(1,st)-1)/7));   // 연속 출석 2주째부터 주마다 +10%, 6주째부터 +50%
 const attAmt=(day,st,b)=>Math.round(ATTG[attG(b)].base*ATT[day-1]*(1+attWk(st)*.1)/1e4)*1e4;
@@ -1172,7 +1186,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- state ---------- */
 const KEY='gukjang-v1';   // 개발용은 저장 기록을 따로 써서, 같은 사이트에 올려도 공개용 게임 기록과 안 섞여요(처음 열 때만 공개용 기록을 복사해 와요)
-const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0},sttl:{}});   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
+const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0,md:{},mg:{}},sttl:{},seah:{}});   // sea.md: 이달 오늘의 차트 결과(시즌 미션용), sea.mg: 받은 미션, seah: 끝난 시즌 기록   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
 let S=fresh();
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a}
 function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(DEV&&localStorage.getItem('gukjang-v1'))||'null')}catch(e){}if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
@@ -1475,11 +1489,11 @@ const liveQ=k=>{const q=LQ[k];return q&&Date.now()-q.t<180000?q:null};
 
 /* lobby */
 let boardT=0,tvT=0;
-let LDAY=0;function lobby(){roll();seaRoll();seaClaim();topBar();const t=todayKey();LDAY=t;
+let LDAY=0;function lobby(){roll();seaRoll();seaClaim();seaPoll();topBar();const t=todayKey();LDAY=t;
  $('#dailyNo').textContent=dayLbl(t);$('#dailyNew').hidden=!newScen(t);
- const dr=S.daily.day===t?S.daily.res:null,dk=()=>{const rk=S.daily.day===t&&S.daily.rk,me=rk&&rk.me;$('#dailyState').textContent=dr?`완료: ${dr.watch?'관망':dr.liq?'강제청산':pct(dr.roi)}${me&&me.rank?` · ${fi(me.rank)}등 / ${fi(rk.ranked)}명`:''}. 결과를 공유해 보세요`:`모두 같은 차트로 하루 한 번 · 완료하면 +${man(dailyAmt()).replace(/ /g,'\u00a0')}`};dk();rkFlush().then(dk);
+ const dr=S.daily.day===t?S.daily.res:null,dk=()=>{const rk=S.daily.day===t&&S.daily.rk,me=rk&&rk.me;$('#dailyState').textContent=dr?`완료: ${dr.watch?'관망':dr.liq?'강제청산':pct(dr.roi)}${me&&me.rank?` · ${fi(me.rank)}등${me.rank1?`(1배 ${fi(me.rank1)}등)`:''} / ${fi(rk.ranked)}명`:''}. 결과를 공유해 보세요`:`모두 같은 차트로 하루 한 번 · 완료하면 +${man(dailyAmt()).replace(/ /g,'\u00a0')}`};dk();rkFlush().then(dk);
  gateUI();
- $('#attDot').hidden=attState().claimed;
+ {const ad=$('#attDot'),f=!attState().claimed&&attFirst();ad.hidden=attState().claimed;ad.textContent=f?'보상':'!';ad.classList.toggle('gift',f)}
  const g=S.bal<GRANTLINE&&S.grant.n<GRANTMAX;$('#grant').hidden=!g;if(g)$('#grantAd').textContent=rwAd()?'광고를 보면 ':'';if(g)$('#grantLeft').textContent=`하루 1번. 받으면 다음 ${REBN}판은 ${REBLEV}배까지만 걸 수 있어요.`;
  const hold=$('#antL');
  const mood=S.bal<GRANTLINE?'s':(S.hist[0]&&S.hist[0].roi>0)?'h':'n';antMood(hold,mood);
@@ -1762,7 +1776,7 @@ function finish(){const s=R.s;R.phase='done';delete S.open;const lastI=R.e+P-1;
  if(R.dir){S.bal=Math.max(0,Math.round(S.bal+d))}   // 빠른 매매와 오늘의 차트 모두 손익이 내 계좌에 들어가요
  if(R.dir&&S.reb>0){S.reb--;R.rebEnd=!S.reb}   // 재기 기간은 포지션을 잡은 판만 세요
  if(R.mode==='daily'){res.bonus=dailyAmt();S.daily={day:R.dk,res};S.bal+=res.bonus;if(rkOn()&&R.scen)rkQueue(R.dk,{v:1,day:R.dk,scen:R.scen.id,dir:R.dir,lev:R.dir?R.lev:0,acts:R.log.slice(),dev:devId(),nk:S.nk||0,roi:R.dir?r:null})}   // 순위표에 올릴 매매 기록(받을 때까지 보낼 목록에 남아요)
- if(R.mode==='daily'){const dm=monKey(R.dk),sa=S.sea;if(sa.m!==dm)seaRoll();const n=sa.m===dm?++sa.n:sa.pm===dm?++sa.pn:0,k='s'+dm+'a';if(n&&sa.m!==dm&&!sa.pend&&dm===prevMon(sa.m))sa.pend=dm;if(n>=stNeed(dm)&&seaGrant(k))R.seaNew=k}   // 월 시즌 개근 개미: 그 달 오늘의 차트를 끝낸 날 수. 자정을 넘겨 끝내도 판을 시작한 달로 세요(서버 시즌 점수와 같게)
+ if(R.mode==='daily'){const dm=monKey(R.dk),sa=S.sea;if(sa.m!==dm)seaRoll();const n=sa.m===dm?++sa.n:sa.pm===dm?++sa.pn:0,k='s'+dm+'a';if(n&&sa.m!==dm&&!sa.pend&&dm===prevMon(sa.m))sa.pend=dm;if(n>=stNeed(dm)&&seaGrant(k))R.seaNew=k;if(sa.m===dm){const md=sa.md||(sa.md={});if(!md[R.dk])md[R.dk]={dir:R.dir,lev:R.dir?R.lev:0,roi:R.dir?r:0,liq:!!R.liq,sl:!!(R.sl||R.tp),half:!!R.used.half};R.misNew=misCheck()}}   // 시즌 미션은 이달 결과로 세요. 월 시즌 개근 개미: 그 달 오늘의 차트를 끝낸 날 수. 자정을 넘겨 끝내도 판을 시작한 달로 세요(서버 시즌 점수와 같게)
  ops('g:fin:'+R.mode);if(R.watch)ops('g:watch:'+R.mode);else if(R.dir){ops('g:pos:'+R.mode);ops(`g:lev:${R.mode}:${R.lev}`);if(R.liq)ops('g:liq:'+R.mode);if(d>0)ops('g:win:'+R.mode)}   // 익명 운영 통계(하루 합계만)
  const st=S.st;st.played++;if(R.watch)st.watch++;else{st.ws=d>0?(st.ws||0)+1:0;res.ws=st.ws;if(d>0)st.win++;if(R.liq)st.liq++;st.best=st.best==null?r:Math.max(st.best,r);st.worst=st.worst==null?r:Math.min(st.worst,r);st.pnl+=d}
  st.rt++;if(hit)st.rh++;st.maxBal=Math.max(st.maxBal,S.bal);
@@ -1775,7 +1789,7 @@ function finish(){const s=R.s;R.phase='done';delete S.open;const lastI=R.e+P-1;
  st.seen=st.seen||Object.fromEntries((S.recent||[]).map(x=>[x,1]));if(R.scen)st.seen[R.scen.id]=1;   // 겪어 본 사건 차트
  S.bh.push(Math.round(S.bal));if(S.bh.length>200)S.bh.splice(0,S.bh.length-200);   // 기록 창 잔고 그래프
  if(R.auto==='sl'&&R.dir){res.alt=stSim(s,R.e,R.dir,R.lev,R.log.filter(x=>x.a!=='sl'&&x.a!=='tp'));if(res.alt.roi<r)st.slN=(st.slN||0)+1}
- R.newAch=achCheck(res);if(R.seaNew){R.newAch.unshift(R.seaNew);R.seaNew=null}
+ R.newAch=achCheck(res);if(R.seaNew){R.newAch.unshift(R.seaNew);R.seaNew=null}if(R.misNew){const mk=R.misNew.filter(x=>x.k).map(x=>x.k);R.newAch.unshift(...mk);misToast(R.misNew.filter(x=>!x.k));R.misNew=null}
  if(newbie()){if(!achOn()){S.achQ=(S.achQ||[]).concat(R.newAch);R.newAch=[]}else if(!S.intro.ann.ach){S.intro.ann.ach=1;R.newAch=(S.achQ||[]).concat(R.newAch);S.achQ=[];R.achOpen=true}}   // 처음 5판은 업적을 조용히 모아 둬요
  S.rounds.n++;S.rounds.since++;S.rounds.liq=R.liq;if(R.scen){S.recent=[R.scen.id,...S.recent.filter(x=>x!==R.scen.id)].slice(0,8)}
  S.hist.unshift({t:Date.now(),n:R.scen&&R.scen.nm||s.name,d:s.d[R.e],ti:R.scen?R.scen.t:'',dir:R.dir,lev:R.lev,roi:r,pnl:d,liq:R.liq,w:R.watch,mode:R.mode,dk:R.mode==='daily'?R.dk:0});S.hist=S.hist.slice(0,30);save();
@@ -1964,7 +1978,7 @@ const nnAuto=()=>stNick(devId(),S.nk||0);   // 자동 닉네임(형용사 + 개�
 const myNick=()=>S.nn||nnAuto();   // 직접 정한 이름이 있으면 그것, 없으면 자동 닉네임
 const myTtl=()=>{const k=S.eq.title;return achOn()&&(ACHM[k]||(S.sttl&&S.sttl[k]&&ttlInfo(k)))?k:''};   // 순위표에 올리는 건 칭호 이름표(키)뿐, 서버는 목록에 있는 것만 받아요
 const ttlMini=k=>{const a=ttlInfo(k);return a?`<small class="rkttl"><i style="background:${a.c}"></i>${esc(a.nm)}</small>`:''};
-const rkSlim=j=>({n:j.n,ranked:j.ranked,dir:j.dir,lev:j.lev||{},liq:j.liq,med:j.med,edges:j.edges,hist:j.hist,top:j.top||[],me:j.me||null,t:Date.now()});
+const rkSlim=j=>({n:j.n,ranked:j.ranked,dir:j.dir,lev:j.lev||{},liq:j.liq,med:j.med,edges:j.edges,hist:j.hist,top:j.top||[],one:j.one||null,me:j.me||null,t:Date.now()});   // one: 1배 기준 순위표(12/20)
 async function rkFetch(u,o){const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000);
  try{let r;try{r=await fetch(u,Object.assign({signal:c.signal},o||{}))}catch(e){throw new Error(e&&e.name==='AbortError'?'timeout':'net')}   // 브라우저가 서버 답을 못 받음(인터넷·주소 허용 문제)
   const j=await r.json().catch(()=>null);if(!j||!j.ok)throw new Error(j&&typeof j.err==='string'?j.err.slice(0,24):'HTTP '+r.status);return j}
@@ -1986,9 +2000,10 @@ function rkDone(day,f){const d=S.daily;if(d&&d.day===day)f(d)}
 function rkLive(day){if(R&&R.res&&R.res.mode==='daily'&&R.res.day===day&&!$('#result').hidden&&S.daily.rk)rkBox(R.res)}   // 저절로 다시 보내 받아졌을 때 보고 있는 결과 화면도 바꿔요
 function rkPost(q){if(RKP[q.day])return RKP[q.day];
  return RKP[q.day]=rkFetch(RKAPI+'/v1/daily',{method:'POST',body:JSON.stringify(Object.assign({},q.b,{ttl:myTtl(),nk:S.nk||0,nn:S.nn||''}))})   // 내용은 JSON이지만 text/plain(기본값)으로 보내요: 브라우저가 먼저 허락을 묻는 단계(preflight)가 없어 실패할 곳이 하나 줄어요. 서버는 내용만 JSON으로 읽어요
-  .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);nnSync(j);let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
+  .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);nnSync(j);let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});misRank(q.day,rk);save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
   e=>{const c=rkCode(e);ops('rk:fail:'+c);if(c==='net')rkDiag();if(RKHARD.includes(c)){S.rkq=S.rkq.filter(x=>x!==q);rkDone(q.day,d=>{d.rkErr=c})}else{q.n++;q.at=Date.now()+RKWAIT[Math.min(q.n,RKWAIT.length)-1]*1000;q.e=c}save();rkTimer();throw new Error(c)})
   .finally(()=>{delete RKP[q.day]})}
+function misRank(day,rk){const md=S.sea&&S.sea.md&&S.sea.md[day],me=rk&&rk.me;if(!md||!me||!me.rank||!rk.ranked||md.p!=null)return;md.p=(me.rank-1)/rk.ranked;md.p1=me.rank1?(me.rank1-1)/rk.ranked:null;const L=misCheck();if(L.length){misToast(L);ttlUI()}}   // 순위가 오면 순위 미션을 세요(나보다 앞선 사람 비율)
 function rkTimer(){clearTimeout(RKQT);const L=(S.rkq||[]).filter(x=>x.at);if(!L.length||!rkOn())return;RKQT=setTimeout(()=>rkFlush(),Math.max(1000,Math.min(...L.map(x=>x.at))-Date.now()))}
 function rkFlush(now){if(!rkOn())return Promise.resolve();const t=Date.now();
  S.rkq=(S.rkq||[]).filter(q=>{if(q&&q.b&&rkDayOK(q.day))return true;if(q)rkDone(q.day,d=>{if(!d.rk)d.rkErr='off'});return false});save();   // 서버가 받는 날(어제·오늘)이 지난 건 빼요
@@ -2000,7 +2015,7 @@ function rkRefresh(){const d=S.daily;if(!RKAPI||!d||!rkDayOK(d.day)||!d.res)retu
 const rkTot=rk=>(rk.dir.long+rk.dir.short+rk.dir.watch)||1;
 function rkBar(rk){const t=rkTot(rk),pc=x=>Math.round(x/t*100);
  return `<div class="rkbar" role="img" aria-label="롱 ${pc(rk.dir.long)}%, 숏 ${pc(rk.dir.short)}%, 관망 ${pc(rk.dir.watch)}%"><i class="l" style="width:${rk.dir.long/t*100}%"></i><i class="s" style="width:${rk.dir.short/t*100}%"></i><i class="w" style="width:${rk.dir.watch/t*100}%"></i></div><small class="rkl"><span class="u">롱 ${pc(rk.dir.long)}%</span> · <span class="d">숏 ${pc(rk.dir.short)}%</span> · 관망 ${pc(rk.dir.watch)}%${rk.ranked?` · 강제청산 ${Math.round(rk.liq/rk.ranked*100)}%`:''}</small>`}
-function rkHead(rk){const me=rk.me;return me&&me.rank?`오늘의 차트 <b>${fi(me.rank)}등</b> / ${fi(rk.ranked)}명${rk.ranked>=20?` (상위 ${Math.max(1,Math.ceil(me.rank/rk.ranked*100))}%)`:''}`:`오늘 <b>${fi(rk.n)}명</b>이 이 차트를 끝냈어요`}
+function rkHead(rk){const me=rk.me;return me&&me.rank?`수익률 <b>${fi(me.rank)}등</b>${me.rank1?` · 1배 기준 <b>${fi(me.rank1)}등</b>`:''} / ${fi(rk.ranked)}명`:`오늘 <b>${fi(rk.n)}명</b>이 이 차트를 끝냈어요`}   // 순위표가 둘: 수익률(배율 포함), 1배 기준(수익률 ÷ 배율)
 function rkBox(res){const el=$('#rRank');if(res.mode!=='daily'||!RKAPI){el.hidden=true;return}el.hidden=false;
  if(S.set.rank===false){el.innerHTML='<i class="rkh">순위표</i>순위표 올리기를 꺼 두었어요. 메뉴 > 설정에서 켤 수 있어요.';return}
  const d=S.daily,mine=!!(d&&d.day===res.day),rk=mine?d.rk:null,live=()=>R&&R.res===res&&!$('#result').hidden;
@@ -2009,41 +2024,90 @@ function rkBox(res){const el=$('#rRank');if(res.mode!=='daily'||!RKAPI){el.hidde
  el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day')}
 const RKB=['~-50','-50~-20','-20~0','0~20','20~50','50~100','100~'];   // 수익률(%) 칸
 let RKM=false,RKT='day',SEAJ={},SEAC=false;
+let RKBD='r';   // 오늘 탭에서 보는 순위표: r 수익률, o 1배 기준
+const RKB1=['~-20','-20~-10','-10~0','0~10','10~20','20~50','50~'];   // 1배 기준 수익률(%) 칸
 function rkDay(d){
- const draw=rk=>{const me=rk.me,top=rk.top||[],t=rkTot(rk),rows=[];let myIn=false;
-  top.forEach((x,i)=>{const rnk=top.findIndex(y=>y.roi===x.roi)+1,mine=!!(me&&me.rank&&x.nick===me.nick&&x.roi===me.roi);if(mine)myIn=true;rows.push(`<tr${mine?' class="me"':''}><td>${rnk}</td><td>${esc(x.nick)}${mine?' (나)':''}${ttlMini(x.ttl)}</td><td>${x.dir>0?'롱':'숏'} ${x.lev}배</td><td class="${x.roi>=0?'up':'dn'}">${x.liq?'강제청산':pct(x.roi)}</td></tr>`)});
-  if(me&&me.rank&&!myIn)rows.push(`<tr class="gap"><td colspan="4">⋯</td></tr><tr class="me"><td>${fi(me.rank)}</td><td>${esc(me.nick)} (나)${ttlMini(me.ttl)}</td><td>${me.dir>0?'롱':'숏'} ${me.lev}배</td><td class="${me.roi>=0?'up':'dn'}">${me.liq?'강제청산':pct(me.roi)}</td></tr>`);
-  const h=rk.hist||[],mx=Math.max(1,...h),myB=me&&me.rank&&rk.edges?(()=>{let j=0;while(j<rk.edges.length&&me.roi>=rk.edges[j])j++;return j})():-1;
+ const draw=rk=>{const me=rk.me,o=RKBD==='o'&&!!rk.one,K=o?'roi1':'roi',top=(o?rk.one.top:rk.top)||[],myRk=me&&(o?me.rank1:me.rank),rows=[];let myIn=false;
+  const val=x=>x.liq?(o?`청산 ${pct(x.roi1)}`:'강제청산'):pct(x[K]),cls=x=>x[K]>=0?'up':'dn';
+  top.forEach(x=>{const rnk=top.findIndex(y=>y[K]===x[K])+1,mine=!!(myRk&&x.nick===me.nick&&x.roi===me.roi);if(mine)myIn=true;rows.push(`<tr${mine?' class="me"':''}><td>${rnk}</td><td>${esc(x.nick)}${mine?' (나)':''}${ttlMini(x.ttl)}</td><td>${x.dir>0?'롱':'숏'} ${x.lev}배</td><td class="${cls(x)}">${val(x)}</td></tr>`)});
+  if(myRk&&!myIn)rows.push(`<tr class="gap"><td colspan="4">⋯</td></tr><tr class="me"><td>${fi(myRk)}</td><td>${esc(me.nick)} (나)${ttlMini(me.ttl)}</td><td>${me.dir>0?'롱':'숏'} ${me.lev}배</td><td class="${cls(me)}">${val(me)}</td></tr>`);
+  const h=(o?rk.one.hist:rk.hist)||[],E=o?rk.one.edges:rk.edges,LB=o?RKB1:RKB,mx=Math.max(1,...h),myB=myRk&&E&&me[K]!=null?(()=>{let j=0;while(j<E.length&&me[K]>=E[j])j++;return j})():-1;
   const levs=Object.entries(rk.lev||{}).sort((a,b)=>+a[0]-+b[0]).map(([k,n])=>`<span>${k}배 ${Math.round(n/Math.max(1,rk.ranked)*100)}%</span>`).join('');
-  rkShow(`<p class="sm">${dayLbl(d.res.day)} 오늘의 차트를 끝낸 ${fi(rk.n)}명의 결과예요. 수익률은 서버가 매매 기록으로 다시 계산해서 정해요.</p>
-   ${rows.length?`<table class="rkt"><tr><th>순위</th><th>닉네임</th><th>포지션</th><th>수익률</th></tr>${rows.join('')}</table>`:'<p>아직 포지션을 잡고 끝낸 사람이 없어요.</p>'}
+  const tg=rk.one?`<div class="tabs sub" role="group" aria-label="순위표 고르기"><button class="chip${o?'':' on'}" data-rb="r" type="button">수익률${me&&me.rank?` ${fi(me.rank)}등`:''}</button><button class="chip${o?' on':''}" data-rb="o" type="button">1배 기준${me&&me.rank1?` ${fi(me.rank1)}등`:''}</button></div>`:'';
+  rkShow(`<p class="sm">${dayLbl(d.res.day)} 오늘의 차트를 끝낸 ${fi(rk.n)}명의 결과예요. 수익률은 서버가 매매 기록으로 다시 계산해서 정해요.</p>${tg}
+   ${o?'<p class="sm" style="margin-top:6px">1배 기준은 수익률을 배율로 나눈 값이에요. 같은 때 들어가 같은 때 나왔다면 1배로 얼마 벌었을지라, 방향과 정리 시점만 겨뤄요.</p>':''}
+   ${rows.length?`<table class="rkt"><tr><th>순위</th><th>닉네임</th><th>포지션</th><th>${o?'1배 기준':'수익률'}</th></tr>${rows.join('')}</table>`:'<p>아직 포지션을 잡고 끝낸 사람이 없어요.</p>'}
    <div class="sec"><h3>다른 사람들의 선택</h3>${rkBar(rk)}${levs?`<div class="rklev" aria-label="레버리지 분포"><b>레버리지</b>${levs}</div>`:''}</div>
-   ${rk.ranked?`<div class="sec"><h3>수익률 분포</h3><div class="rkh2" role="img" aria-label="수익률 분포">${h.map((n,j)=>`<i class="${j<3?'dn':'up'}${j===myB?' me':''}" style="height:${Math.max(2,n/mx*100)}%" title="${RKB[j]} ${n}명"></i>`).join('')}</div><div class="rkx">${RKB.map(x=>`<span>${x}</span>`).join('')}</div><p class="sm" style="margin-top:6px">단위는 수익률(%)이에요.${myB>=0?' 테두리 칸에 내 결과가 있어요.':''}</p></div>`:''}
-   <p class="sm" style="margin-top:12px">순위표에는 익명 기기 번호, ${S.nn?'':'자동 '}닉네임(${esc(myNick())}), 달고 있는 칭호, 이번 판의 방향·레버리지·매매 기록만 올라가요. 메뉴 > 설정에서 끄거나 닉네임을 바꿀 수 있어요.</p>${rkFoot()}`)};
+   ${rk.ranked?`<div class="sec"><h3>${o?'1배 기준 분포':'수익률 분포'}</h3><div class="rkh2" role="img" aria-label="${o?'1배 기준 분포':'수익률 분포'}">${h.map((n,j)=>`<i class="${j<3?'dn':'up'}${j===myB?' me':''}" style="height:${Math.max(2,n/mx*100)}%" title="${LB[j]} ${n}명"></i>`).join('')}</div><div class="rkx">${LB.map(x=>`<span>${x}</span>`).join('')}</div><p class="sm" style="margin-top:6px">단위는 ${o?'1배 기준 ':''}수익률(%)이에요.${myB>=0?' 테두리 칸에 내 결과가 있어요.':''}</p></div>`:''}
+   <p class="sm" style="margin-top:12px">순위표에는 익명 기기 번호, ${S.nn?'':'자동 '}닉네임(${esc(myNick())}), 달고 있는 칭호, 이번 판의 방향·레버리지·매매 기록만 올라가요. 메뉴 > 설정에서 끄거나 닉네임을 바꿀 수 있어요.</p>${rkFoot()}`);
+  $('#sheet').querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{RKBD=b.dataset.rb;draw(rk)})};
  if(d.rk)draw(d.rk);else rkShow('<p>불러오는 중이에요…</p>');
  rkRefresh().then(rk=>{if(RKM&&RKT==='day')draw(rk)}).catch(e=>{if(RKM&&RKT==='day'&&!d.rk)rkShow('<p>'+rkMsg(rkCode(e),1)+'</p>')})}
 /* 월 시즌 순위표: 날마다 끝내기 10점 + 그날 다른 사람 중 앞선 비율로 0~40점 (서버가 계산, settle.js stSeaPts). 달마다 새로 세요 */
-function seaFetch(m){return rkFetch(`${RKAPI}/v1/season?m=${m}${rkOn()?'&dev='+devId():''}`).then(j=>{SEAJ[m]={j,t:Date.now()};return j})}
-function seaHTML(j,cur){const me=j.me,mo=j.m%100,left=cur?Math.max(1,kDiff(todayKey(),j.to)+1):0,rows=[];let myIn=false;
- (j.top||[]).forEach(x=>{const mine=!!(me&&x.nick===me.nick&&x.pts===me.pts&&x.rank===me.rank);if(mine)myIn=true;rows.push(`<tr${mine?' class="me"':''}><td>${x.rank}</td><td>${esc(x.nick)}${mine?' (나)':''}${ttlMini(x.ttl)}</td><td>${fi(x.pts)}점</td><td>${x.days}일</td></tr>`)});
- if(me&&!myIn)rows.push(`<tr class="gap"><td colspan="4">⋯</td></tr><tr class="me"><td>${fi(me.rank)}</td><td>${esc(me.nick)} (나)${ttlMini(me.ttl)}</td><td>${fi(me.pts)}점</td><td>${me.days}일</td></tr>`);
- const st=j.final?'확정':cur?`${left}일 남음`:'마지막 날 결과를 모으는 중';
- return `<p class="sm">${mo}월 시즌 ${md(j.from)}~${md(j.to)}, ${fi(j.n)}명 참가 · ${st}</p>
-  ${me?`<div class="seame"><b>내 시즌 점수 ${fi(me.pts)}점</b><span>${fi(me.rank)}등 / ${fi(j.n)}명 · 참가 ${me.days}일${j.final&&me.t?'. 상위 10% 칭호를 받았어요':''}</span></div>`:`<p class="sm seame0">${!rkOn()?'순위표 올리기를 꺼 두어서 내 점수가 없어요. 메뉴 > 설정에서 켤 수 있어요.':cur?'아직 이번 달 점수가 없어요. 오늘의 차트를 끝내면 10점부터 쌓여요.':'이 시즌에는 점수가 없어요.'}</p>`}
+function seaFetch(m){return rkFetch(`${RKAPI}/v1/season?m=${m}${rkOn()?'&dev='+devId():''}`).then(j=>{SEAJ[m]={j,t:Date.now()};try{seaTier(j)}catch(e){}return j})}
+let SEAB='r',SEAP=0;   // 시즌 탭에서 보는 순위표: r 수익률 시즌, o 1배 기준 시즌
+const TIER=[null,{n:'브론즈',c:'#b06a35'},{n:'실버',c:'#7d8995'},{n:'골드',c:'#c98f00'},{n:'플래티넘',c:'#1f9384'},{n:'다이아',c:'#3a7bf0'},{n:'마스터',c:'#a23bdc'}];
+const tierB=t=>t?`<i class="tierb" style="--tc:${TIER[t].c}">${TIER[t].n}</i>`:'';
+function seaHTML(j,cur){const o=SEAB==='o'&&!!j.one,me=j.me,mo=j.m%100,left=cur?Math.max(1,kDiff(todayKey(),j.to)+1):0,rows=[];let myIn=false;
+ const T=j.tiers||stTierPts(j.m),top=(o?j.one.top:j.top)||[],myP=me?(o?me.p1:me.pts):0,myR=me?(o?me.rank1:me.rank):0,tier=me?(j.final&&(o?me.ms1:me.ms)?6:stTier(myP,j.m)):0;
+ top.forEach(x=>{const mine=!!(me&&x.nick===me.nick&&x.pts===myP&&x.rank===myR);if(mine)myIn=true;rows.push(`<tr${mine?' class="me"':''}><td>${x.rank}</td><td>${esc(x.nick)}${mine?' (나)':''}${ttlMini(x.ttl)}</td><td>${fi(x.pts)}점</td><td>${x.days}일</td></tr>`)});
+ if(me&&!myIn)rows.push(`<tr class="gap"><td colspan="4">⋯</td></tr><tr class="me"><td>${fi(myR)}</td><td>${esc(me.nick)} (나)${ttlMini(me.ttl)}</td><td>${fi(myP)}점</td><td>${me.days}일</td></tr>`);
+ const st=j.final?'확정':cur?`${left}일 남음`:'마지막 날 결과를 모으는 중',lo=tier&&tier<6?T[tier-1]:0,nx=tier<5?T[tier]:0;
+ const bar=tier<5?`<i class="gp"><i style="width:${Math.max(3,Math.min(100,(myP-lo)/Math.max(1,nx-lo)*100)).toFixed(1)}%"></i></i><small>${TIER[tier+1].n}까지 ${fi(nx-myP)}점</small>`:tier===5?`<small>${j.final?'다이아로 마쳤어요':'마스터는 달이 끝났을 때 상위 1% 안이면 돼요'}</small>`:'<small>이 시즌 최고 등급이에요</small>';
+ const tg=j.one?`<div class="tabs sub" role="group" aria-label="시즌 고르기"><button class="chip${o?'':' on'}" data-sb="r" type="button">수익률 시즌</button><button class="chip${o?' on':''}" data-sb="o" type="button">1배 기준 시즌</button></div>`:'';
+ const lad=`<div class="tlad" aria-label="등급 기준">${T.map((p,i)=>`<span${tier===i+1?` class="on" style="--tc:${TIER[i+1].c}"`:''}>${TIER[i+1].n} ${fi(p)}</span>`).join('')}<span${tier===6?` class="on" style="--tc:${TIER[6].c}"`:''}>마스터: 다이아 + 상위 1%</span></div>`;
+ return `<p class="sm">${mo}월 시즌 ${md(j.from)}~${md(j.to)}, ${fi(j.n)}명 참가 · ${st}</p>${tg}
+  ${me?`<div class="seame" style="--tc:${TIER[Math.max(1,tier)].c}"><b>내 점수 ${fi(myP)}점 ${tierB(tier)}</b><span>${fi(myR)}등 / ${fi(j.n)}명 · 참가 ${me.days}일</span><div class="seat">${bar}</div></div>`:`<p class="sm seame0">${!rkOn()?'순위표 올리기를 꺼 두어서 내 점수가 없어요. 메뉴 > 설정에서 켤 수 있어요.':cur?'아직 이번 달 점수가 없어요. 오늘의 차트를 끝내면 10점부터 쌓여요.':'이 시즌에는 점수가 없어요.'}</p>`}${lad}
   ${rows.length?`<table class="rkt"><tr><th>순위</th><th>닉네임</th><th>점수</th><th>참가</th></tr>${rows.join('')}</table>`:'<p>아직 점수가 있는 사람이 없어요.</p>'}
-  <div class="sec"><h3>점수 매기는 법</h3><p class="sm">오늘의 차트를 끝내면 10점이에요. 관망하고 끝내도 받아요. 포지션을 잡았으면 그날 다른 사람 중 몇 %를 앞섰는지에 따라 0~40점을 더 받아요. 크게 걸어 1등을 해도 하루 50점이 끝이라 매일 꾸준히 하는 사람이 앞서요. 달마다 처음부터 다시 세고, 어제·오늘 점수는 결과가 더 올라오면 조금 바뀔 수 있어요.</p>
-  <p class="sm">시즌 칭호는 두 가지예요. ${mo}월 개근 개미는 그 달 오늘의 차트를 ${stNeed(j.m)}번 끝내면 받아요. ${mo}월 시즌 상위 10%는 달이 끝났을 때 상위 10% 안이면 받아요. 참가자가 10명 이상일 때만 줘요. 둘 다 그 달에만 받을 수 있어요.</p></div>${rkFoot()}`}
+  ${cur?misHTML(j.m):''}
+  <div class="sec"><h3>점수와 등급</h3><p class="sm">오늘의 차트를 끝내면 시즌마다 10점이에요. 관망하고 끝내도 받아요. 포지션을 잡았으면 그날 다른 사람 중 몇 %를 앞섰는지에 따라 0~40점을 더 받아요. 수익률 시즌은 수익률 순위로, 1배 기준 시즌은 1배 기준 순위로 따로 세요. 하루 50점이 끝이라 매일 꾸준히 하는 사람이 앞서요.</p>
+  <p class="sm">등급 기준은 시즌 날 수(이번 시즌 ${j.days||stSeaDays(j.m)}일)에 맞춰 정해요. 골드부터는 그 달 칭호를 받고, 더 높은 등급에 오르면 칭호도 바뀌어요. ${mo}월 개근 개미는 오늘의 차트를 ${stNeed(j.m)}번 끝내면 받아요. 어제·오늘 점수는 결과가 더 올라오면 조금 바뀔 수 있어요.</p></div>${rkFoot()}`}
+/* 시즌 미션(12/20): 달마다 세 가지(참가 하나, 순위 하나, 매매 방식 하나)를 달 번호로 골라요. 하나 깰 때마다 돈, 셋 다 깨면 'n월 미션 완주' 칭호.
+   이달 오늘의 차트 결과(S.sea.md, 날짜마다 한 줄)로 세요. 첫 시즌(12월)은 12/20부터라 목표를 절반으로 */
+const MISBON=300000;
+const SMIS={
+ d:{g:15,nm:g=>`오늘의 차트 ${g}일 끝내기`,c:x=>true},
+ s:{g:7,nm:g=>`오늘의 차트 ${g}일 연속 끝내기`,run:true},
+ o3:{g:5,nm:g=>`1배 기준 순위 상위 30% 안에 ${g}번`,c:x=>x.p1!=null&&x.p1<.3,rk:true},
+ r1:{g:2,nm:g=>`수익률 순위 상위 10% 안에 ${g}번`,c:x=>x.p!=null&&x.p<.1,rk:true},
+ sh:{g:3,nm:g=>`숏으로 수익 낸 날 ${g}번`,c:x=>x.dir<0&&x.roi>0},
+ lg:{g:5,nm:g=>`롱으로 수익 낸 날 ${g}번`,c:x=>x.dir>0&&x.roi>0},
+ l1:{g:4,nm:g=>`1배로 수익 낸 날 ${g}번`,c:x=>x.dir&&x.lev===1&&x.roi>0},
+ nl:{g:10,nm:g=>`강제청산 없이 포지션을 잡고 끝낸 날 ${g}번`,c:x=>x.dir&&!x.liq},
+ st:{g:3,nm:g=>`손절·익절선을 걸고 끝낸 날 ${g}번`,c:x=>x.dir&&x.sl},
+ hf:{g:3,nm:g=>`절반 정리를 쓴 날 ${g}번`,c:x=>x.dir&&x.half},
+ wn:{g:8,nm:g=>`수익 낸 날 ${g}번`,c:x=>x.dir&&x.roi>0}};
+const SMG=[['d','s'],['o3','r1'],['sh','lg','l1','nl','st','hf','wn']];
+function seaMis(m){const h=stHash('mis'+m);return SMG.map((G,i)=>{const k=G[Math.floor(h/Math.pow(8,i))%G.length],x=SMIS[k],g=m===SEA0?Math.ceil(x.g/2):x.g;return{k,g,nm:x.nm(g),rk:!!x.rk}})}
+function misPg(mi,m){const md=(S.sea.m===m&&S.sea.md)||{},D=Object.keys(md).map(Number).sort((a,b)=>a-b),x=SMIS[mi.k];
+ if(x.run){let best=0,run=0,prev=0;for(const d of D){run=prev&&kDiff(prev,d)===1?run+1:1;prev=d;best=Math.max(best,run)}return best}
+ return D.filter(d=>{try{return !!x.c(md[d])}catch(e){return false}}).length}
+function misCheck(){const m=S.sea.m;if(!m)return[];const L=seaMis(m),g=S.sea.mg||(S.sea.mg={}),out=[];
+ for(const mi of L){if(g[mi.k])continue;if(misPg(mi,m)>=mi.g){g[mi.k]=todayKey();const amt=MISBON*tierX();S.bal+=amt;out.push({nm:mi.nm,amt})}}
+ if(L.every(mi=>g[mi.k])&&seaGrant('s'+m+'m'))out.push({k:'s'+m+'m'});
+ return out}
+function misToast(L){(L||[]).forEach((x,i)=>setTimeout(()=>{if(x.k)toast(`★ 시즌 칭호: ${ttlInfo(x.k).nm}`,'g');else toast(`시즌 미션 완료: ${x.nm} +${man(x.amt)}`,'g')},500+i*2200))}
+function misHTML(m){const L=seaMis(m),g=(S.sea.m===m&&S.sea.mg)||{},done=L.filter(x=>g[x.k]).length;
+ return `<div class="sec"><h3>${m%100}월 시즌 미션 <small>${done} / 3</small></h3><div class="smis">${L.map(x=>{const pg=Math.min(x.g,misPg(x,m)),ok=!!g[x.k];return `<div${ok?' class="ok"':''}><b>${esc(x.nm)}</b><i class="gp"><i style="width:${pg?Math.max(3,pg/x.g*100).toFixed(1):0}%"></i></i><small>${ok?'받았어요':`${fi(pg)} / ${fi(x.g)}`} · 보상 ${man(MISBON*tierX())}${x.rk&&!rkOn()?' · 순위표 올리기를 켜야 세요':''}</small></div>`}).join('')}</div><p class="sm" style="margin-top:6px">셋 다 깨면 ‘${m%100}월 미션 완주’ 칭호를 받아요. 미션은 달마다 바뀌어요.</p></div>`}
+/* 시즌 등급 칭호: 끝난 날만 더한 점수(f·f1)로 골드부터 줘요. 같은 달 같은 시즌은 가장 높은 등급 하나만 남겨요. 마스터는 시즌이 끝난 뒤 */
+function seaTier(j){if(!j||!j.me||!j.m)return;const m=j.m,me=j.me,got=[];
+ const up=(c,t)=>{if(t<3)return;for(let x=t+1;x<=6;x++)if(S.sttl['s'+m+c+x])return;const k='s'+m+c+t;if(S.sttl[k])return;
+  let eq=false;for(let x=3;x<t;x++){const q='s'+m+c+x;if(S.sttl[q]){if(S.eq.title===q)eq=true;delete S.sttl[q]}}
+  if(seaGrant(k)){if(eq)S.eq.title=k;got.push(k)}};
+ const tA=j.final&&me.ms?6:stTier(me.f||0,m),tB=j.final&&me.ms1?6:stTier(me.f1||0,m);if(tA>tB){up('o',tB);up('r',tA)}else{up('r',tA);up('o',tB)}   // 낮은 등급부터 줘서, 칭호를 직접 고른 적이 없으면 높은 등급을 달아요
+ if(got.length){save();ttlUI();got.forEach((k,i)=>setTimeout(()=>toast(`★ 시즌 칭호: ${ttlInfo(k).nm}`,'g'),400+i*2200))}}
+function seaPoll(){if(!rkOn()||SEAP)return;const m=monKey(),c=SEAJ[m];if(c&&Date.now()-c.t<3*3600e3)return;SEAP=1;seaFetch(m).catch(()=>{}).finally(()=>{SEAP=0})}   // 로비에 오면 3시간에 한 번 이달 시즌을 조용히 받아 등급 칭호를 확인해요
 function rkShow(body){const cm=monKey(),pm=prevMon(cm);
  modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}`,()=>{RKM=false});RKM=true;
- $('#sheet').querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rankModal(b.dataset.rk));
+ $('#sheet').querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rankModal(b.dataset.rk));$('#sheet').querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{SEAB=b.dataset.sb;rankModal(RKT)});
  const nb=$('#rkNnB');if(nb)nb.onclick=()=>{const t=RKT;closeModal();nickScene({}).then(()=>rankModal(t))}}
 const rkFoot=()=>`<p class="sm rkf">${rkOn()?`<button class="rkfl" id="rkNnB" type="button">내 닉네임 바꾸기</button><span aria-hidden="true"> · </span>`:''}<a class="rkfl" href="${CAPN?'https://gukjang.net/':''}about/#contact">닉네임 신고하기</a></p>`;   // 순위표 창 맨 아래 작은 글자 한 줄(안내 글과 같은 모양)
 function rankModal(tab){if(!RKAPI)return;seaRoll();if(tab)RKT=tab;const d=S.daily,dOk=!!(d&&d.day===todayKey()&&d.res),cm=monKey(),pm=prevMon(cm);if(RKT==='pre'&&pm<SEA0)RKT='sea';
  if(RKT==='day'){if(dOk)rkDay(d);else rkShow('<p>오늘의 차트를 끝내면 오늘 순위와 다른 사람들의 선택이 보여요.</p>');return}
  const m=RKT==='pre'?pm:cm,c=SEAJ[m],tk=RKT;rkShow(c?seaHTML(c.j,m===cm):'<p>불러오는 중이에요…</p>');
  if(!c||Date.now()-c.t>30000)seaFetch(m).then(j=>{if(RKM&&RKT===tk)rkShow(seaHTML(j,m===cm))}).catch(e=>{if(RKM&&RKT===tk&&!c)rkShow('<p>'+rkMsg(rkCode(e),1)+'</p>')})}
-function seaClaim(){const m=S.sea.pend;if(!m||SEAC||!rkOn())return;SEAC=true;   // 지난달 시즌이 확정되면(다음 달 2일쯤) 상위 10%인지 한 번 확인해요
- seaFetch(m).then(j=>{if(!j.final)return;S.sea.pend=0;const k='s'+m+'t';if(j.me&&j.me.t&&seaGrant(k)){toast(`★ 시즌 칭호: ${ttlInfo(k).nm} (${fi(j.me.rank)}등 / ${fi(j.n)}명)`,'g');ttlUI()}save()}).catch(e=>{if(/month/.test(String(e&&e.message)))S.sea.pend=0}).finally(()=>{SEAC=false})}
+function seaClaim(){const m=S.sea.pend;if(!m||SEAC||!rkOn())return;SEAC=true;   // 지난달 시즌이 확정되면(다음 달 2일쯤) 한 번 받아서 마스터 칭호를 확인하고 시즌 기록에 남겨요
+ seaFetch(m).then(j=>{if(!j.final)return;S.sea.pend=0;if(j.me){const me=j.me;S.seah=S.seah||{};S.seah[m]={r:me.ms?6:stTier(me.pts,m),o:me.ms1?6:stTier(me.p1||0,m),pa:me.pts,po:me.p1||0,ra:me.rank,ro:me.rank1||0,n:j.n,d:me.days}}save()}).catch(e=>{if(/month/.test(String(e&&e.message)))S.sea.pend=0}).finally(()=>{SEAC=false})}
 
 
 /* records */
@@ -2113,11 +2177,13 @@ const ACH=[
 const ACHM=Object.fromEntries(ACH.map(a=>[a.k,a])),achG=a=>typeof a.g==='function'?a.g():a.g,achN=()=>ACH.filter(a=>a.k!=='col30'&&S.ach[a.k]).length;
 /* 월 시즌 칭호(업적 58개 밖): s + 연월 + a(개근 개미: 그 달 오늘의 차트 stNeed번) 또는 t(시즌 상위 10%: 달이 끝났을 때, 참가 10명 이상). 그 달에만 받을 수 있어요.
    점수 계산은 서버(settle.js stSeaPts), 순위는 순위표 > 이달 시즌 */
-const SEAT={a:{c:'#0f9d8a',t:3},t:{c:'#e0457b',t:4}},SEA0=Math.floor(ST.S0/100),monKey=t=>Math.floor((t||todayKey())/100),prevMon=m=>m%100===1?m-89:m-1;
+const SEAT={a:{c:'#0f9d8a',t:3},t:{c:'#e0457b',t:4},m:{c:'#ef7d00',t:3}},SEA0=Math.floor(ST.S0/100),monKey=t=>Math.floor((t||todayKey())/100),prevMon=m=>m%100===1?m-89:m-1;
 const mLast=m=>{const y=Math.floor(m/100),mo=m%100;return m*100+new Date(Date.UTC(y,mo,0)).getUTCDate()},md=k=>`${Math.floor(k/100)%100}/${k%100}`;
-function ttlInfo(k){const a=ACHM[k];if(a)return{k,nm:a.nm,c:RAR[a.t].c,n:RAR[a.t].n,t:a.t};const m=/^s(20\d{2})(\d{2})([at])$/.exec(k||'');if(!m)return null;const mo=+m[2],T=SEAT[m[3]];
- return{k,nm:m[3]==='a'?`${mo}월 개근 개미`:`${mo}월 시즌 상위 10%`,c:T.c,n:'시즌',t:T.t,sea:m[3],m:+(m[1]+m[2])}}
-function seaRoll(){const cm=monKey(),s=S.sea;if(s.m===cm)return;s.pend=s.n>0&&s.m===prevMon(cm)?s.m:0;s.pm=s.m;s.pn=s.n;s.m=cm;s.n=0}   // 달이 바뀌면 새로 세고, 지난달 순위는 서버에서 한 번 확인(상위 10% 칭호)
+const SEAR=[0,0,0,2,3,4,4];   // 시즌 등급 → 칭호 등급(골드 희귀, 플래티넘 영웅, 다이아·마스터 전설)
+function ttlInfo(k){const a=ACHM[k];if(a)return{k,nm:a.nm,c:RAR[a.t].c,n:RAR[a.t].n,t:a.t};const m=/^s(20\d{2})(\d{2})([atm]|[ro][1-6])$/.exec(k||'');if(!m)return null;const mo=+m[2],c=m[3][0],tr=+m[3][1]||0,mm=+(m[1]+m[2]);
+ if(c==='r'||c==='o'){const T=TIER[tr];return{k,nm:`${mo}월 ${c==='r'?'수익률':'1배'} ${T.n}`,c:T.c,n:'시즌',t:SEAR[tr]||2,sea:c,tier:tr,m:mm}}
+ const T=SEAT[c];return{k,nm:c==='a'?`${mo}월 개근 개미`:c==='m'?`${mo}월 미션 완주`:`${mo}월 시즌 상위 10%`,c:T.c,n:'시즌',t:T.t,sea:c,m:mm}}
+function seaRoll(){const cm=monKey(),s=S.sea;if(s.m===cm)return;s.pend=s.n>0&&s.m===prevMon(cm)?s.m:0;s.pm=s.m;s.pn=s.n;s.m=cm;s.n=0;s.md={};s.mg={}}   // 달이 바뀌면 새로 세고, 지난달 순위는 서버에서 한 번 확인(상위 10% 칭호)
 function seaGrant(k){if(!ttlInfo(k)||S.sttl[k])return false;S.sttl[k]=todayKey();const c=ttlInfo(S.eq.title),a=ttlInfo(k);if(!S.eq.tman&&(!c||a.t>=c.t))S.eq.title=k;return true}
 function achGrant(k){const a=ACHM[k];if(!a||S.ach[k])return false;S.ach[k]=todayKey();if(a.rw&&!S.own.acc.includes(a.rw))S.own.acc.push(a.rw);const c=ttlInfo(S.eq.title);if(!S.eq.tman&&(!c||a.t>=c.t))S.eq.title=k;return true}   // 칭호를 직접 고른 적이 없으면 등급이 같거나 높은 새 칭호를 달아요
 function achCheck(res){const out=[];for(const a of ACH){if(S.ach[a.k])continue;let ok=false;try{ok=a.g?a.pg()>=achG(a):!!a.ok(res)}catch(e){}if(ok&&achGrant(a.k))out.push(a.k)}return out}
@@ -2150,9 +2216,14 @@ function recModal(tab){if(typeof tab==='string')RTAB=tab;if(!achOn())RTAB='rec';
    return `<div class="ach${on?' on':''}" style="--rc:${rr.c}"><i class="am" aria-hidden="true">${on?'★':'☆'}</i><div><b>${hd?'???':esc(a.nm)}<i class="rb">${rr.n}</i></b><small>${hd?'숨은 업적 · '+esc(a.hid):esc(a.d)}${a.rw&&!hd?` · 보상 ${esc(ACC[a.rw].nm)}`:''}</small>${!on&&a.g?`<i class="gp"><i style="width:${pg?Math.max(3,pg/G*100).toFixed(1):0}%"></i></i><small${pg>=G?' class="achr"':''}>${pg>=G?'다 채웠어요. 다음 판이 끝나면 받아요':a.money?man(pg)+' / '+man(G):fi(pg)+' / '+fi(G)}</small>`:''}</div>${on?`<button class="chip${cur?' on':''}" data-ttl="${a.k}">${cur?'달고 있음':'칭호 달기'}</button>`:'<span></span>'}</div>`};
   const grp=c=>{const g=ACH.filter(a=>a.c===c);return `<h3 class="ach-h">${ACAT.find(x=>x[0]===c)[1]} <small>${g.filter(a=>S.ach[a.k]).length} / ${g.length}</small></h3>${g.map(item).join('')}`};
   const nx=achNext(3);
-  const sea=(()=>{seaRoll();const m=S.sea.m,mo=m%100,need=stNeed(m),ka='s'+m+'a',kt='s'+m+'t',left=Math.max(1,kDiff(todayKey(),mLast(m))+1),past=Object.keys(S.sttl||{}).filter(k=>ttlInfo(k)&&k!==ka&&k!==kt).sort().reverse(),cj=SEAJ[m]&&SEAJ[m].j;
+  const sea=(()=>{seaRoll();const m=S.sea.m,mo=m%100,need=stNeed(m),ka='s'+m+'a',km='s'+m+'m',left=Math.max(1,kDiff(todayKey(),mLast(m))+1),cj=SEAJ[m]&&SEAJ[m].j,me=cj&&cj.me;
+   const cur=c=>{for(let x=6;x>=3;x--)if(S.sttl['s'+m+c+x])return 's'+m+c+x;return ''},kr=cur('r'),ko=cur('o');
+   const past=Object.keys(S.sttl||{}).filter(k=>{const i=ttlInfo(k);return i&&i.m!==m}).sort().reverse();
    const it=(k,d,pg,G,ex)=>{const i=ttlInfo(k),on=!!S.sttl[k],cur=S.eq.title===k;return `<div class="ach${on?' on':''}" style="--rc:${i.c}"><i class="am" aria-hidden="true">${on?'★':'☆'}</i><div><b>${esc(i.nm)}<i class="rb">시즌</i></b><small>${d}</small>${!on&&G?`<i class="gp"><i style="width:${pg?Math.max(3,pg/G*100).toFixed(1):0}%"></i></i><small>${fi(pg)} / ${fi(G)}</small>`:''}${ex||''}</div>${on?`<button class="chip${cur?' on':''}" data-ttl="${k}">${cur?'달고 있음':'칭호 달기'}</button>`:'<span></span>'}</div>`};
-   return `<div class="seab"><h3 class="ach-h">이달의 시즌 칭호 <small>${mo}월 · ${left}일 남음</small></h3><div class="achs">${it(ka,`이번 달 오늘의 차트 ${need}번 끝내기`,Math.min(S.sea.n,need),need)}${it(kt,'달이 끝났을 때 시즌 순위 상위 10% (참가 10명 이상)',0,0,cj&&cj.me?`<small>지금 ${fi(cj.me.rank)}등 / ${fi(cj.n)}명</small>`:'')}</div>${RKAPI?'<button class="chip seago" id="seaGo">시즌 순위 보기 ›</button>':''}${past.length?`<h3 class="ach-h">지난 시즌 칭호 <small>${past.length}개</small></h3><div class="achs">${past.map(k=>it(k,(ttlInfo(k).m%100)+'월 시즌에 받은 칭호',0,0)).join('')}</div>`:''}</div>`})();
+   const tierIt=(c,k)=>{const f=me?(c==='r'?me.f:me.f1)||0:0,live=me?(c==='r'?me.pts:me.p1)||0:0,t=stTier(live,m),T=stTierPts(m),nxt=Math.max(3,t+1),key=k||'s'+m+c+Math.min(5,nxt),nm=c==='r'?'수익률':'1배 기준';
+    return it(key,k?`${nm} 시즌 ${TIER[ttlInfo(k).tier].n}. 더 높은 등급에 오르면 칭호도 바뀌어요`:`${nm} 시즌 ${TIER[Math.min(5,nxt)].n}(${fi(T[Math.min(5,nxt)-1])}점)부터 칭호를 받아요`,k?0:Math.min(live,T[Math.min(5,nxt)-1]),k?0:T[Math.min(5,nxt)-1],me?`<small>지금 ${fi(live)}점${t?' · '+TIER[t].n:''}${f<live?' (어제·오늘 점수는 이틀 뒤 확정)':''}</small>`:'')};
+   const mis=seaMis(m),mg=S.sea.mg||{},mdn=mis.filter(x=>mg[x.k]).length;
+   return `<div class="seab"><h3 class="ach-h">이달의 시즌 칭호 <small>${mo}월 · ${left}일 남음</small></h3><div class="achs">${it(ka,`이번 달 오늘의 차트 ${need}번 끝내기`,Math.min(S.sea.n,need),need)}${it(km,'이달의 시즌 미션 세 가지 깨기',mdn,3)}${RKAPI&&rkOn()?tierIt('r',kr)+tierIt('o',ko):''}</div>${RKAPI?'<button class="chip seago" id="seaGo">시즌 순위·미션 보기 ›</button>':''}${past.length?`<h3 class="ach-h">지난 시즌 칭호 <small>${past.length}개</small></h3><div class="achs">${past.map(k=>it(k,(ttlInfo(k).m%100)+'월 시즌에 받은 칭호',0,0)).join('')}</div>`:''}</div>`})();
   return `<p class="sm achx">업적을 깨면 칭호를 달 수 있어요. 칭호는 로비, 오늘의 차트 순위표, 공유 카드에 보여요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요.</p>${nx.length?`<div class="achn"><h3 class="ach-h">다음에 깰 만한 업적</h3><div class="achs">${nx.map(item).join('')}</div></div>`:''}${sea}<p class="rsum">${[4,3,2,1].map(t=>`<span style="--rc:${RAR[t].c}"><i></i>${RAR[t].n} ${got(t)} / ${nt(t).length}</span>`).join('')}</p><div class="achc">${ACAT.map(([c,n])=>`<button class="chip${ACT===c?' on':''}" data-ac="${c}">${n}</button>`).join('')}</div><div class="achs">${ACT==='all'?ACAT.slice(1).map(([c])=>grp(c)).join(''):grp(ACT)}</div>`})();
  modal(`<h2>기록</h2>${tabs}${RTAB==='ach'?ach:rec}`);$('#sheet').style.minHeight='92vh';   // 갈래·탭을 바꿔도 창 높이가 그대로 (.sheet max-height와 같은 값)
  $('#sheet').querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>recModal(b.dataset.rt));$('#sheet').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>toast(lockMsg('ach'),'n'));
@@ -2429,8 +2500,8 @@ async function tutOutro(res){if(!TUT.on)return;const L=OUTRO(res&&res.roi>0),las
  tutFinish(res,false)}
 function tutFinish(res,skipped){closeCoach();TUT.on=false;TUT.hold=false;const pay=!skipped&&!S.tutPaid;S.story=true;S.tut=true;if(pay){S.tutPaid=true;S.bal+=TUTBONUS}save();R=null;show('lobby');
  if(pay)setTimeout(()=>rewardFX(TUTBONUS,$('#antL'),{sub:'튜토리얼 졸업 축하금',big:'🎓',emoji:['💵','🪙','💵','🎓']}),350);
- setTimeout(()=>{if(!attState().claimed&&!mOpen)attModal()},pay?2600:350)}
-function tutAbort(){closeCoach();TUT.on=false;TUT.hold=false;S.story=true;S.tut=true;save();R=null;show('lobby');if(!attState().claimed)setTimeout(attModal,300)}
+ setTimeout(()=>{if(!attState().claimed&&!mOpen&&!attFirst())attModal()},pay?2600:350)}
+function tutAbort(){closeCoach();TUT.on=false;TUT.hold=false;S.story=true;S.tut=true;save();R=null;show('lobby');if(!attState().claimed&&!attFirst())setTimeout(attModal,300)}
 
 /* wiring */
 $('#bDaily').onclick=()=>startRound('daily');$('#bQuick').onclick=()=>startRound('quick');
@@ -2504,7 +2575,7 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  SCEN.splice(0,SCEN.length,...stScenList(SCEN,id=>SER[id]||null,id=>!!META[id],H));   // 시세가 있는 시나리오만 (서버도 같은 규칙, settle.js)
  for(const [k,id] of [['코스피','KOSPI'],['코스닥','KOSDAQ']]){const s=SER[id],L=MAN.cb&&MAN.cb[k];if(L)for(const d of L)CB[k].add(kNum(+d));else if(s)for(let i=1;i<s.n;i++)if(s.l[i]/s.c[i-1]-1<=-.08)CB[k].add(s.d[i])}   // 시세 파일에 확인된 날짜가 있으면 그것만(장중 -8%를 잠깐 넘고 안 걸린 날이 있어요)
  $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
- BOOT.ready(()=>{if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(!attState().claimed)setTimeout(attModal,300)})}
+ BOOT.ready(()=>{if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300)})}
 function start(hot){loadState(hot);applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();
  const man=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
  (DB?man(durl('manifest.json')).catch(()=>null).then(m=>m||man('manifest.json')):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}
