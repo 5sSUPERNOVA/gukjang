@@ -350,6 +350,28 @@ Claude가 못 하는 일: Run workflow 누르기, 저장소 Settings(Pages, Secr
 - 배포 뒤 확인: 사이트를 배포하면 'check' 단계가 서버가 오늘 일정 파일을 읽어 그 차트로 확인·정산하는지 봐요(`live-check.mjs --need-pin`, 최대 12분 기다림). 그다음 실제 브라우저(Chromium·WebKit)로 사이트 글 페이지를 열어 그 안에서 게임과 똑같이 보내 보고, 서버 답을 읽을 수 있는지까지 봐요(`worker/test/browser-check.mjs`). 이 점검은 순위표에 아무것도 안 남겨요(없는 차트 이름, 또는 서버가 정산만 하고 저장하지 않는 점검용 기기 번호 `dry-check`). 실패해도 사이트는 이미 배포됐고 순위표는 규칙으로 돌아가요. 실패 알림을 받으면 로그의 '오늘의 차트 일정' 줄을 봐 주세요.
 - 앱은 `app-config.js`의 `GUKJANG_DATA_BASE`를 사이트 주소(`https://gukjang.net`)로 해야 일정 파일을 날마다 사이트에서 받아요. 비워 두면 앱에 들어 있는 일정(빌드한 날 기준)만 써요.
 
+## 10단계. 계정 연동 (카카오·Google 로그인, 12/20부터)
+
+오늘의 차트를 시크릿 창으로 미리 보고 다시 하는 길을 막으려고, 오늘의 차트 순위표는 계정을 연동한 사람만 올라가요. 연동하면 게임 기록을 서버에 맡겨 다른 기기에서 이어서 할 수 있고, 처음 한 번 연동 보상(100만 원 × 순자산 등급 배율)과 칭호 '주주명부 등재'를 받아요. 연동하지 않은 손님은 순위표가 닫힌 어제의 차트를 하고 '그날 했으면 몇 등'만 봐요(저장 안 함).
+
+처음 한 번만 할 일 (내가 직접, Claude는 계정이나 앱을 만들지 않아요)
+1. Google: [Google Auth Platform](https://console.cloud.google.com/auth/overview)에서 프로젝트 `gukjang`을 만들고 '시작하기' → 앱 이름 `국장생존기`, 대상 **외부(External)**. 브랜딩에 승인된 도메인 `gukjang.net`, 홈페이지 `https://gukjang.net/`, 개인정보처리방침 `https://gukjang.net/privacy.html`. 클라이언트 → 웹 애플리케이션 → 승인된 리디렉션 URI `https://api.gukjang.net/v1/auth/cb/google`. 범위는 `openid`만 써서 앱 게시나 심사 없이 누구나 로그인할 수 있어요.
+2. 카카오: [카카오 디벨로퍼스](https://developers.kakao.com/console/app)에서 앱(회사명은 `국장생존기`)을 만들고 [카카오 로그인] > [사용 설정] 상태 ON. [앱] > [플랫폼 키] > [REST API 키]의 리다이렉트 URI에 `https://api.gukjang.net/v1/auth/cb/kakao`. 동의항목은 켜지 않아요(회원 번호만 써요).
+3. 저장소 > Settings > Secrets and variables > Actions에 넣기: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `KAKAO_REST_KEY`(REST API 키), `KAKAO_CLIENT_SECRET`(같은 화면의 클라이언트 시크릿). 둘 중 하나만 넣어도 그 로그인부터 켜져요.
+4. Actions > '순위표 서버 배포' > Run workflow로 서버를 다시 올려요(비밀 값은 서버를 올릴 때 들어가요). 배포 뒤 점검이 `/v1/auth/cfg`에 켜진 로그인과 로그인 시작 주소를 확인해요.
+
+애플 로그인 (코드만 있고 화면에서는 보류, 12/20 결정)
+- 유료 Apple Developer Program(1년 99달러)이 있어야 웹 로그인을 만들 수 있어요. 아이폰 앱에 카카오·Google 로그인을 넣으면 애플 로그인 같은 선택지도 있어야 해서(App Store 심사 지침 4.8), 앱을 내기 직전에 켜요.
+- 켤 때: Identifiers에서 App ID(`net.gukjang.app`)에 Sign in with Apple을 켜고, Services ID(`net.gukjang.web`)의 도메인 `api.gukjang.net`, Return URL `https://api.gukjang.net/v1/auth/cb/apple`. Keys에서 Sign in with Apple 키(.p8)를 받아 `APPLE_SERVICES_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(.p8 내용 전체)를 넣어요. 그다음 게임 코드의 `AUTHSHOW`에 `'apple'`을 넣으면 버튼이 나와요.
+
+어떻게 돌아가나
+- 로그인은 서버(Worker)가 받는 OAuth 코드 방식이에요. 서버는 회원 번호를 비밀 값과 섞은 익명 계정 번호(`u` + 31자리)만 저장하고 이메일·이름은 받지 않아요. 게임은 돌아온 주소의 한 번 쓰는 코드(`#gjauth`, 10분)를 확인값과 함께 바꿔 계정 열쇠(토큰, 400일, 30일마다 새로)를 받아요.
+- 오늘의 차트 결과는 계정마다 하루 하나예요. 자정을 넘겨 끝낸 어제 판은 새벽 3시까지 받아요.
+- 비밀 값이 하나도 없으면 로그인 버튼이 안 보이고, 예전처럼 기기 번호로 순위표에 올라가요.
+- 기록 맡기기: 판을 끝낸 뒤와 창을 닫을 때 저절로 맡겨요(`/v1/save`, 24만 자까지). 두 기기의 기록이 서로 다르면 게임이 어느 쪽으로 할지 고르게 해요. 처음 만든 계정은 그 기기의 닉네임·결과·시즌 점수를 가져가요(이미 있는 계정과는 합치지 않아요).
+- 카카오톡·인스타그램 같은 앱 안 브라우저에서는 Google이 로그인을 막아서, 게임이 다른 브라우저로 열라고 알려 줘요.
+- 남은 구멍: 계정을 두 개 쓰는 사람, 공개된 앞날 일정 파일(`web/daily` 4일 치)과 공개 코드로 일정을 계산하는 길. 막으려면 서버가 오늘의 차트를 정해 그날만 내주는 구조가 필요해요.
+
 ---
 
 ## 테스트 체크리스트

@@ -1,0 +1,112 @@
+/* 계정 연동 (12/20): 구글·카카오·애플 로그인을 순위표 서버가 직접 받아요(OAuth 2.0 코드 방식).
+   - 받는 것: 그 서비스의 회원 번호 하나뿐이에요. 구글은 openid만, 카카오는 동의항목 없이, 애플은 scope 없이 요청해서
+     이메일·이름·프로필 사진은 받지도 저장하지도 않아요.
+   - 계정 번호: 'u' + HMAC(서버 열쇠, '서비스:회원 번호') 앞 31자리. 서버 열쇠 없이는 회원 번호로 되돌릴 수 없어요.
+   - 비밀 값(깃허브 Secrets → wrangler secret put): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, KAKAO_REST_KEY, KAKAO_CLIENT_SECRET(선택),
+     APPLE_SERVICES_ID, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY. 하나도 없으면 로그인이 꺼진 채로 예전처럼 돌아가요.
+   - 돌아오는 주소(각 서비스에 등록): https://api.gukjang.net/v1/auth/cb/{google|kakao|apple} */
+const enc = new TextEncoder(), dec = new TextDecoder();
+export const b64u = buf => { const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+export const b64uStr = s => b64u(enc.encode(s));
+export const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/]/g, ''); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+export const unb64uStr = s => dec.decode(unb64u(s));
+export const hmacKey = secret => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+export const hmac = async (key, msg) => new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
+export const sha256u = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+export const sameStr = (a, b) => { a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) | 0) ^ (b.charCodeAt(i) | 0); return d === 0; };   // 걸리는 시간이 같게 비교
+
+const ev = (env, k) => String((env && env[k]) || '').trim();   // 붙여 넣을 때 딸려 온 띄어쓰기·줄바꿈은 빼요
+export const PROVS = ['google', 'kakao', 'apple'];
+export function provOn(env, p) {
+  if (p === 'google') return !!(ev(env, 'GOOGLE_CLIENT_ID') && ev(env, 'GOOGLE_CLIENT_SECRET'));
+  if (p === 'kakao') return !!ev(env, 'KAKAO_REST_KEY');
+  if (p === 'apple') return !!(ev(env, 'APPLE_SERVICES_ID') && ev(env, 'APPLE_TEAM_ID') && ev(env, 'APPLE_KEY_ID') && ev(env, 'APPLE_PRIVATE_KEY'));
+  if (p === 'test') return ev(env, 'AUTH_TEST') === '1';   // 내 컴퓨터 시험용 가짜 로그인(wrangler dev --var AUTH_TEST:1). 공개 서버에는 이 값이 없어요
+  return false;
+}
+export const provList = env => PROVS.filter(p => provOn(env, p)).concat(provOn(env, 'test') ? ['test'] : []);
+export const authOn = env => provList(env).length > 0;
+
+/* 1) 로그인 화면 주소. state: 서버가 서명한 쪽지(어느 서비스, 돌아갈 게임 주소, 게임이 만든 확인값의 해시, nonce, 시각) */
+export function authURL(env, p, redirect, state, nonce, tu) {
+  const q = new URLSearchParams();
+  if (p === 'google') {
+    q.set('client_id', ev(env, 'GOOGLE_CLIENT_ID')); q.set('redirect_uri', redirect); q.set('response_type', 'code'); q.set('scope', 'openid');
+    q.set('state', state); q.set('nonce', nonce); q.set('prompt', 'select_account');
+    return 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  }
+  if (p === 'kakao') {
+    q.set('client_id', ev(env, 'KAKAO_REST_KEY')); q.set('redirect_uri', redirect); q.set('response_type', 'code'); q.set('state', state);
+    return 'https://kauth.kakao.com/oauth/authorize?' + q;
+  }
+  if (p === 'apple') {   // scope를 안 쓰면 response_mode=query로 받을 수 있어요(이름·이메일을 안 받으니 form_post가 필요 없어요)
+    q.set('client_id', ev(env, 'APPLE_SERVICES_ID')); q.set('redirect_uri', redirect); q.set('response_type', 'code'); q.set('response_mode', 'query');
+    q.set('state', state); q.set('nonce', nonce);
+    return 'https://appleid.apple.com/auth/authorize?' + q;
+  }
+  if (p === 'test') { q.set('state', state); q.set('code', 'test-' + (/^[a-z0-9]{1,24}$/.test(tu || '') ? tu : 'me')); return redirect + '?' + q; }
+  throw new Error('prov');
+}
+
+async function form(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=utf-8', accept: 'application/json' }, body: new URLSearchParams(body).toString() });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok || !j) throw new Error('token ' + r.status + (j && j.error ? ' ' + String(j.error).slice(0, 40) : ''));
+  return j;
+}
+const jwtBody = t => { const p = String(t || '').split('.'); if (p.length !== 3) throw new Error('id_token'); return JSON.parse(unb64uStr(p[1])); };
+
+/* 2) 돌아온 코드를 그 서비스 서버와 직접 바꿔 회원 번호(sub)를 얻어요.
+   id_token은 TLS로 그 서비스의 토큰 주소에서 바로 받은 것이라 서명 대신 발급처·대상·만료·nonce를 확인해요(OpenID Connect Core 3.1.3.7) */
+export async function exchange(env, p, code, redirect, nonce, now) {
+  if (p === 'google') {
+    const id = ev(env, 'GOOGLE_CLIENT_ID'), j = await form('https://oauth2.googleapis.com/token', { code, client_id: id, client_secret: ev(env, 'GOOGLE_CLIENT_SECRET'), redirect_uri: redirect, grant_type: 'authorization_code' });
+    const c = jwtBody(j.id_token);
+    if (!['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || c.aud !== id || !(c.exp * 1000 > now) || c.nonce !== nonce || !c.sub) throw new Error('claims');
+    return String(c.sub);
+  }
+  if (p === 'kakao') {
+    const body = { grant_type: 'authorization_code', client_id: ev(env, 'KAKAO_REST_KEY'), redirect_uri: redirect, code };
+    if (ev(env, 'KAKAO_CLIENT_SECRET')) body.client_secret = ev(env, 'KAKAO_CLIENT_SECRET');
+    const j = await form('https://kauth.kakao.com/oauth/token', body);
+    if (!j.access_token) throw new Error('kakao token');
+    const r = await fetch('https://kapi.kakao.com/v2/user/me', { headers: { authorization: 'Bearer ' + j.access_token } });
+    const u = await r.json().catch(() => null);
+    if (!r.ok || !u || u.id == null) throw new Error('kakao me ' + r.status);
+    return String(u.id);   // 동의항목이 없어서 회원 번호와 연결 시각만 와요
+  }
+  if (p === 'apple') {
+    const id = ev(env, 'APPLE_SERVICES_ID'), j = await form('https://appleid.apple.com/auth/token', { client_id: id, client_secret: await appleSecret(env, now), code, grant_type: 'authorization_code', redirect_uri: redirect });
+    const c = jwtBody(j.id_token);
+    if (c.iss !== 'https://appleid.apple.com' || c.aud !== id || !(c.exp * 1000 > now) || (c.nonce != null && c.nonce !== nonce) || !c.sub) throw new Error('claims');
+    return String(c.sub);
+  }
+  if (p === 'test') { if (!/^test-[a-z0-9]{1,24}$/.test(code)) throw new Error('code'); return code.slice(5); }
+  throw new Error('prov');
+}
+
+/* 애플 client_secret: .p8 열쇠(ES256)로 서명한 5분짜리 JWT. WebCrypto의 ECDSA 서명은 r||s 64바이트라 JWS ES256 모양 그대로예요 */
+let APK = null;
+async function appleKey(env) {
+  const src = ev(env, 'APPLE_PRIVATE_KEY');
+  if (APK && APK.src === src) return APK.key;
+  const b = src.replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', unb64u(b), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  APK = { src, key }; return key;
+}
+export async function appleSecret(env, now) {
+  const iat = Math.floor(now / 1000), h = { alg: 'ES256', kid: ev(env, 'APPLE_KEY_ID') };
+  const b = { iss: ev(env, 'APPLE_TEAM_ID'), iat, exp: iat + 300, aud: 'https://appleid.apple.com', sub: ev(env, 'APPLE_SERVICES_ID') };
+  const data = b64uStr(JSON.stringify(h)) + '.' + b64uStr(JSON.stringify(b));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await appleKey(env), enc.encode(data));
+  return data + '.' + b64u(sig);
+}
+
+/* 배포 뒤 점검용: 비밀 값의 모양만 봐요(값은 돌려주지 않아요) */
+export async function authDiag(env, now) {
+  const o = {};
+  if (provOn(env, 'google')) o.google = /\.apps\.googleusercontent\.com$/.test(ev(env, 'GOOGLE_CLIENT_ID')) ? 'ok' : 'id?';
+  if (provOn(env, 'kakao')) o.kakao = /^[0-9a-f]{32}$/i.test(ev(env, 'KAKAO_REST_KEY')) ? (ev(env, 'KAKAO_CLIENT_SECRET') ? 'ok' : 'ok-nosecret') : 'key?';
+  if (provOn(env, 'apple')) { try { await appleSecret(env, now); o.apple = /^[A-Z0-9]{10}$/.test(ev(env, 'APPLE_TEAM_ID')) && /^[A-Z0-9]{10}$/.test(ev(env, 'APPLE_KEY_ID')) ? 'ok' : 'id?'; } catch (e) { o.apple = 'key?'; } }
+  return o;
+}
