@@ -407,7 +407,7 @@ def main():
                         "text": f"금융위원회_주식시세정보 (공공데이터포털, 원자료 한국거래소, {y}년 이용). 이용허락범위: 공공누리 제1유형(출처표시), 제3자 권리(저작권 표시, 동일조건 변경허락)",
                         "url": "https://www.data.go.kr/data/15094808/openapi.do"})
     else:
-        sources.append({"id": "krx", "label": "국내 주식", "text": "한국거래소 통계정보 (구입한 데이터를 가공했어요)", "url": "https://data.krx.co.kr"})
+        sources.append({"id": "krx", "label": "국내 주식", "text": "한국거래소 통계정보 (구입한 데이터를 가공함)", "url": "https://data.krx.co.kr"})
     for sid, name, kind, mkt, hint in (INDEX if idx_ok else []):
         rows = idx.get(sid, [])
         if len(rows) < 30: skipped.append(f"{name} (지수 시세 {len(rows)}일)"); continue
@@ -418,7 +418,7 @@ def main():
         others.append((sid, name, kind, mkt, hint, 100, 0, rows))
     if any(o[2] in ("index", "future") for o in others) and src_kind == "fsc":
         sources.append({"id": "fsc_idx", "label": "지수",
-                        "text": f"금융위원회_지수시세정보 (공공데이터포털, 원자료 한국거래소, {y_of('index')}년 이용). 이용허락범위는 주식시세정보와 같아요",
+                        "text": f"금융위원회_지수시세정보 (공공데이터포털, 원자료 한국거래소, {y_of('index')}년 이용). 이용허락범위는 주식시세정보와 같음",
                         "url": "https://www.data.go.kr/data/15094807/openapi.do"})
     elif not idx_ok: skipped.append("지수 (지수시세정보 이용허락 없음)" if INDEX_READY else "지수 (다음 업데이트 예정)")
     cb, cb_guess = ({"코스피": list(CB_CONFIRMED["코스피"]), "코스닥": list(CB_CONFIRMED["코스닥"])}, [])
@@ -440,7 +440,7 @@ def main():
             got += 1
         if got:
             sources.append({"id": "fsc_etf", "label": "원자재 선물 ETF",
-                            "text": f"금융위원회_증권상품시세정보 ETF 시세 (공공데이터포털, 원자료 한국거래소, {y_of('etf')}년 이용). 이용허락범위는 주식시세정보와 같아요",
+                            "text": f"금융위원회_증권상품시세정보 ETF 시세 (공공데이터포털, 원자료 한국거래소, {y_of('etf')}년 이용). 이용허락범위는 주식시세정보와 같음",
                             "url": "https://www.data.go.kr/data/15094806/openapi.do"})
     elif src_kind == "fsc": skipped.append("원자재 선물 (증권상품시세정보 이용허락 없음)")
     used_idx = {o[0]: o[7] for o in others if o[2] in ("index", "future")}

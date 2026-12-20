@@ -165,5 +165,5 @@ function stNnBad(s) {   // 괜찮으면 '', 아니면 이유: short long char di
   for (var i = 0; i < ST_NNBAD.length; i++) { var w = ST_NNBAD[i]; if (k.indexOf(w) >= 0 || ko.indexOf(w) >= 0 || en.indexOf(w) >= 0 || en2.indexOf(w) >= 0) return 'word'; }
   return '';
 }
-var ST_NNWHY = { short: '2자 이상으로 지어 주세요', long: '8자까지 쓸 수 있어요', char: '한글·영문·숫자만 쓸 수 있어요. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼 주세요', digit: '글자가 하나는 들어가야 해요', digits: '숫자는 4개까지 이어 쓸 수 있어요', word: '쓸 수 없는 말이 들어 있어요', block: '쓸 수 없는 이름이에요', taken: '다른 개미가 벌써 쓰는 이름이에요' };
+var ST_NNWHY = { short: '2자 이상으로', long: '8자까지만', char: '한글·영문·숫자만 가능. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼기', digit: '글자가 하나는 들어가야 함', digits: '숫자는 4개까지만 이어 쓰기 가능', word: '쓸 수 없는 말이 들어 있음', block: '쓸 수 없는 이름', taken: '다른 개미가 이미 쓰는 이름' };
 if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stSeaDays: stSeaDays, stTierPts: stTierPts, stTier: stTier, stMaster: stMaster, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };

@@ -291,16 +291,16 @@ function retOk(v) {   // 로그인 뒤 돌아갈 게임 주소: 게임·앱·내
 const page = (title, msg, home) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font-family:system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:0 20px;line-height:1.6;color:#222"><h1 style="font-size:20px">${title}</h1><p>${msg}</p><p><a href="${home}" style="color:#1a5fd0">게임으로 돌아가기</a></p></body>`, { status: 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 async function authStart(req, env, url) {
   const p = url.searchParams.get('p') || '', ret = retOk(url.searchParams.get('ret') || ''), cs = url.searchParams.get('cs') || '';
-  if (!provOn(env, p)) return page('로그인을 쓸 수 없어요', '이 로그인은 아직 열리지 않았어요.', 'https://gukjang.net/');
-  if (!ret || !/^[A-Za-z0-9_-]{43}$/.test(cs)) return page('로그인 주소가 이상해요', '게임에서 로그인 버튼을 다시 눌러 주세요.', 'https://gukjang.net/');
+  if (!provOn(env, p)) return page('로그인을 쓸 수 없음', '이 로그인은 아직 열리지 않음.', 'https://gukjang.net/');
+  if (!ret || !/^[A-Za-z0-9_-]{43}$/.test(cs)) return page('로그인 주소 오류', '게임으로 돌아가서 로그인 버튼을 다시 누르면 됨.', 'https://gukjang.net/');
   const o = await rank(env).authStart(p, ret, cs, apiBase(env, url), url.searchParams.get('tu') || '');
   return new Response(null, { status: 302, headers: { location: o.url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
 async function authCb(req, env, url, p) {   // 각 서비스가 로그인 뒤 여기로 보내요(애플은 scope를 안 써서 GET, 혹시 POST로 와도 받아요)
   let q = url.searchParams;
-  if (req.method === 'POST') { const t = await req.text(); if (t.length > 16384) return page('로그인을 마치지 못했어요', '받은 내용이 너무 커요.', 'https://gukjang.net/'); q = new URLSearchParams(t); }
+  if (req.method === 'POST') { const t = await req.text(); if (t.length > 16384) return page('로그인 실패', '받은 내용이 너무 큼.', 'https://gukjang.net/'); q = new URLSearchParams(t); }
   const o = await rank(env).authCb(p, q.get('code') || '', q.get('state') || '', q.get('error') || '', apiBase(env, url));
-  if (!o.url) return page('로그인을 마치지 못했어요', '로그인 시간이 지났거나 주소가 바뀌었어요. 게임으로 돌아가 로그인 버튼을 다시 눌러 주세요.', 'https://gukjang.net/');
+  if (!o.url) return page('로그인 실패', '로그인 시간이 지났거나 주소가 바뀜. 게임으로 돌아가서 로그인 버튼을 다시 누르면 됨.', 'https://gukjang.net/');
   return new Response(null, { status: 302, headers: { location: o.url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
 async function readBody(req, max) { const t = await req.text(); if (t.length > max) return null; try { const b = JSON.parse(t); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } }
