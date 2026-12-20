@@ -174,7 +174,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
  <h3>읽을거리</h3>
  <nav class="bi-links" aria-label="국장생존기 읽을거리">
   <a href="guide/"><b>게임 방법</b><span>한 판의 흐름, 손익 계산, 강제청산, 매일 할 거리</span></a>
-  <a href="learn/"><b>국장 교실</b><span>차트와 국장 제도를 게임과 함께 익히는 글 16편</span></a>
+  <a href="learn/"><b>국장 교실</b><span>차트와 국장 제도를 게임과 함께 익히는 글 17편</span></a>
   <a href="glossary/"><b>용어 사전</b><span>국장과 게임에 나오는 낱말 90여 개</span></a>
   <a href="faq/"><b>자주 묻는 질문</b><span>데이터, 오늘의 차트와 순위표, 기록 저장</span></a>
  </nav>
@@ -196,6 +196,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
   <li><a href="learn/stock-index/">코스피·코스닥·코스피200</a></li>
   <li><a href="learn/etf/">ETF와 레버리지·인버스</a></li>
   <li><a href="learn/ipo/">공모주 청약과 상장 첫날</a></li>
+  <li><a href="learn/semiconductor/">반도체 주식 읽기</a></li>
  </ol>
  <button type="button" class="bi-go" data-go>게임 시작하기</button>
  <p class="bi-note">모의투자 게임이며 투자 권유가 아니다. 게임머니는 실제 돈이나 상품으로 바꿀 수 없다. 시세는 금융위원회의 주식·지수·증권상품 시세정보와 미국 에너지정보청(EIA)의 WTI 가격을 가공해 썼다. 금융위원회 시세정보는 공공데이터포털에서 공공누리 제1유형으로 받았고, 원자료는 한국거래소다.</p>
@@ -253,7 +254,7 @@ body.ingame #topStat{display:none}
 .tierb{display:inline-block;padding:0 7px;border-radius:6px;font-size:12px;line-height:19px;font-weight:700;color:#fff;background:var(--tc,#8e99a4);vertical-align:1px;white-space:nowrap}
 .seat{flex-basis:100%;display:grid;gap:4px;margin-top:6px}.seat small{font-size:12.5px;color:var(--ink2)}.seat .gp{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.seat .gp i{display:block;height:100%;background:var(--tc,#f0b40f)}
 .tlad{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.tlad span{font-size:12px;padding:2px 7px;border-radius:7px;background:var(--soft);color:var(--ink2);white-space:nowrap}.tlad span.on{background:var(--tc);color:#fff;font-weight:700}
-.smis{display:grid;gap:6px;margin-top:8px}.smis div{padding:8px 10px;border-radius:10px;background:var(--soft)}.smis b{display:block;font-size:13.5px;font-weight:700}.smis small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}.smis .gp{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:5px}.smis .gp i{display:block;height:100%;background:#ef7d00}.smis div.ok b::after{content:' ✓';color:#0f9d8a}
+.smis{display:grid;gap:6px;margin-top:8px}.smis .mth{display:inline-block;margin-left:4px;padding:0 6px;border-radius:5px;background:#5a4fcf;color:#fff;font:600 11px/17px var(--tx);font-style:normal;vertical-align:1px}.smis div{padding:8px 10px;border-radius:10px;background:var(--soft)}.smis b{display:block;font-size:13.5px;font-weight:700}.smis small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}.smis .gp{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:5px}.smis .gp i{display:block;height:100%;background:#ef7d00}.smis div.ok b::after{content:' ✓';color:#0f9d8a}
 .seame{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft)}.seame b{font-size:16px}.seame span{font-size:13.5px;color:var(--ink2)}
 .seame .seafr{flex-basis:100%;margin-top:4px;padding-top:6px;border-top:1px dashed var(--line)}.seame .seafr b{font-size:13.5px;color:var(--ink)}.seame .seafr .rkfl{margin-left:6px}   /* 이달 시즌 탭: 친구 리그 한 줄 */
 .rkxd{margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--soft)}   /* 같은 기기 규칙 안내 */
@@ -913,6 +914,7 @@ body.noscroll{overflow:hidden}
 #story.kb .txt{font-size:15px;line-height:1.45}
 #story.kb .nnbtn .link{min-height:40px}
 .rkf{margin-top:2px}
+.sec .tha{color:inherit;text-decoration:underline;text-underline-offset:3px}   /* 시즌 탭 주제 글 링크(줄 사이를 벌리지 않게 inline) */
 .rkfl{display:inline-block;padding:6px 0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .rkfl:hover{color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -2404,9 +2406,12 @@ const SMIS={
  nl:{g:10,nm:g=>`강제청산 없이 포지션을 잡고 끝낸 날 ${g}번`,c:x=>x.dir&&!x.liq},
  st:{g:3,nm:g=>`손절·익절선을 걸고 끝낸 날 ${g}번`,c:x=>x.dir&&x.sl},
  hf:{g:3,nm:g=>`절반 정리를 쓴 날 ${g}번`,c:x=>x.dir&&x.half},
- wn:{g:8,nm:g=>`수익 낸 날 ${g}번`,c:x=>x.dir&&x.roi>0}};
-const SMG=[['d','s'],['o3','r1'],['sh','lg','l1','nl','st','hf','wn']];
-function seaMis(m){const h=stHash('mis'+m);return SMG.map((G,i)=>{const k=G[Math.floor(h/Math.pow(8,i))%G.length],x=SMIS[k],g=m===SEA0?Math.ceil(x.g/2):x.g;return{k,g,nm:x.nm(g),rk:!!x.rk}})}
+ wn:{g:8,nm:g=>`수익 낸 날 ${g}번`,c:x=>x.dir&&x.roi>0},
+ tw:{g:3,nm:g=>`이달 주제 차트에서 수익 낸 날 ${g}번`,c:x=>x.th&&x.dir&&x.roi>0,th:1},   // 주제 달(2027-01부터)엔 세 번째 미션이 주제 차트 미션(12/21)
+ tn:{g:5,nm:g=>`이달 주제 차트를 강제청산 없이 끝낸 날 ${g}번`,c:x=>x.th&&x.dir&&!x.liq,th:1},
+ t1:{g:2,nm:g=>`이달 주제 차트를 1배로 수익 낸 날 ${g}번`,c:x=>x.th&&x.dir&&x.lev===1&&x.roi>0,th:1}};
+const SMG=[['d','s'],['o3','r1'],['sh','lg','l1','nl','st','hf','wn']],SMT=['tw','tn','t1'];
+function seaMis(m){const h=stHash('mis'+m),T=stTheme(m);return SMG.map((G0,i)=>{const G=i===2&&T?SMT:G0,k=G[Math.floor(h/Math.pow(8,i))%G.length],x=SMIS[k],g=m===SEA0?Math.ceil(x.g/2):x.g;return{k,g,nm:x.nm(g),rk:!!x.rk,th:!!x.th}})}
 function misPg(mi,m){const md=(S.sea.m===m&&S.sea.md)||{},D=Object.keys(md).map(Number).sort((a,b)=>a-b),x=SMIS[mi.k];
  if(x.run){let best=0,run=0,prev=0;for(const d of D){run=prev&&kDiff(prev,d)===1?run+1:1;prev=d;best=Math.max(best,run)}return best}
  return D.filter(d=>{try{return !!x.c(md[d])}catch(e){return false}}).length}
@@ -2420,12 +2425,14 @@ function misToast(L){(L||[]).forEach((x,i)=>setTimeout(()=>{if(x.tx)toast(x.tx,'
 const THBON=500000;
 const thCnt=m=>{const md=(S.sea.m===m&&S.sea.md)||{};return Object.keys(md).filter(d=>md[d]&&md[d].th).length};
 function thCheck(m){const T=stTheme(m);if(!T)return null;const n=thCnt(m),o={nm:T.nm,n};if(n>=ST_THG&&seaGrant('s'+m+'h')){o.k='s'+m+'h';o.amt=THBON*tierX();S.bal+=o.amt}return o}
+const THART={chip:['learn/semiconductor/','반도체 주식 읽기']};   // 주제마다 국장 교실 글 한 편(12/21). 글이 생기면 여기에 더해요
+const thArt=T=>{const a=T&&THART[T.k];return a?` 읽을거리: <a class="tha" href="${CAPN?'https://gukjang.net/':''}${a[0]}" target="_blank" rel="noopener">국장 교실 ‘${a[1]}’</a>`:''};
 function thHTML(m){const T=stTheme(m),nm=m%100===12?m+89:m+1,N=stTheme(nm);
- if(!T)return N?`<div class="sec"><h3>${nm%100}월부터 시즌 주제</h3><p class="sm">달마다 사건 묶음 하나가 그 달의 주제가 된다. ${nm%100}월은 ‘${esc(N.nm)}’. 그 달 오늘의 차트 중 10번쯤이 주제 차트로 나오고, ${ST_THG}번 끝내면 ‘${nm%100}월 ${esc(N.ttl)}’ 칭호를 받는다.</p></div>`:'';
+ if(!T)return N?`<div class="sec"><h3>${nm%100}월부터 시즌 주제</h3><p class="sm">달마다 사건 묶음 하나가 그 달의 주제가 된다. ${nm%100}월은 ‘${esc(N.nm)}’. 그 달 오늘의 차트 중 10번쯤이 주제 차트로 나오고, ${ST_THG}번 끝내면 ‘${nm%100}월 ${esc(N.ttl)}’ 칭호를 받는다.${thArt(N)}</p></div>`:'';
  const n=thCnt(m),got=!!S.sttl['s'+m+'h'];
- return `<div class="sec"><h3>${m%100}월 주제: ${esc(T.nm)} <small>${fi(Math.min(n,ST_THG))} / ${ST_THG}</small></h3><p class="sm">${esc(T.d)}</p><div class="smis"><div${got?' class="ok"':''}><b>주제 차트 ${ST_THG}번 끝내기</b><i class="gp"><i style="width:${n?Math.max(3,Math.min(100,n/ST_THG*100)).toFixed(1):0}%"></i></i><small>${got?'받음':`${fi(Math.min(n,ST_THG))} / ${ST_THG}`} · 보상 ‘${m%100}월 ${esc(T.ttl)}’ 칭호 + ${man(THBON*tierX())}</small></div></div><p class="sm" style="margin-top:6px">이달 오늘의 차트 중 10번쯤이 주제 차트. 어느 날인지는 끝낸 뒤 결과 화면에서 알려 줌.${N?` 다음 달 주제는 ‘${esc(N.nm)}’.`:''}</p></div>`}
+ return `<div class="sec"><h3>${m%100}월 주제: ${esc(T.nm)} <small>${fi(Math.min(n,ST_THG))} / ${ST_THG}</small></h3><p class="sm">${esc(T.d)}</p><div class="smis"><div${got?' class="ok"':''}><b>주제 차트 ${ST_THG}번 끝내기</b><i class="gp"><i style="width:${n?Math.max(3,Math.min(100,n/ST_THG*100)).toFixed(1):0}%"></i></i><small>${got?'받음':`${fi(Math.min(n,ST_THG))} / ${ST_THG}`} · 보상 ‘${m%100}월 ${esc(T.ttl)}’ 칭호 + ${man(THBON*tierX())}</small></div></div><p class="sm" style="margin-top:6px">이달 오늘의 차트 중 10번쯤이 주제 차트. 어느 날인지는 끝낸 뒤 결과 화면에서 알려 줌.${seaMis(m).some(x=>x.th)?' 이달 시즌 미션 하나도 주제 차트로 깬다.':''}${N?` 다음 달 주제는 ‘${esc(N.nm)}’.`:''}${thArt(T)}</p></div>`}
 function misHTML(m){const L=seaMis(m),g=(S.sea.m===m&&S.sea.mg)||{},done=L.filter(x=>g[x.k]).length;
- return `<div class="sec"><h3>${m%100}월 시즌 미션 <small>${done} / 3</small></h3><div class="smis">${L.map(x=>{const pg=Math.min(x.g,misPg(x,m)),ok=!!g[x.k];return `<div${ok?' class="ok"':''}><b>${esc(x.nm)}</b><i class="gp"><i style="width:${pg?Math.max(3,pg/x.g*100).toFixed(1):0}%"></i></i><small>${ok?'받음':`${fi(pg)} / ${fi(x.g)}`} · 보상 ${man(MISBON*tierX())}${x.rk&&!rkOn()?' · 순위표 올리기를 켜야 집계':''}</small></div>`}).join('')}</div><p class="sm" style="margin-top:6px">셋 다 깨면 ‘${m%100}월 미션 완주’ 칭호. 미션은 달마다 바뀜.</p></div>`}
+ return `<div class="sec"><h3>${m%100}월 시즌 미션 <small>${done} / 3</small></h3><div class="smis">${L.map(x=>{const pg=Math.min(x.g,misPg(x,m)),ok=!!g[x.k];return `<div${ok?' class="ok"':''}><b>${esc(x.nm)}${x.th?' <em class="mth">주제</em>':''}</b><i class="gp"><i style="width:${pg?Math.max(3,pg/x.g*100).toFixed(1):0}%"></i></i><small>${ok?'받음':`${fi(pg)} / ${fi(x.g)}`} · 보상 ${man(MISBON*tierX())}${x.rk&&!rkOn()?' · 순위표 올리기를 켜야 집계':''}</small></div>`}).join('')}</div><p class="sm" style="margin-top:6px">셋 다 깨면 ‘${m%100}월 미션 완주’ 칭호. 미션은 달마다 바뀜.</p></div>`}
 /* 시즌 등급 칭호: 끝난 날만 더한 점수(f·f1)로 골드부터 줘요. 같은 달 같은 시즌은 가장 높은 등급 하나만 남겨요. 마스터는 시즌이 끝난 뒤 */
 function seaTier(j){if(!j||!j.me||!j.m)return;const m=j.m,me=j.me,got=[];
  const up=(c,t)=>{if(t<3)return;for(let x=t+1;x<=6;x++)if(S.sttl['s'+m+c+x])return;const k='s'+m+c+t;if(S.sttl[k])return;

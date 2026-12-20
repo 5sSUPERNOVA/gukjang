@@ -29,7 +29,7 @@ PUB_ID = "ca-pub-8639659848381173"   # 애드센스 게시자 ID (app-config.js 
 NAV = [("guide/", "게임 방법", "guide"), ("learn/", "국장 교실", "learn"), ("glossary/", "용어 사전", "glossary"),
        ("faq/", "자주 묻는 질문", "faq"), ("about/", "소개", "about")]
 # 국장 교실 갈래: 목록에 이 순서로 나오고, 같은 갈래 글은 order 순서대로 모여요. (이름, 목록의 #주소)
-GROUPS = [("차트 읽기", "chart"), ("위험 관리", "risk"), ("시장 제도", "rules"), ("지수와 상품", "products")]
+GROUPS = [("차트 읽기", "chart"), ("위험 관리", "risk"), ("시장 제도", "rules"), ("지수와 상품", "products"), ("시즌 주제", "theme")]
 here = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(here, "pages")
 
