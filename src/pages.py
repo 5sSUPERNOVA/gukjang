@@ -161,11 +161,11 @@ def render(p, learn):
 {meta_line}
 {body}</article>
 {pn}
-<aside class="cta"><div><b>읽은 걸 차트로 겪어 보기</b><span>실제 국장 과거 차트로 하는 1분 모의투자 게임이에요. 종목과 날짜는 판이 끝나야 공개돼요.</span></div><a href="{home}">게임 하러 가기</a></aside>
+<aside class="cta"><div><b>읽은 걸 차트로 겪어 보기</b><span>실제 국장 과거 차트로 하는 1분 모의투자 게임. 종목과 날짜는 판이 끝나면 공개.</span></div><a href="{home}">게임 하러 가기</a></aside>
 </main>
 <footer class="sf"><div class="sf-in">
  <nav aria-label="사이트 안내"><a href="{rel}about/">소개</a><a href="{rel}privacy.html">개인정보처리방침</a><a href="{rel}data-license.txt">시세 파일 이용 조건</a><a href="{rel}about/#contact">문의</a></nav>
- <p>국장생존기는 모의투자 게임이에요. 투자 권유가 아니며, 게임머니는 실제 돈이나 상품으로 바꿀 수 없어요. 글은 시장 제도와 게임을 이해하도록 돕는 참고 자료이고, 제도는 바뀔 수 있으니 실제 거래 전에는 한국거래소와 증권사 안내를 확인해 주세요.</p>
+ <p>국장생존기는 모의투자 게임이며 투자 권유가 아님. 게임머니는 실제 돈이나 상품으로 바꿀 수 없음. 글은 시장 제도와 게임을 이해하도록 돕는 참고 자료이며, 제도는 바뀔 수 있으니 실제 거래 전에는 한국거래소와 증권사 안내를 확인할 것.</p>
  <p>시세: 금융위원회, 공공데이터포털 (공공누리 제1유형, 원자료 한국거래소)</p>
  <p>© 2026 국장생존기</p>
 </div></footer>
@@ -238,7 +238,7 @@ def build(out):
     open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8").write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n")
     open(os.path.join(out, "robots.txt"), "w", encoding="utf-8").write(
-        "# 국장생존기: 검색 로봇과 광고 심사 로봇 모두 들어와도 돼요. 운영자용 통계 화면만 빼요.\n"
+        "# 국장생존기: 검색 로봇과 광고 심사 로봇 모두 들어와도 됨. 운영자용 통계 화면만 뺌.\n"
         "User-agent: *\nAllow: /\nDisallow: /stats.html\n\n"
         f"Sitemap: {SITE}sitemap.xml\n")
     game = os.path.join(out, "index.html")   # 게임 첫 화면 아래 소개 글과 로비의 링크도 같이 확인해요

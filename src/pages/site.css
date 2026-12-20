@@ -29,6 +29,7 @@ article{background:var(--paper);padding:22px 20px 34px}
 h1{font-size:29px;line-height:1.32;margin:0 0 6px;letter-spacing:-.4px}
 .meta{font-size:14px;color:var(--ink2);margin:0 0 22px}
 .lead{font-size:19px;line-height:1.72;color:var(--body);margin:0 0 8px}
+main p,main li,main dd{text-wrap:pretty}
 h2{font-size:23px;line-height:1.38;margin:44px 0 10px;letter-spacing:-.3px}
 h2::before{content:"";display:block;width:28px;height:4px;border-radius:2px;background:var(--red);margin:0 0 12px}
 h3{font-size:19px;line-height:1.45;margin:28px 0 6px}
