@@ -94,27 +94,20 @@ function stSim(s, e, dir, lev, acts) {
 function stScenList(SC, ser, meta, H) {
   return SC.filter(function (sc) { var s = ser(sc.s); if (s) { var e = s.d.indexOf(stKNum(+sc.e)); return e >= H && e + ST.P <= s.n; } return !!meta(sc.s); });
 }
-/* 오늘의 차트: 날짜(YYYYMMDD)마다 시나리오 하나. 한 바퀴 동안 모든 시나리오가 한 번씩 나오고, 바퀴마다 섞는 순서(ord)가 새로 바뀌어요.
-   새 차트: add(YYYYMMDD)가 있는 시나리오는 그날 오늘의 차트로 처음 나와요(모두가 처음 보는 차트). 그날은 기존 순서를 하루 쉬고,
-   다음 바퀴부터 다른 차트와 같이 섞여요. add는 늘 이틀 뒤부터라 지난날·오늘의 차트는 그대로예요(그날 정한 차트는 daily/ 파일로도 고정돼요).
-   12/20 개편: 섞은 순서를 그대로 쓰지 않고, 바퀴마다 날짜 순서대로 한 칸씩 골라 채워요(섞은 순서는 고르는 차례로만 써요).
-   - 같은 차트는 ST_GAP(60)일 안에 다시 안 나와요. 지난 바퀴에 나온 날이나 처음 나온 날부터 세요. 고를 차트가 없으면 가장 오래 쉰 차트.
-   - 이달의 주제(stTheme) 날(stThemeDay: 1·4·7…28일)은 그 달 주제 묶음에서 골라요. 다른 날에는 이 바퀴에 남은 주제 날에 쓸 차트를 아껴 둬요.
-   - 될 수 있으면 같은 시세는 ST_SGAP(12)일 안에, 같은 묶음은 이틀 연속으로 안 나오게 해요.
-   - ST_FRZ(2026-12-31)까지의 날은 예전 규칙(섞은 순서 그대로, 바퀴가 바뀔 때 끝 m일만 바꾸기)으로 정해요.
-   SC: 시세가 있는 시나리오(stScenList), ALL: 시나리오 전체. 새 차트 날짜는 시세가 늦게 들어와도 순서가 흔들리지 않게 ALL에서 세요.
-   계산한 바퀴는 같은 목록이면 기억해 뒀다가 이어 써요(ST_CC) */
-var ST_GAP = 60, ST_SGAP = 12, ST_FRZ = 20261231, ST_CC = { sig: null, L: [] };
+/* 오늘의 차트 (2026-12-24까지): 날짜(YYYYMMDD)마다 시나리오 하나. 한 바퀴 동안 모든 시나리오가 한 번씩 나오고, 바퀴마다 섞는 순서(ord)가 새로 바뀌어요.
+   새 차트(add)는 그날 오늘의 차트로 처음 나왔어요. 이 규칙으로 정한 날은 모두 daily/ 파일로 고정돼 있어요(12/15·12/16은 파일 없이 이 규칙으로 했어요).
+   12/25부터는 이 함수를 쓰지 않아요(null을 돌려줘요). 순위표 서버가 비밀 값으로 정하는 stPlan을 써요(아래). */
+var ST_GAP = 60, ST_SGAP = 12, ST_FRZ = 20261224, ST_CC = { sig: null, L: [] };
 function stKNum(k) { return Math.round(Date.UTC(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100) / 864e5); }
 function stKey(n) { var t = new Date(n * 864e5); return t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); }
 function stDaily(SC, t, ALL) {
-  var tn = stKNum(t), d0 = stKNum(ST.DAY0), A = ALL || SC, has = {}, deb = {}, dd = [], i, j;
+  if (!(t <= ST_FRZ)) return null;
+  var tn = stKNum(t), d0 = stKNum(ST.DAY0), A = ALL || SC, has = {}, deb = {}, dd = [], i;
   SC.forEach(function (x) { has[x.id] = 1; });
   A.forEach(function (x) { if (x.add) { var n = stKNum(+x.add); if (!deb[n]) dd.push(n); deb[n] = 1; } });
   dd.sort(function (a, b) { return a - b; });
   var byId = function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; };
-  var debOf = function (n) { var nw = SC.filter(function (x) { return x.add && stKNum(+x.add) === n; }).sort(byId); return nw.length ? nw[0] : null; };
-  if (deb[tn]) { var nw0 = debOf(tn); if (nw0) return nw0; }   // 새 차트 날
+  if (deb[tn]) { var nw0 = SC.filter(function (x) { return x.add && stKNum(+x.add) === tn; }).sort(byId); if (nw0.length) return nw0[0]; }   // 새 차트 날
   var bi = function (n) { var k = n - d0; for (var q = 0; q < dd.length && dd[q] < n; q++) if (dd[q] >= d0) k--; return k; };   // 새 차트 날을 뺀 기존 차트 날 번호
   var base = SC.filter(function (x) { return !x.add; }), NEWS = A.filter(function (x) { return x.add; }).map(function (x) { return { x: x, b: bi(stKNum(+x.add)) }; });
   var pool = function (s) { return base.concat(NEWS.filter(function (o) { return o.b < s; }).map(function (o) { return o.x; })); };   // 새 차트는 나온 날 뒤에 시작하는 바퀴부터
@@ -130,61 +123,86 @@ function stDaily(SC, t, ALL) {
   if (ST_CC.sig !== sig) ST_CC = { sig: sig, L: [] };
   var L = ST_CC.L;
   for (i = 0; i < L.length; i++) if (dn < L[i].s + L[i].o.length) return pick(L[i].o, dn - L[i].s);
-  var frz = stKNum(ST_FRZ), DEB = {}, TG = stThemeIdx();
-  dd.forEach(function (n) { DEB[n] = debOf(n); });
-  var grp = function (x) { return TG[x.id] || '#' + x.id; };
   while (true) {
-    var c = L.length, pv = c ? L[c - 1] : null, s = pv ? pv.s + pv.o.length : 0, P = pool(s), R = ord(P, c), n = R.length, D = new Array(n), o = new Array(n), used = {};
-    var x0 = d0 + s; for (j = 0; j < dd.length; j++) { if (dd[j] < d0) continue; if (dd[j] <= x0) x0++; else break; }
-    while (DEB[x0] !== undefined) x0++;
-    for (j = 0; j < n; j++) { D[j] = x0; x0++; while (DEB[x0] !== undefined) x0++; }   // 바퀴의 칸마다 날짜(새 차트 날은 건너뛰어요)
-    var f = 0;
-    if (D[0] <= frz) {   // 예전 규칙으로 정한 날
-      var old = R.slice(), m = Math.min(7, Math.floor(n / 3));
-      if (c > 0 && m > 0) {
-        var tail = {}, po = ord(pv.P, c - 1); po.slice(po.length - m).forEach(function (y) { tail[y.id] = 1; });
-        for (i = 0, j = m; i < m; i++) if (tail[old[i].id]) { while (j < n - m && tail[old[j].id]) j++; if (j < n - m) { var w = old[i]; old[i] = old[j]; old[j] = w; j++; } }
-      }
-      while (f < n && D[f] <= frz) { o[f] = old[f]; used[old[f].id] = 1; f++; }
+    var c = L.length, pv = c ? L[c - 1] : null, s = pv ? pv.s + pv.o.length : 0, P = pool(s), o = ord(P, c), n = o.length, m = Math.min(7, Math.floor(n / 3));
+    if (c > 0 && m > 0) {   // 바퀴가 바뀔 때 지난 바퀴 끝 m일에 나온 차트가 새 바퀴 앞 m일에 또 나오지 않게 바꿔요
+      var tail = {}, po = ord(pv.P, c - 1); po.slice(po.length - m).forEach(function (y) { tail[y.id] = 1; });
+      for (var a = 0, j = m; a < m; a++) if (tail[o[a].id]) { while (j < n - m && tail[o[j].id]) j++; if (j < n - m) { var w = o[a]; o[a] = o[j]; o[j] = w; j++; } }
     }
-    var last = {}, sl = {}, dg = {};   // 차트별 마지막으로 나온 날, 시세별 마지막으로 나온 날, 날짜별 묶음
-    P.forEach(function (y) { last[y.id] = y.add ? stKNum(+y.add) : -1e9; });
-    if (pv) for (j = 0; j < pv.o.length; j++) { last[pv.o[j].id] = pv.D[j]; if (!(sl[pv.o[j].s] >= pv.D[j])) sl[pv.o[j].s] = pv.D[j]; dg[pv.D[j]] = grp(pv.o[j]); }
-    var dq = 0;
-    var debUpTo = function (lim) { while (dq < dd.length && dd[dq] < lim) { var y = DEB[dd[dq]]; if (y) { if (!(sl[y.s] >= dd[dq])) sl[y.s] = dd[dq]; dg[dd[dq]] = grp(y); } dq++; } };   // lim 전까지 나온 새 차트
-    var need = {}, avail = {}, th = new Array(n), rest = {};   // 남은 주제 날 수, 아직 안 쓴 주제 차트 수, 칸의 주제, 곧 주제 달이 오는 묶음
-    for (j = f; j < n; j++) { var kk = stKey(D[j]), T = stThemeDay(kk) ? stTheme(Math.floor(kk / 100)) : null; th[j] = T ? T.k : ''; if (T) need[T.k] = (need[T.k] || 0) + 1; }
-    var rs = {};   // 아직 안 쓴 차트의 시세별 수: 같은 시세가 여럿 남았으면 먼저 써서 바퀴 끝에 몰리지 않게 해요
-    R.forEach(function (y) { if (!used[y.id]) { rs[y.s] = (rs[y.s] || 0) + 1; if (TG[y.id] && has[y.id]) avail[TG[y.id]] = (avail[TG[y.id]] || 0) + 1; } });
-    for (j = 0; j < f; j++) { debUpTo(D[j]); if (!(sl[o[j].s] >= D[j])) sl[o[j].s] = D[j]; dg[D[j]] = grp(o[j]); }
-    for (var k = f; k < n; k++) {
-      var Dk = D[k], tk = th[k], best = null, bs = 1e9, far = null, fd = -1;
-      debUpTo(Dk);
-      if (tk) need[tk]--;
-      for (i = 0; i < n; i++) {
-        var y = R[i]; if (used[y.id]) continue;
-        var g = TG[y.id] || '', rel = Dk - last[y.id] >= ST_GAP;
-        if (!rel) { var gp = (has[y.id] ? 1e6 : 0) + Dk - last[y.id]; if (gp > fd) { fd = gp; far = y; } continue; }
-        var sc = has[y.id] ? 0 : 64;
-        if (tk) { if (g !== tk) sc += 16; }
-        else if (g && avail[g] <= (need[g] || 0)) sc += 16;
-        if (Dk - (sl[y.s] == null ? -1e9 : sl[y.s]) < ST_SGAP) sc += 4;
-        if (!tk && (dg[Dk - 1] === grp(y) || (k + 1 < n && D[k + 1] === Dk + 1 && th[k + 1] && th[k + 1] === g))) sc += 2;   // 어제와 같은 묶음, 내일이 이 묶음의 주제 날
-        sc = sc * 100 - Math.min(90, (rs[y.s] - 1) * 30);
-        if (sc < bs) { bs = sc; best = y; }
-      }
-      var z = best || far; o[k] = z; used[z.id] = 1; rs[z.s]--;
-      if (TG[z.id] && has[z.id]) avail[TG[z.id]]--;
-      if (!(sl[z.s] >= Dk)) sl[z.s] = Dk; dg[Dk] = grp(z);
-    }
-    L.push({ s: s, o: o, D: D, P: P });
+    L.push({ s: s, o: o, P: P });
     if (dn < s + n) return pick(o, dn - s);
-    if (L.length > 400) return pick(o, (dn - s) % n);   // 기기 시계가 터무니없이 먼 날짜일 때(쓰지 않음)
+    if (L.length > 400) return pick(o, (dn - s) % n);
   }
 }
+/* 비밀 일정 (12/21): 2026-12-25부터 오늘의 차트는 순위표 서버만 아는 비밀 값으로 정해요.
+   규칙(이 함수)은 공개돼 있지만, 날마다 쓰는 난수 u가 서버의 비밀 값(HMAC)에서 나와서 공개된 코드와 시세만으로는 앞날 차트를 알 수 없어요.
+   서버도 그날(한국 시간)이 와야 그날 차트를 정하고, 정한 차트는 저장해 두고 그날부터 내줘요(GET /v1/pin). 내일 차트는 누구도(서버도) 아직 몰라요.
+   H: 지난 날의 차트 [[YYYYMMDD, id], …] (ST.DAY0부터 빠짐없이 날짜 순), C: 시세가 있는 시나리오(stScenList), day: 정할 날, u(id): 그날의 비밀 난수(0 이상 1 미만).
+   돌려주는 값: {sc, nw: 새 차트가 처음 나오는 날이면 1, th: 이달의 주제 날이고 그 묶음 차트면 묶음 이름}
+   나올 수 있는 차트를 추린 뒤, 차트마다 무게를 매겨 비밀 난수로 추첨해요(무게가 클수록 잘 뽑혀요). 그래서 지난 차트를 다 알아도 후보 여럿 중 하나로만 짐작돼요.
+   - 같은 차트는 ST_GAP(60)일 안에 다시 안 나와요(고를 차트가 없을 때만 가장 오래 쉰 차트).
+   - 이달의 주제 날(1·4·7…28일)은 그 달 주제 묶음에서만 골라요. 이날은 새 차트와 아직 안 나온 예전 차트를 똑같이 봐요.
+   - 다른 날에는 곧 올 주제 날(이달·다음 달, 그리고 아직 안 나온 차트로 채울 동안의 달)에 쓸 차트가 모자라는 묶음을 빼 둬요.
+   - 무게: 쉰 날(60일 넘게 쉰 만큼)의 제곱이라 오래 쉰 차트일수록 잘 나와요(안 나온 차트는 180일 쉰 차트처럼). 주제 날은 묶음 안 차트를 고르게 봐요(짐작하기 어렵게).
+     아직 안 나온 새 차트가 있으면 다른 차트는 ×0.1,
+     한 번도 안 나온 차트가 있으면 다시 나오는 차트는 ×0.05(매일 하는 사람은 거의 모든 차트를 본 뒤에 같은 차트를 다시 만나요),
+     같은 시세 ST_SGAP(12)일 안 ×0.05(주제 날 ×0.5), 어제와 같은 묶음 ×0.1, 같은 해 사건 사흘 연속 ×0.5.
+   - 튜토리얼 차트(ST_TUT)는 모두가 해 봐서 오늘의 차트로 쓰지 않아요. */
+var ST_TUT = ['kospi_3000', 'ss_9man'];
+function stPlan(H, C, day, u) {
+  var tn = stKNum(day), TG = stThemeIdx(), last = {}, lastS = {}, seen = {}, byId = {}, i;
+  C.forEach(function (x) { byId[x.id] = x; });
+  for (i = 0; i < H.length; i++) { var hn = stKNum(+H[i][0]), hx = byId[H[i][1]]; last[H[i][1]] = hn; seen[H[i][1]] = 1; if (hx) lastS[hx.s] = hn; }
+  var grp = function (x) { return TG[x.id] || ''; };
+  var prev = function (k) { var e = H[H.length - k]; return e && stKNum(+e[0]) === tn - k ? byId[e[1]] || null : null; };   // k일 전 차트
+  var y1 = prev(1), y2 = prev(2), mo = Math.floor(day / 100), T = stThemeDay(day) ? stTheme(mo) : null, tk = T ? T.k : '';
+  var cand = C.filter(function (x) { return ST_TUT.indexOf(x.id) < 0; });
+  var addOk = function (x, n) { return !x.add || stKNum(+x.add) <= n; };
+  var ok = function (x, n) { return seen[x.id] ? n - last[x.id] >= ST_GAP : addOk(x, n); };   // n날에 나올 수 있는지
+  var isNew = function (x) { return !!x.add && !seen[x.id] && addOk(x, tn); };
+  var res = {};   // 아껴 둘 묶음
+  if (!tk) {
+    var need = {}, first = {}, ms = [mo], nU = 0;
+    for (i = 0; i < 5; i++) { var pm = ms[ms.length - 1]; ms.push(pm % 100 === 12 ? pm + 89 : pm + 1); }
+    cand.forEach(function (x) { if (!seen[x.id] && addOk(x, tn)) nU++; });   // 아직 안 나온 차트 수: 하루 하나씩이면 이만큼 뒤까지 안 나온 차트로 채워요
+    ms.forEach(function (m, mi) {
+      var Tm = stTheme(m); if (!Tm || (mi >= 2 && stKNum(m * 100 + 1) > tn + nU)) return;   // 이달·다음 달, 그리고 안 나온 차트가 남아 있을 동안의 달
+      for (var d = 1; d <= 28; d++) { var k = m * 100 + d; if (k > day && stThemeDay(k)) { need[Tm.k] = (need[Tm.k] || 0) + 1; if (!first[Tm.k]) first[Tm.k] = stKNum(k); } }   // 주제 날은 1~28일
+    });
+    for (var g in need) {   // 아직 안 나온 차트가 남은 묶음은 안 나온 차트만 세요(주제 날에 다시 나온 차트를 쓰지 않게)
+      var av = 0, un = cand.some(function (x) { return grp(x) === g && !seen[x.id]; });
+      cand.forEach(function (x) { if (grp(x) === g && (un ? !seen[x.id] && addOk(x, first[g]) : ok(x, first[g]))) av++; });
+      if (av <= need[g] + 1) res[g] = 1;
+    }
+  }
+  var el = cand.filter(function (x) { return ok(x, tn); });
+  if (!el.length) {   // 60일 안 차트밖에 없으면(차트가 아주 적을 때만) 가장 오래 쉰 차트
+    var far = null; cand.forEach(function (x) { if (!far || (seen[x.id] ? last[x.id] : -1e9) < (seen[far.id] ? last[far.id] : -1e9)) far = x; });
+    return far ? { sc: far, nw: isNew(far) ? 1 : 0, th: '' } : null;
+  }
+  var P = el, q;
+  if (tk) { q = P.filter(function (x) { return grp(x) === tk; }); if (q.length) P = q; }   // 주제 날은 그 묶음에서만
+  else { q = P.filter(function (x) { return !res[grp(x)]; }); if (q.length) P = q; }   // 아껴 둔 묶음은 남은 차트가 없을 때만
+  var anyNew = !tk && P.some(isNew), anyUn = P.some(function (x) { return !seen[x.id]; });
+  var yr = function (z) { return z ? String(z.e).slice(0, 4) : ''; }, t1 = stKey(tn + 1), g1 = stThemeDay(t1) ? stTheme(Math.floor(t1 / 100)).k : '';
+  var best = null, bk = -Infinity;
+  for (i = 0; i < P.length; i++) {
+    var x = P[i], g = grp(x), r = seen[x.id] ? Math.min(240, tn - last[x.id]) : 180, w = tk ? 1 : Math.pow(r - ST_GAP + 1, 2);   // 오래 쉰 차트일수록 잘 나와요(쉰 날의 제곱, 안 나온 차트는 180일 쉰 차트처럼). 주제 날은 묶음 안에서 고르게
+    if (anyNew && !isNew(x)) w *= 0.1;   // 새 차트 먼저(주제 날에는 새 차트와 안 나온 예전 차트를 똑같이)
+    if (anyUn && seen[x.id]) w *= 0.05;   // 안 나온 차트가 다시 나오는 차트보다 먼저
+    if (lastS[x.s] != null && tn - lastS[x.s] < ST_SGAP) w *= tk ? 0.5 : 0.05;   // 같은 시세 12일 안(주제 날은 묶음에 같은 시세가 많아서 덜 따져요)
+    if (!tk && g && ((y1 && grp(y1) === g) || g1 === g)) w *= 0.1;   // 어제와 같은 묶음, 내일이 이 묶음의 주제 날
+    if (y1 && y2 && yr(y1) === yr(x) && yr(y2) === yr(x)) w *= 0.5;   // 같은 해 사건 사흘 연속
+    var k = Math.log(Math.min(1 - 1e-12, Math.max(1e-12, u(x.id)))) / w;   // 무게 w만큼 뽑힐 확률이 커지는 비밀 추첨(가중 무작위)
+    if (k > bk) { bk = k; best = x; }
+  }
+  return { sc: best, nw: isNew(best) ? 1 : 0, th: tk && grp(best) === tk ? tk : '' };
+}
+/* 서버의 날마다 비밀 씨앗(seed, HMAC 값을 16진수로)과 차트 이름으로 0 이상 1 미만의 난수를 만들어요 */
+function stMixU(seed, id) { var h = stHash(seed + '|' + id); h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 /* 이달의 주제 (12/20): 2027년 1월부터 달마다 사건 묶음 하나를 정해서, 그 달 1·4·7…28일(10일)의 오늘의 차트는 그 묶음에서 나와요.
    묶음은 9개를 차례로 돌아요(ST_THORD). ids: 묶음에 드는 시나리오. 한 시나리오는 한 묶음에만 들어요.
-   2027년 1~3월과 4월 1·4일은 새 차트가 나오는 날이라 scenarios.json의 add 날짜를 주제 날에 맞춰 뒀어요. 그 뒤로는 stDaily가 주제 날에 맞춰 골라요 */
+   2026-12-25부터는 순위표 서버가 그날 stPlan으로 고르면서 주제 날엔 그 달 묶음에서 골라요(다른 날엔 남은 주제 날에 쓸 차트를 아껴 둬요) */
 var ST_TH0 = 202701, ST_THORD = ['chip', 'bio', 'ship', 'index', 'cmdty', 'gov', 'plat', 'future', 'theme'];
 var ST_THEME = {
   chip: { nm: '반도체의 달', ttl: '칩 헌터', d: '삼성전자·SK하이닉스와 반도체 장비주. 메모리 겨울과 AI 랠리 사이를 오간 차트가 나온다.',
@@ -254,4 +272,4 @@ function stNnBad(s) {   // 괜찮으면 '', 아니면 이유: short long char di
   return '';
 }
 var ST_NNWHY = { short: '2자 이상으로', long: '8자까지만', char: '한글·영문·숫자만 가능. 띄어쓰기, 기호, ㅋ 같은 낱자는 빼기', digit: '글자가 하나는 들어가야 함', digits: '숫자는 4개까지만 이어 쓰기 가능', word: '쓸 수 없는 말이 들어 있음', block: '쓸 수 없는 이름', taken: '다른 개미가 이미 쓰는 이름' };
-if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stKNum: stKNum, stKey: stKey, stTheme: stTheme, stThemeDay: stThemeDay, stThemeIdx: stThemeIdx, ST_THEME: ST_THEME, ST_THORD: ST_THORD, ST_THN: ST_THN, ST_THG: ST_THG, ST_GAP: ST_GAP, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stSeaDays: stSeaDays, stTierPts: stTierPts, stTier: stTier, stMaster: stMaster, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ST: ST, stCpts: stCpts, stPath: stPath, stHit: stHit, stSim: stSim, stLines: stLines, stEq: stEq, stLiq: stLiq, stRoiP: stRoiP, stBlocked: stBlocked, stNick: stNick, stDaily: stDaily, stPlan: stPlan, stMixU: stMixU, ST_TUT: ST_TUT, ST_FRZ: ST_FRZ, ST_SGAP: ST_SGAP, stHash: stHash, stKNum: stKNum, stKey: stKey, stTheme: stTheme, stThemeDay: stThemeDay, stThemeIdx: stThemeIdx, ST_THEME: ST_THEME, ST_THORD: ST_THORD, ST_THN: ST_THN, ST_THG: ST_THG, ST_GAP: ST_GAP, stScenList: stScenList, stSeaPts: stSeaPts, stNeed: stNeed, stSeaDays: stSeaDays, stTierPts: stTierPts, stTier: stTier, stMaster: stMaster, stNnBad: stNnBad, stNnKey: stNnKey, ST_NNWHY: ST_NNWHY, ST_NNMAX: ST_NNMAX };

@@ -980,13 +980,13 @@ body.noscroll{overflow:hidden}
 const DEV=__DEV__;
 const DVX=(()=>{try{return JSON.parse(localStorage.getItem('gukjang-dev')||'{}')||{}}catch(e){return {}}})();
 const SCEN=__SCEN__,SCALL=SCEN.slice();   // SCALL: 시나리오 전체(시세가 늦게 들어와도 새 차트 날짜를 똑같이 세려고)
-const relScen=x=>!x.add||todayKey()>=+x.add,newScen=t=>{const sc=dailyScen(t);return !!(sc&&sc.add&&+sc.add===(t||todayKey()))};   // 새 차트는 오늘의 차트로 처음 나온 날부터 다른 곳에도 나와요
+const relScen=x=>!x.add||(+x.add<=ST_FRZ&&todayKey()>=+x.add)||RC.seen.has(x.id)||!!(S.st.seen&&S.st.seen[x.id]),newScen=t=>{const sc=dailyScen(t);return !!(sc&&sc.add&&+sc.add===(t||todayKey()))};   // 새 차트는 오늘의 차트로 처음 나온 날부터 다른 곳에도 나와요
 /* ---------- 정산 규칙·오늘의 차트 고르기 (src/settle.js, 순위표 서버와 같은 코드) ---------- */
 __SETTLE__
 const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB?DB+'/':'')+p;
 let MAN={asof:'',rule:{days:20,top:200,start:'',end:'',minHistory:130},schedule:'거래일 다음 날 오후 2시쯤'};const vq=()=>MAN.asof?'?v='+MAN.asof:'';
 const H=40,P=20,AFTER=40,SEED=10000000,FEE=0.001,FUND=0.005,MINM=100000;
-const SIZES=[0.1,0.25,0.5,1],LEVS=[1,2,3,5,10,20],LEVX=50,DLEV=5,UPN=7;   // DLEV: 오늘의 차트는 5배까지(순위표가 배율 싸움이 되지 않게, 서버도 같은 규칙). UPN: 앞으로 며칠 치 오늘의 차트를 빠른 매매에서 뺄지
+const SIZES=[0.1,0.25,0.5,1],LEVS=[1,2,3,5,10,20],LEVX=50,DLEV=5;   // DLEV: 오늘의 차트는 5배까지(순위표가 배율 싸움이 되지 않게, 서버도 같은 규칙)
 const ATT=[1,1,1.5,1.5,2,2,6];   // 1~7일차 출석 보상 배수 (7일마다 다시 1일차부터)
 const ATTG=[   // 출석 등급: 보상을 받는 순간의 순자산(잔고 + 산 아이템 값)으로 정해요. 아이템을 사도 등급은 안 내려가요
  {nm:'새내기 개미',min:0,base:5e5},{nm:'억대 개미',min:1e8,base:2e6},{nm:'10억대 개미',min:1e9,base:1e7},
@@ -1461,7 +1461,8 @@ const liveQ=k=>{const q=LQ[k];return q&&Date.now()-q.t<180000?q:null};
 /* lobby */
 let boardT=0,tvT=0;
 let LDAY=0;function lobby(){roll();seaRoll();seaClaim();seaPoll();rkCnt();achSweep();topBar();const t=todayKey();LDAY=t;
- $('#dailyNo').textContent=dayLbl(t);$('#dailyNew').hidden=!newScen(t);$('#quickX').hidden=!S.set.x;   // 극한 모드는 빠른 매매에만(오늘의 차트는 5배 그대로)
+ $('#dailyNo').textContent=dayLbl(t);$('#dailyNew').hidden=!(DPIN[t]&&DPIN[t].j?DPIN[t].j.nw:t<=ST_FRZ&&newScen(t));$('#quickX').hidden=!S.set.x;rcLoad();
+ if(!(DPIN[t]&&DPIN[t].j))dailyPin(t).then(j=>{if(LDAY===t&&j)$('#dailyNew').hidden=!j.nw}).catch(()=>{});   // '새 차트' 꼬리표는 서버가 내준 오늘 차트로 알아요   // 극한 모드는 빠른 매매에만(오늘의 차트는 5배 그대로)
  const dr=S.daily.day===t?S.daily.res:null,dk=()=>{if(!dr&&guestDay()){$('#dailyState').textContent=gdState();return}const rk=S.daily.day===t&&S.daily.rk,me=rk&&rk.me;$('#dailyState').textContent=dr?`완료: ${dr.watch?'관망':dr.liq?'강제청산':pct(dr.roi)}${me&&me.rank?` · ${fi(me.rank)}등${me.rank1?`(1배 ${fi(me.rank1)}등)`:''} / ${fi(rk.ranked)}명`:''}. 눌러서 결과 공유`:`모두 같은 차트로 하루 한 번 · 완료하면 +${man(dailyAmt()).replace(/ /g,'\u00a0')}`};dk();rkFlush().then(dk);
  gateUI();
  {const ad=$('#attDot'),f=!attState().claimed&&attFirst();ad.hidden=attState().claimed;ad.textContent=f?'보상':'!';ad.classList.toggle('gift',f)}
@@ -1493,7 +1494,7 @@ function tv(){clearInterval(tvT);const el=$('#tv');el.hidden=!HOUSE.some(x=>!x.s
  const put=()=>{if(document.hidden)return;const sp=houseFor('tv');if(!sp)return;$('#tvLab').textContent=labelOf(sp);adLog(sp,'i','tv');const box=$('#tvIn');box.innerHTML=sp.img?sponsorArt(sp,false):tvStrip(sp);const go=sp.promo?()=>promoGo(sp.act):sp.url?()=>openSponsor(sp,'tv'):null;box.onclick=go;box.style.cursor=go?'pointer':''};put();tvT=setInterval(put,6000)}
 function tvStrip(sp){const a=sponsorArt(sp,false),m=a.match(/<svg[\s\S]*?<\/svg>/);return `<div class="tvs" style="background:${esc(sp.bg||'#111')};color:${esc(sp.fg||'#fff')}">${m?m[0]:''}<div><b>${esc(sp.b||'')}</b><small>${esc(sp.c||'')}</small></div></div>`}
 function strip(){const sp=houseFor('strip'),el=$('.adstrip');el.hidden=!sp;if(!sp)return;adLog(sp,'i','strip');const t=(sp.b||'')+'  '+(sp.c||'');$('#adRun').textContent=[t,t,t].join('　　　　');el.onclick=sp.url?()=>openSponsor(sp,'strip'):null;el.style.cursor=sp.url?'pointer':'';el.querySelector('i').textContent=sp.demo?'광고 예시':'광고'}
-function startBoard(){stopBoard();const up=upDaily(),seen=S.st.seen||{},L=SCEN.filter(x=>seen[x.id]&&!up.has(x.id)&&SER[x.s]);let s,e,k=0;   // 시세판은 내가 겪어 본 사건 차트만 다시 보여 줘요(앞으로 나올 오늘의 차트는 빼고)
+function startBoard(){stopBoard();const ok=safeScen(),seen=S.st.seen||{},L=SCEN.filter(x=>seen[x.id]&&ok.has(x.id)&&SER[x.s]);let s,e,k=0;   // 시세판은 내가 겪어 본 사건 차트 중 미리 볼 걱정 없는 것만 다시 보여 줘요
  if(L.length){const sc=pick(L);s=SER[sc.s];e=s.ix.get(kNum(+sc.e));$('#boardName').textContent='다시보기: '+(sc.nm||s.name)+' '+dStr(s.d[e],false)}
  else{s=SER.KOSPI||SER['005930']||SL.find(x=>x.n>H+P)||SL[0];e=s.n-P;$('#boardName').textContent='요즘 시세: '+s.name}   // 아직 겪은 사건 차트가 없으면 최근 두 달 시세
  const cv=$('#boardCv');const draw=()=>{const from=e-H,last=e+Math.min(k,P-1);drawChart(cv,{s,from,slots:H+P,last,board:true});k=(k+1)%(P+10)};draw();boardT=setInterval(draw,420)}
@@ -1557,15 +1558,23 @@ const TUTS=['kospi_3000','ss_9man'];function tutSc(){for(const id of TUTS){const
 function dailyScen(t){return stDaily(SCEN,t||todayKey(),SCALL)}   // 고르는 규칙은 settle.js (서버가 같은 규칙으로 오늘의 차트인지 확인해요)
 function fromScen(sc){const s=SER[sc.s];return {sid:sc.s,e:s.ix.get(kNum(+sc.e)),scen:sc}}
 async function fromScenL(sc){await ensureSeries(sc.s);return fromScen(sc)}   // 시세가 따로 있는 차트(s/ 파일, 새 사건 차트 등)는 먼저 불러와요
-/* 오늘의 차트 일정: 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정)을 읽어요. 그날의 시나리오와 플레이·정산에 쓰는 차트 구간이 들어 있고,
-   순위표 서버도 같은 파일로 확인·정산해요. 한 번 올린 날은 바뀌지 않아서 시세가 갱신돼도 그날은 모두 같은 차트·같은 가격으로 해요.
-   파일이 아직 없거나 못 받으면 예전처럼 settle.js 규칙(stDaily)으로 직접 골라요(서버도 그때는 같은 규칙으로 계산해요) */
-const DPIN={},pinId=day=>'D'+day;
-async function dailyPin(day){const c=DPIN[day];if(c&&(c.j||Date.now()-c.at<60e3))return c.j;let j=null;
- try{const r=await fetch(durl('daily/'+day+'.json'));if(r.ok){const x=await r.json();if(x&&x.v===1&&x.day===day&&x.k&&Number.isInteger(x.ke)&&SCALL.some(y=>y.id===x.id))j=x}}catch(e){}
- if(j&&!SER[pinId(day)])try{const k=Object.assign({},j.k);k.hint=String(k.hint||(META[k.id]||{}).ind||'').replace(/\s*·\s*/g,', ');const sr=decode(k);if(!(j.ke>=H&&j.ke+P<=sr.n&&sr.d[j.ke]===kNum(+j.e)))throw new Error('bad slice');sr.pin=day;SER[pinId(day)]=sr}catch(e){j=null}   // 깨진 파일은 없는 것으로 보고 규칙으로 골라요(서버도 같아요)
+/* 오늘의 차트: 순위표 서버가 내주는 그날 차트(/v1/pin?day=)를 받아요. 그날의 시나리오와 플레이·정산에 쓰는 차트 구간(진입 앞 100일 + 20일 + 뒤 60일)이 들어 있고,
+   서버도 같은 구간으로 확인·정산해요. 한 번 정한 날은 바뀌지 않아서 시세가 갱신돼도 그날은 모두 같은 차트·같은 가격으로 해요.
+   2026-12-25부터는 서버가 서버만 아는 비밀 값으로 그날이 되어서야 정하고, 앞날 차트는 누구에게도 안 줘요(src/settle.js stPlan). 그래서 서버에 못 닿으면 시작하지 않아요.
+   2026-12-24까지는 서버에 못 닿으면 사이트에 공개한 고정 파일(daily/날짜.json), 그것도 없으면 settle.js 규칙(stDaily)으로 해요 */
+const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.k&&Number.isInteger(x.ke)&&SCALL.some(y=>y.id===x.id));
+async function dailyPin(day){const c=DPIN[day];if(c&&(c.j||Date.now()-c.at<5e3))return c.j;let j=null,api='';try{api=RKAPI}catch(e){}
+ if(api)try{const r=await fetch(api+'/v1/pin?day='+day);if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}
+ if(!j&&day<=ST_FRZ)try{const r=await fetch(durl('daily/'+day+'.json'));if(r.ok){const x=await r.json();if(pinOk(x,day))j=x}}catch(e){}   // 12/24까지만: 서버에 못 닿으면 사이트의 공개 파일
+ if(j&&!SER[pinId(day)])try{const k=Object.assign({},j.k);k.hint=String(k.hint||(META[k.id]||{}).ind||'').replace(/\s*·\s*/g,', ');const sr=decode(k);if(!(j.ke>=H&&j.ke+P<=sr.n&&sr.d[j.ke]===kNum(+j.e)))throw new Error('bad slice');sr.pin=day;SER[pinId(day)]=sr}catch(e){j=null}   // 깨진 구간은 없는 것으로 봐요
  DPIN[day]={j,at:Date.now()};return j}
-async function dailyRound(day){const j=await dailyPin(day);if(j)return {sid:pinId(day),e:j.ke,scen:SCALL.find(x=>x.id===j.id),nw:!!j.nw,pin:1};return fromScenL(dailyScen(day))}
+async function dailyRound(day){const j=await dailyPin(day);if(j)return {sid:pinId(day),e:j.ke,scen:SCALL.find(x=>x.id===j.id),nw:!!j.nw,pin:1};const sc=day<=ST_FRZ?dailyScen(day):null;return sc?fromScenL(sc):null}   // 12/25부터는 서버가 정한 차트만(못 받으면 다른 차트로 바꾸지 않고 멈춰요)
+/* 지나간 오늘의 차트(서버 /v1/pin?recent=1): 지난 53일에 나온 차트는 같은 차트 60일 규칙으로 앞으로 7일 안에 다시 안 나와요.
+   빠른 매매·로비 시세판은 이 차트(와 튜토리얼 차트)만 써서, 앞으로 나올 오늘의 차트를 미리 보지 않게 해요. 못 받으면 사건 차트 없이 무작위 구간만 써요 */
+const RCK='gukjang-rc',RECENT=53,RC=(()=>{const o={t:0,at:0,days:[],seen:new Set(),ok:false};try{const x=JSON.parse(localStorage.getItem(RCK)||'null');if(x&&Array.isArray(x.days)&&Array.isArray(x.seen)){o.t=+x.t||0;o.at=+x.at||0;o.days=x.days.filter(d=>Array.isArray(d)&&Number.isInteger(d[0]));o.seen=new Set(x.seen.map(String));o.ok=true}}catch(e){}return o})();
+let RCP=null;function rcLoad(){const t=todayKey();if(RCP||(RC.t===t&&Date.now()-RC.at<6*3600e3))return RCP||Promise.resolve(RC);let api='';try{api=RKAPI}catch(e){}if(!api)return Promise.resolve(RC);
+ return RCP=fetch(api+'/v1/pin?recent=1').then(r=>r.ok?r.json():null).then(x=>{if(x&&x.ok&&Array.isArray(x.days)&&Array.isArray(x.seen)){RC.t=+x.today||t;RC.at=Date.now();RC.days=x.days.filter(d=>Array.isArray(d)&&Number.isInteger(d[0])&&d[0]<RC.t);RC.seen=new Set(x.seen.map(String));RC.ok=true;try{localStorage.setItem(RCK,JSON.stringify({t:RC.t,at:RC.at,days:RC.days,seen:[...RC.seen]}))}catch(e){}}return RC}).catch(()=>RC).finally(()=>{RCP=null})}
+function safeScen(){const t=todayKey(),o=new Set(TUTS);for(const [d,id] of RC.days)if(d<t&&kDiff(d,t)<=RECENT)o.add(id);return o}   // 미리 볼 걱정 없는 사건 차트
 function okWin(s,e){if(e<H+61||e>s.n-P-2)return false;let halts=0;
  for(let i=e-H-20;i<e+P;i++){if(!(s.c[i]>0&&s.l[i]>0))return false;if((s.kind==='stock'||s.kind==='etf')&&!isHalt(s,i)&&!isHalt(s,i-1)&&Math.abs(chg(s,i))>.305)return false;if(i>=e-H&&isHalt(s,i))halts++}
  return halts<=6&&!isHalt(s,e)&&!locked(s,e)}
@@ -1577,8 +1586,7 @@ async function randomWin(){for(let t=0;t<6;t++){let s=null;
   else{const WK={index:1.5,future:1.5,crypto:2,fx:1.5,cmdty:1.5,etf:1},W=SL.filter(x=>x.kind!=='stock'&&WK[x.kind]).map(x=>[x.id,WK[x.kind]]);if(!W.length)continue;let q=Math.random()*W.reduce((a,b)=>a+b[1],0),k=0;while(q>W[k][1]&&k<W.length-1){q-=W[k][1];k++}s=SER[W[k][0]]}
   const e=winIn(s);if(e!=null)return {sid:s.id,e,scen:null}}
  return fromScen(pick(SCEN))}
-let UPD=null;function upDaily(){const t=todayKey();if(!UPD||UPD.t!==t||UPD.n!==SCEN.length){const o=new Set();for(let i=0;i<=UPN;i++)o.add(dailyScen(kAdd(t,i)).id);UPD={t,n:SCEN.length,o}}return UPD.o}   // 오늘부터 UPN일 뒤까지 나올 오늘의 차트. 빠른 매매·로비 시세판에서 빼서 미리 보지 않게 해요
-async function pickRound(){if(Math.random()<.35){const up=upDaily(),seen=S.st.seen||{},pool=SCEN.filter(x=>relScen(x)&&!up.has(x.id)&&!S.recent.includes(x.id)),fresh=pool.filter(x=>!seen[x.id]);if(pool.length)return fromScenL(pick(fresh.length?fresh:pool))}return randomWin()}   // 안 겪은 사건 차트부터
+async function pickRound(){if(Math.random()<.35){const ok=safeScen(),seen=S.st.seen||{},pool=SCEN.filter(x=>ok.has(x.id)&&!S.recent.includes(x.id)),fresh=pool.filter(x=>!seen[x.id]);if(pool.length)return fromScenL(pick(fresh.length?fresh:pool))}return randomWin()}   // 지나간 오늘의 차트 중 안 겪은 것부터
 async function startRound(mode,force,opt){opt=opt||{};if(S.open&&!R&&mode!=='tut'&&await settleOpen())return;   // 마치지 않은 지난 판을 먼저 정리해요
  roll();if(mode==='quick'&&S.bal<MINM){broke();return}
  const dk=todayKey();   // 시작한 날. 오늘의 차트는 자정을 넘겨 끝내도 시작한 날의 차트로 순위표에 올라가요
@@ -2212,7 +2220,7 @@ function seaClaim(){const m=S.sea.pend;if(!m||SEAC||!rkOn())return;SEAC=true;   
 /* 업적·칭호: 등급 t(1 일반, 2 희귀, 3 영웅, 4 전설), 갈래 c. g가 있으면 진행도(pg)가 g에 닿을 때, 없으면 ok(판 결과)가 참일 때 달성. hid는 달성 전엔 이름을 가리는 숨은 업적(힌트), rw는 보상 장식 */
 const RAR=[null,{n:'일반',c:'#8b91a0'},{n:'희귀',c:'#1d6fe6'},{n:'영웅',c:'#8b3dff'},{n:'전설',c:'#d99a00'}];
 const ACAT=[['all','전체'],['win','수익'],['surv','생존'],['skill','기술'],['mkt','국장 경험'],['habit','꾸준함'],['sea','시즌·순위'],['col','수집'],['rich','자산'],['hid','숨은 업적']];
-const rN=()=>S.st.played-S.st.watch,dN=()=>S.st.dailyN||0,svN=()=>S.st.survMax||0,ctN=()=>S.st.contra||0,atN=()=>S.att.streak||0,seenN=()=>SCEN.filter(x=>S.st.seen&&S.st.seen[x.id]).length,relN=()=>SCEN.filter(relScen).length;
+const rN=()=>S.st.played-S.st.watch,dN=()=>S.st.dailyN||0,svN=()=>S.st.survMax||0,ctN=()=>S.st.contra||0,atN=()=>S.att.streak||0,seenN=()=>SCEN.filter(x=>S.st.seen&&S.st.seen[x.id]).length,relN=()=>RC.ok?SCEN.filter(relScen).length:0;   // 지나간 오늘의 차트 목록을 받은 적이 없으면 모름(0 → 업적 목표 999)
 const stv=k=>()=>S.st[k]||0,wsN=()=>Math.max(S.st.wsMax||0,S.st.ws||0),totN=()=>Math.max(S.att.tot||0,S.att.streak||0);
 const KIND5=['stock','index','future','etf','cmdty'],YRS=[2020,2021,2022,2023,2024,2025,2026],kindN=()=>KIND5.filter(k=>S.st.kindW&&S.st.kindW[k]).length,yrN=()=>YRS.filter(y=>S.st.yrW&&S.st.yrW[y]).length;
 const charN=()=>S.own.char.filter(k=>CHARS[k]).length,skinN=()=>S.own.skin.filter(k=>SKINS[k]).length,accN=()=>S.own.acc.filter(k=>ACC[k]).length,fitN=()=>new Set(S.eq.acc.filter(k=>ACC[k]).map(k=>ACC[k].slot)).size;
@@ -3053,7 +3061,7 @@ function bootFail(e){BOOT.fail();const msg=String(e&&e.message||e||''),m=$('#boo
   :local&&/HTTP 404/.test(msg)?'아직 시세 파일 없음.<small><code>python3 tools/preview.py</code>로 열면 공공데이터포털 인증키로 시세를 받아 web 폴더에 넣은 뒤 열어 줌.</small>'
   :'시세 데이터 불러오기 실패.<small>인터넷 연결을 확인하고 다시 시도. ('+esc(msg.slice(0,120))+')</small>';
  if(!file&&!$('#bootRetry')){const b=document.createElement('button');b.id='bootRetry';b.textContent='다시 시도';b.onclick=()=>location.reload();m.after(b)}}
-/*@hook*/if(/[?&]test\b/.test(location.search))window.__gj={S:()=>S,R:()=>R,nnSync,nickScene,modeScene,antSVG,ACH:()=>ACH,ACC:()=>ACC,achGrant,achCheck,recModal,CHARS,SKINS,applySkin,shopModal,attModal,lobby,setS:o=>{S=o},SER,SCEN,META:()=>META,STK:()=>STK,STATS:()=>STATS,MAN:()=>MAN,LIVE:()=>LIVE,OP:()=>OP,opFlush,TUT,AD,HOUSE:()=>HOUSE,ensure:ensureSeries,winIn,rewardFX,story,coach,daily:t=>dailyScen(t),pickRound,upDaily,startBoard,kAdd,achNext,tierX,dailyAmt,shareText,shareURL,shareModal,card,gateUI,sdGet,sdPend,sdOffer,sdPlayed,startRound,thHTML,thCnt,thCheck,frLg,seaFrLine,rkSlim,newDev,devId,rkBox,runTutorial,tutAbort,ttlInfo,seaRoll,seaGrant,seaClaim,rankModal,seaHTML,SEAJ:()=>SEAJ,seaTier,misCheck,seaMis,misPg,ops,acct:()=>ACCT,setAcct:a=>{ACCT=a;acctSave()},AUTH:()=>AUTH,setAuth:a=>{AUTH=a},authCfg,acctSheet,acctManage,cloudPush,cloudCheck,cloudChoose,cloudFP,gDay,gdName,linkBonus,todayKey,kstHour,
+/*@hook*/if(/[?&]test\b/.test(location.search))window.__gj={S:()=>S,R:()=>R,nnSync,nickScene,modeScene,antSVG,ACH:()=>ACH,ACC:()=>ACC,achGrant,achCheck,recModal,CHARS,SKINS,applySkin,shopModal,attModal,lobby,setS:o=>{S=o},SER,SCEN,META:()=>META,STK:()=>STK,STATS:()=>STATS,MAN:()=>MAN,LIVE:()=>LIVE,OP:()=>OP,opFlush,TUT,AD,HOUSE:()=>HOUSE,ensure:ensureSeries,winIn,rewardFX,story,coach,daily:t=>dailyScen(t),pickRound,safeScen,rcLoad,RC:()=>RC,dailyPin,startBoard,kAdd,achNext,tierX,dailyAmt,shareText,shareURL,shareModal,card,gateUI,sdGet,sdPend,sdOffer,sdPlayed,startRound,thHTML,thCnt,thCheck,frLg,seaFrLine,rkSlim,newDev,devId,rkBox,runTutorial,tutAbort,ttlInfo,seaRoll,seaGrant,seaClaim,rankModal,seaHTML,SEAJ:()=>SEAJ,seaTier,misCheck,seaMis,misPg,ops,acct:()=>ACCT,setAcct:a=>{ACCT=a;acctSave()},AUTH:()=>AUTH,setAuth:a=>{AUTH=a},authCfg,acctSheet,acctManage,cloudPush,cloudCheck,cloudChoose,cloudFP,gDay,gdName,linkBonus,todayKey,kstHour,
  play:(id,mode)=>{const sc=SCEN.find(x=>x.id===id);return startRound(mode||'quick',fromScen(sc))},win:(sid,e)=>startRound('quick',{sid,e,scen:null}),quick:()=>startRound('quick'),analyze:()=>analyze(),liqP:()=>liqP(),eq:p=>eq(p),interstitial:n=>interstitial(n||(()=>{})),rewarded:(l,a,b)=>rewardedAd(l||'test',a||(()=>{}),b||(()=>{})),btn:()=>btnState(),live:()=>liveUI(),menu:j=>setModal(j)};/*@/hook*/
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

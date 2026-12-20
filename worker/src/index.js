@@ -24,8 +24,11 @@
                       기록 맡기기 때 게임이 보낸 익명 기기 번호로 봐요) 먼저 낸 계정만 순위표·시즌 점수에 들어가고, 늦게 낸 계정은 '했으면 몇 등'만 받아요(xdev).
                       계정 초기화로 기기 번호가 바뀌어도 그날(과 전날) 기록은 새 기기 번호로 옮겨 둬요(ndev). 이 기록(날짜, 기기 번호, 계정 번호, 먼저 냈는지)은 사흘 뒤 지워요
    - GET  /health, /v1/selftest   배포 확인용
-   오늘의 차트: 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정)을 게임과 같이 읽어요. 그날의 시나리오와 정산할 차트 구간이 들어 있어서
-   서버는 요청마다 작은 파일 하나만 보고 확인·정산해요. 파일이 아직 없는 날만 예전처럼 시세 파일로 계산해요(게임도 같은 규칙으로 계산해요).
+   - GET  /v1/pin?day=YYYYMMDD   그날의 오늘의 차트(시나리오와 플레이·정산에 쓰는 차트 구간). 그날(한국 시간)이 와야 줘요. 앞날은 403 future
+   - GET  /v1/pin?recent=1       지난 53일의 오늘의 차트와 지금까지 나온 차트 목록(빠른 매매·시세판이 앞으로 나올 차트를 피하는 데 써요)
+   오늘의 차트(12/21, 서버 8판): 2026-12-24까지는 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정해 공개한 파일)으로 확인·정산해요.
+   12/25부터는 서버가 정해요. 규칙은 공개된 settle.js stPlan이지만 날마다 쓰는 난수가 서버만 아는 비밀 값(pkey, 순위 저장소 안에서 만들어 밖으로 안 나가요)에서 나와서,
+   공개된 코드와 시세만으로는 앞날 차트를 알 수 없어요. 서버도 그날이 와야 그날 차트를 정하고(그 전 날들도 차례로), 정한 차트와 구간은 저장해 두고 그날부터 내줘요.
    저장하는 것: 날짜, 차트, 익명 기기 번호, 닉네임(자동 닉네임 또는 직접 정한 이름), 달고 있는 칭호(게임의 칭호 목록에 있는 이름표만), 방향·레버리지·수익률. IP는 날마다 바뀌는 해시로 바꿔
    하루 올리기 횟수 제한에만 써요(원래 IP는 저장하지 않아요). 35일이 지나면 지워요.
    직접 정한 닉네임(이름, 익명 기기 번호, 정한 때·마지막으로 쓴 때)은 35일 동안 안 쓰면 지워요. 운영자가 막은 이름은 막은 이름 목록에 남아요.
@@ -40,8 +43,8 @@ import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
-const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST } = settle;
-const VERSION = 7, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
+const VERSION = 8, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -55,6 +58,7 @@ const ACCRE = /^u[0-9a-f]{31}$/;   // 계정 번호(12/20). 기기 번호와 겹
 const whoOk = v => DEVRE.test(v) || ACCRE.test(v);
 const GRACE = 3 * 3600e3;   // 어제 오늘의 차트는 다음 날 새벽 3시(한국 시간)까지만 받아요(자정 넘겨 끝낸 판·늦게 보낸 판). 그 뒤로는 손님이 해 볼 수 있는 닫힌 날이에요
 const TOKMAX = 400 * DAY, TOKNEW = 30 * DAY, ACCKEEP = 400, SAVEMAX = 240000, GUESTIP = 300;
+const PIN_EARLY = 120e3, RECENT = 53, PINKEEP = 400;   // 오늘 차트는 자정 2분 전부터(기기 시계가 조금 빠른 경우), 빠른 매매는 지난 53일 차트만(60일 안에 다시 안 나와서 앞으로 7일 안 오늘의 차트와 안 겹쳐요), 차트 구간은 400일 둬요
 const FMAX = 50, FTRY = 20, FCH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 친구는 50명까지, 틀린 친구 코드는 계정마다 하루 20번까지(코드를 마구 넣어 찾지 못하게), 코드 글자는 헷갈리는 0 O 1 I를 뺀 32자
 const NNDEV = 20, NNIP = 80;   // 닉네임 맡기 시도: 하루에 기기마다 20번, 같은 인터넷 연결 80번까지(서버 메모리에서만 세요)
 const nnIn = v => typeof v === 'string' ? v.normalize('NFC').trim().slice(0, 40) : '';   // 게임이 보낸 이름(검사는 stNnBad로)
@@ -91,16 +95,16 @@ const json = (req, body, status = 200, extra = {}) => new Response(JSON.stringif
 const bad = (req, why) => { const r = json(req, { ok: false, err: why }, 400); r.gj = why; return r; };
 
 /* 차트 데이터: 게임 사이트(gukjang.net)에 올라간 파일을 그대로 읽어요. 지난 차트는 바뀌지 않아서 몇 시간씩 기억해 둬요 */
-const MEM = { data: null, at: 0, ser: new Map(), days: new Map() };
+const MEM = { data: null, at: 0, ser: new Map(), days: new Map(), site: new Map() };   // days: 그날 차트(pinFor), site: 사이트 고정 파일(siteEntry). 뜻이 달라서 따로 기억해요
 const siteURL = (env, path) => String(env.SITE || 'https://gukjang.net').replace(/\/+$/, '') + '/' + path;
 async function siteGet(env, path, fresh) {   // fresh: 사이트가 막 바뀌었을 때 캐시를 건너뛰고 새로 받아요
   const r = await fetch(siteURL(env, path) + (fresh ? '?r=' + Date.now() : ''), { cf: { cacheTtl: 600, cacheEverything: true } });
   if (!r.ok) throw new Error(path + ' HTTP ' + r.status);
   return r;
 }
-/* 고정된 오늘의 차트(daily/YYYYMMDD.json). 한 번 올린 날 파일은 바뀌지 않아서 오래 기억해요. 없으면 null(1분 뒤 다시 봐요) */
-async function dailyEntry(env, day) {
-  const now = Date.now(), hit = MEM.days.get(day);
+/* 사이트에 공개된 고정 파일(daily/YYYYMMDD.json, 2026-12-24까지만). 한 번 올린 날 파일은 바뀌지 않아서 오래 기억해요. 없으면 null(1분 뒤 다시 봐요) */
+async function siteEntry(env, day) {
+  const now = Date.now(), hit = MEM.site.get(day);
   if (hit && (hit.ent ? now - hit.at < 6 * 3600e3 : now - hit.at < 60e3)) return hit.ent;
   let ent = null;
   const r = await fetch(siteURL(env, 'daily/' + day + '.json'), { cf: { cacheTtlByStatus: { '200-299': 3600, '404': 60, '500-599': 0 }, cacheEverything: true } });
@@ -111,8 +115,64 @@ async function dailyEntry(env, day) {
       j.ch = entChart(j); ent = j;   // 풀어 둔 구간도 같이 기억해요
     } catch (e) { console.error('daily ' + day + ' 파일을 못 써서 규칙으로 계산해요: ' + e.message); }
   } else if (r.status !== 404) throw new Error('daily ' + day + ' HTTP ' + r.status);
-  MEM.days.set(day, { ent, at: now }); while (MEM.days.size > 8) MEM.days.delete(MEM.days.keys().next().value);
+  MEM.site.set(day, { ent, at: now }); while (MEM.site.size > 12) MEM.site.delete(MEM.site.keys().next().value);
   return ent;
+}
+/* 그날의 오늘의 차트 {id, s, e, nw, th, ke, k, ch}. 앞날이거나 없으면 null.
+   2026-12-24까지: 순위 저장소에 옮겨 둔 것 → 사이트의 고정 파일(옮겨 둬요) → 없으면 null(예전처럼 settle.js stDaily로 확인해요).
+   12/25부터: 순위 저장소가 비밀 값으로 정한 차트(그날까지 차례로 정해요). 구간이 아직 없으면 시세 파일에서 잘라 저장해요 */
+const pinOpen = day => day <= kst(Date.now() + PIN_EARLY);
+async function pinFor(env, day) {
+  if (!Number.isInteger(day) || day < ST.DAY0 || !pinOpen(day)) return null;
+  const now = Date.now(), hit = MEM.days.get(day);
+  if (hit && (hit.ent ? true : now - hit.at < 60e3)) return hit.ent;
+  let ent = null;
+  const R = rank(env), row = await R.pinRow(day);
+  if (row && row.j) ent = JSON.parse(row.j);
+  else if (day <= ST_FRZ) {
+    ent = await siteEntry(env, day);
+    if (ent) { const { ch, ...pub } = ent; await R.pinSeed([{ day, id: ent.id, nw: ent.nw ? 1 : 0, th: '', j: JSON.stringify(pub) }]); }
+    else { await pinSeedAll(env); const r2 = await R.pinRow(day); if (r2) ent = JSON.parse(await R.pinSet(day, JSON.stringify(await pinMake(env, day, r2)))); }   // 파일 없이 규칙으로 한 날(12/15·12/16): 지금 시세로 구간을 만들어 둬요(순위표는 닫힌 날)
+  }
+  else {
+    await pinSeedAll(env);
+    const sl = await scenList(env), r = row || await R.plan(day, sl.map(x => x.id));
+    if (!r || !r.id) throw new Error('plan ' + day);
+    const j = await pinMake(env, day, r);
+    ent = JSON.parse(await R.pinSet(day, JSON.stringify(j)));
+  }
+  if (ent) { ent.ch = entChart(ent); MEM.days.set(day, { ent, at: now }); }
+  else MEM.days.set(day, { ent: null, at: now });
+  while (MEM.days.size > 12) MEM.days.delete(MEM.days.keys().next().value);
+  return ent;
+}
+/* 12/15~12/24(예전 규칙으로 정해 공개한 날)를 순위 저장소에 옮겨 둬요. 비밀 일정은 이 날들부터 이어서 정해요(같은 차트 60일 규칙 등) */
+async function pinSeedAll(env) {
+  if (MEM.seeded) return;
+  const R = rank(env), miss = await R.pinMiss(ST.DAY0, ST_FRZ);
+  if (miss.length) {
+    const rows = [], sl = await scenList(env);
+    for (const d of miss) {
+      const ent = await siteEntry(env, d);
+      if (ent) { const { ch, ...pub } = ent; rows.push({ day: d, id: ent.id, nw: ent.nw ? 1 : 0, th: '', j: JSON.stringify(pub) }); }
+      else { const x = stDaily(sl, d, SCEN); if (!x) throw new Error('seed ' + d); rows.push({ day: d, id: x.id, nw: x.add && +x.add === d ? 1 : 0, th: '', j: null }); }   // 파일이 없던 날(12/15·12/16)은 그때 쓴 규칙으로
+    }
+    await R.pinSeed(rows);
+  }
+  MEM.seeded = true;
+}
+/* 정한 차트의 구간을 잘라요: 진입 앞 100일 + 판 20일 + 뒤 60일(결과 화면의 '그 뒤'). tools/daily.mjs와 같은 모양이고, 잘라도 정산이 전체 차트와 같은지 확인해요 */
+async function pinMake(env, day, r) {
+  const sc = SC.get(r.id); if (!sc) throw new Error('scen ' + r.id);
+  const rec = await seriesRec(env, sc.s), I = unpackInts(rec), full = decode(rec), e = full.d.indexOf(kNum(+sc.e));
+  if (e < H || e + P > full.n) throw new Error('range ' + r.id);
+  const a = Math.max(0, e - 100), b = Math.min(full.n, e + P + 60);
+  const j = { v: 1, day, id: sc.id, s: sc.s, e: sc.e, nw: r.nw ? 1 : 0, th: r.th || '', ke: e - a, k: packSlice(rec, I, a, b), dv: String(MEM.ver || '').slice(0, 40), made: new Date().toISOString().slice(0, 16) + 'Z' };
+  const s = decode(j.k);
+  for (const f of ['d', 'o', 'h', 'l', 'c', 'v']) for (let i = 0; i < s.n; i++) if (s[f][i] !== full[f][a + i]) throw new Error('slice ' + f);
+  for (const [dir, lev, A] of [[1, 1, []], [-1, 5, [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]], [1, 3, [{ k: -1, t: 0, a: 'sl', v: -0.3 }, { k: 5, t: 0.4, a: 'g' }]]])
+    if (JSON.stringify(stSim(s, j.ke, dir, lev, A)) !== JSON.stringify(stSim(full, e, dir, lev, A))) throw new Error('sim');
+  return j;
 }
 function entChart(ent) {   // 고정 파일 속 구간으로 정산해요(진입 위치 ke)
   const s = decode(ent.k), e = ent.ke;
@@ -144,12 +204,40 @@ function dayIdx(r, t) {   // 날짜 t(일 번호)가 몇 번째 봉인지(없으
   }
   return -1;
 }
+function unpackInts(r) {   // 정수 그대로 풀어요(구간을 다시 묶을 때 값이 하나도 안 바뀌게)
+  const b = atob(r.b), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); let p = 0;
+  const rd = () => { let x = 0, m = 1, c; do { c = u[p++]; x += (c & 127) * m; m *= 128; } while (c & 128); return x; };
+  const uz = x => x % 2 === 0 ? x / 2 : -(x + 1) / 2;
+  const n = r.n, I = { day: new Array(n), C: new Array(n), O: new Array(n), Hi: new Array(n), Lo: new Array(n), vq: new Array(n) };
+  let day = kNum(+r.d0), C = 0;
+  for (let i = 0; i < n; i++) {
+    const dd = rd(), dc = uz(rd()), od = uz(rd()), hu = rd(), ld = rd(), vq = rd();
+    if (i) day += dd; C = i ? C + dc : dc; const O = C + od, mx = Math.max(O, C), mn = Math.min(O, C);
+    I.day[i] = day; I.C[i] = C; I.O[i] = O; I.Hi[i] = mx + hu; I.Lo[i] = mn - ld; I.vq[i] = vq;
+  }
+  if (p !== u.length) throw new Error(r.id + ' length');
+  return I;
+}
+function packSlice(r, I, a, b) {   // [a, b) 구간만 같은 방식으로 다시 묶어요(tools/daily.mjs pack과 같아요)
+  const out = [], put = x => { if (!Number.isSafeInteger(x) || x < 0) throw new Error('pack ' + x); while (x >= 128) { out.push((x % 128) | 128); x = Math.floor(x / 128); } out.push(x); };
+  const zz = v => v >= 0 ? 2 * v : -2 * v - 1;
+  for (let i = a; i < b; i++) {
+    const O = I.O[i], C = I.C[i], mx = Math.max(O, C), mn = Math.min(O, C);
+    put(i === a ? 0 : I.day[i] - I.day[i - 1]); put(zz(i === a ? C : C - I.C[i - 1])); put(zz(O - C)); put(I.Hi[i] - mx); put(mn - I.Lo[i]); put(I.vq[i]);
+  }
+  const k = {}; for (const [key, val] of Object.entries(r)) if (!['b', 'd0', 'n'].includes(key)) k[key] = val;
+  let bin = ''; for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+  return Object.assign(k, { d0: String(keyOf(I.day[a])), n: b - a, b: btoa(bin) });
+}
 async function dataJSON(env, fresh) {
   if (fresh || !MEM.data || Date.now() - MEM.at > 3600e3) {
     const r = await siteGet(env, 'data.json', fresh);
     MEM.data = await r.json(); MEM.ver = r.headers.get('etag') || r.headers.get('last-modified') || ''; MEM.at = Date.now(); if (fresh) MEM.ser.clear();
   }
   return MEM.data;
+}
+async function seriesRec(env, id) {   // 차트 원본(풀기 전): data.json, 없으면 s/ 파일
+  return (await dataJSON(env)).find(x => x.id === id) || await siteJSON(env, 's/' + encodeURIComponent(id) + '.json');
 }
 async function series(env, id) {
   const now = Date.now(), hit = MEM.ser.get(id);
@@ -176,11 +264,14 @@ async function scenList(env, fresh) {
   return MEM.sl;
 }
 /* 그날의 차트인지 확인. 사이트가 막 바뀌어 기억해 둔 목록이 낡았을 수 있어서, 다르면 5분에 한 번까지 새로 받아 다시 봐요 */
-async function isDaily(env, day, id) {
-  if (stDaily(await scenList(env), day, SCEN).id === id) return true;
+async function isDaily(env, day, id) {   // 2026-12-24까지 고정 파일이 없는 날만(예전 규칙)
+  const x = stDaily(await scenList(env), day, SCEN);
+  if (!x) return false;
+  if (x.id === id) return true;
   if (Date.now() - (MEM.freshAt || 0) < 300e3) return false;
   MEM.freshAt = Date.now();
-  return stDaily(await scenList(env, true), day, SCEN).id === id;
+  const y = stDaily(await scenList(env, true), day, SCEN);
+  return !!y && y.id === id;
 }
 async function chart(env, sc) {
   const s = await series(env, sc.s), e = s.d.indexOf(kNum(+sc.e));
@@ -221,8 +312,8 @@ async function submit(req, env) {
   if (!sc) return bad(req, 'scen');
   if (!Number.isInteger(day)) return bad(req, 'day');
   const dw = dayWhy(day, now, guest); if (dw) return bad(req, dw);
-  const ent = await dailyEntry(env, day);   // 그날의 오늘의 차트만 받아요: 고정 파일이 있으면 그것으로, 없으면 게임과 같은 규칙으로 계산해서
-  if (ent ? ent.id !== sc.id : !(await isDaily(env, day, sc.id))) return bad(req, 'not daily');
+  const ent = await pinFor(env, day);   // 그날의 오늘의 차트만 받아요(12/24까지 고정 파일이 없는 날만 예전 규칙으로 확인)
+  if (ent ? ent.id !== sc.id : !(day <= ST_FRZ && await isDaily(env, day, sc.id))) return bad(req, 'not daily');
   if (!dry && !tok && !DEVRE.test(dev)) return bad(req, 'dev');
   if (![1, 0, -1].includes(dir)) return bad(req, 'dir');
   if (dir && !(day >= DLEV_FROM ? DLEVS : LEVS).includes(lev)) return bad(req, 'lev');
@@ -340,15 +431,36 @@ async function acctPost(req, env, what) {   // bonus · delete · save · load: 
   const out = await rank(env).acct(what, tok, b);
   const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : out.err === 'conflict' ? 409 : 400); res.gj = out.ok ? 'ok' : out.err; return res;
 }
+/* GET /v1/pin: 그날의 오늘의 차트(지난 날·오늘만). 한 번 정한 날은 바뀌지 않아서 Cloudflare 캐시에도 넣어 둬요 */
+async function pinView(req, env, url) {
+  const C = typeof caches !== 'undefined' && caches.default, hdr = age => ({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + age, ...cors(req) });
+  if (url.searchParams.has('recent')) {
+    const today = kst(Date.now()), y = addDay(today, -1);
+    try { await pinSeedAll(env); await pinFor(env, y); } catch (e) { console.error('pin recent: ' + e.message); }   // 12/15~12/24를 옮겨 두고 어제까지 정해 둬요(지난 날이라 괜찮아요)
+    const R = rank(env), days = await R.pinRecent(addDay(today, -RECENT), y), seen = await R.pinSeen(today);
+    return json(req, { ok: true, today, days, seen }, 200, { 'cache-control': 'public, max-age=600' });
+  }
+  const day = +url.searchParams.get('day');
+  if (!Number.isInteger(day) || !(day > 20200101 && day < 21000101)) return bad(req, 'day');
+  if (!pinOpen(day)) return json(req, { ok: false, err: 'future' }, 403);   // 앞날 차트는 누구에게도 안 줘요
+  if (day < ST.DAY0) return json(req, { ok: false, err: 'none' }, 404);
+  const key = C ? new Request('https://api.gukjang.net/__pin?d=' + day + '&v=' + VERSION) : null, age = day < kst(Date.now()) ? 86400 : 900;
+  if (key) { try { const h = await C.match(key); if (h) return new Response(await h.text(), { status: 200, headers: hdr(age) }); } catch (e) {} }
+  const ent = await pinFor(env, day);
+  if (!ent) return json(req, { ok: false, err: 'none' }, 404, { 'cache-control': 'public, max-age=60' });
+  const { ch, ...pub } = ent, body = JSON.stringify({ ok: true, pin: pub });
+  if (key) { try { await C.put(key, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=86400' } })); } catch (e) {} }
+  return new Response(body, { status: 200, headers: hdr(age) });
+}
 async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러서 게임과 같은 값이 나오는지 봐요
   const sc = SC.get('covid_ss') || SCEN[0], { s, e } = await chart(env, sc);
   const a = stSim(s, e, 1, 5, []), b = stSim(s, e, -1, 10, [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]);
   const sl = await scenList(env), today = kst(Date.now()), pin = {};
-  for (const d of [addDay(today, -1), today, addDay(today, 1)]) { const x = await dailyEntry(env, d); pin[d] = x ? x.id : null; }
-  const tp = await dailyEntry(env, today);
+  for (const d of [addDay(today, -1), today]) { let x = null; try { x = await pinFor(env, d); } catch (e) { console.error('pin ' + d + ': ' + e.message); } pin[d] = !!x; }   // 차트 이름은 안 보여요(누구나 여는 주소)
+  const tp = pin[today] ? await pinFor(env, today) : null, fut = pinOpen(addDay(today, 1));   // fut: 내일 차트를 벌써 내주는지(자정 2분 전부터만 true)
   let pin_ok = null;   // 오늘 고정 구간과 지금 시세 파일의 같은 차트가 똑같이 정산되는지(수정주가로 시세가 바뀌면 false일 수 있어요. 그래도 그날은 고정 구간으로 정산해요)
   if (tp) { const P1 = tp.ch, P2 = await chart(env, SC.get(tp.id)), A = [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]; pin_ok = [[1, 2, []], [-1, 5, A]].every(([d, l, x]) => JSON.stringify(stSim(P1.s, P1.e, d, l, x)) === JSON.stringify(stSim(P2.s, P2.e, d, l, x))); }
-  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today, daily: tp ? tp.id : stDaily(sl, today, SCEN).id, calc: stDaily(sl, today, SCEN).id, scen_n: sl.length, pin, pin_ok, nn: stNnBad('개미왕') === '' && stNnBad('관리자') === 'word', auth: provList(env), ad: await authDiag(env, Date.now()), tk: await rank(env).authSelf().catch(() => 'wait'), rk: await rank(env).rkDiag().catch(() => ({ err: 'wait' })) });   // auth: 켜진 로그인, ad: 비밀 값 모양 확인(값은 안 보여요), tk: 토큰 서명·확인   // 막 올린 직후 순위 저장소가 예전 코드면 잠깐 'wait'
+  return json(req, { ok: true, v: VERSION, scen: sc.id, n: s.n, e, a, b, today, scen_n: sl.length, pin, pin_ok, fut, plan: tp ? (tp.day > ST_FRZ ? 'server' : 'site') : null, nn: stNnBad('개미왕') === '' && stNnBad('관리자') === 'word', auth: provList(env), ad: await authDiag(env, Date.now()), tk: await rank(env).authSelf().catch(() => 'wait'), rk: await rank(env).rkDiag().catch(() => ({ err: 'wait' })) });   // auth: 켜진 로그인, ad: 비밀 값 모양 확인(값은 안 보여요), tk: 토큰 서명·확인   // 막 올린 직후 순위 저장소가 예전 코드면 잠깐 'wait'
 }
 
 function tick(env, ctx, k) {
@@ -398,6 +510,7 @@ export default {
       if (url.pathname === '/health') return json(req, { ok: true, v: VERSION });
       if (url.pathname === '/v1/selftest') return await selftest(req, env);
       if (url.pathname === '/v1/daily' && req.method === 'GET') return await view(req, env, url);
+      if (url.pathname === '/v1/pin' && req.method === 'GET') return await pinView(req, env, url);
       if (url.pathname === '/v1/season' && req.method === 'GET') return await season(req, env, url);
       if (url.pathname === '/v1/ops' && req.method === 'POST') return await opsPost(req, env);
       if (url.pathname === '/v1/stats' && req.method === 'GET') return await stats(req, env, url);
@@ -500,6 +613,10 @@ export class Rank extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS dday_acct ON dday (day, acct)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS dx (day INTEGER NOT NULL, acct TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (day, acct))');
     if (+(this.meta('schema') || 1) < 7) this.meta('schema', 7);
+    /* 8: 오늘의 차트 일정 (12/21). pin: 날마다 차트(id), 새 차트가 처음 나온 날(nw), 이달의 주제 묶음(th), 플레이·정산 구간(j, 400일 뒤 지워요).
+       날과 차트는 계속 둬요(다음 날을 정할 때 '언제 나왔는지'를 봐요). 12/25부터는 비밀 값(meta pkey)으로 정한 차트예요 */
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pin (day INTEGER PRIMARY KEY, id TEXT NOT NULL, nw INTEGER NOT NULL DEFAULT 0, th TEXT NOT NULL DEFAULT '', j TEXT, t INTEGER NOT NULL)");
+    if (+(this.meta('schema') || 1) < 8) this.meta('schema', 8);
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -533,6 +650,7 @@ export class Rank extends DurableObject {
     this.sql.exec('DELETE FROM acode WHERE t < ?', Date.now() - 3600e3);
     this.sql.exec('DELETE FROM wipe WHERE day < ?', kst(Date.now() - 2 * DAY));   // 초기화 표시는 2일만
     this.sql.exec('DELETE FROM dday WHERE day < ?', kst(Date.now() - 3 * DAY)); this.sql.exec('DELETE FROM dx WHERE day < ?', kst(Date.now() - 3 * DAY));   // 같은 기기 기록은 사흘만
+    this.sql.exec('UPDATE pin SET j = NULL WHERE day < ? AND j IS NOT NULL', kst(Date.now() - PINKEEP * DAY));   // 오늘의 차트 구간은 400일만(날과 차트 이름은 남겨요)
     for (const r of this.sql.exec('SELECT id FROM acct WHERE t < ?', Date.now() - ACCKEEP * DAY).toArray()) this.acctDel(r.id);   // 400일 동안 안 쓴 계정
   }
   /* ---------- 월 시즌 ---------- */
@@ -626,6 +744,34 @@ export class Rank extends DurableObject {
     this.sql.exec('INSERT INTO ops (day, c) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET c = excluded.c', day, JSON.stringify(C));
     return { ok: true };
   }
+  /* ---------- 오늘의 차트 일정 (12/21, 서버 8판) ---------- */
+  pkey() { if (!this._pkey) { let v = this.meta('pkey'); if (!v) { v = hex(crypto.getRandomValues(new Uint8Array(32))); this.meta('pkey', v); } this._pkey = v; } return this._pkey; }   // 비밀 일정의 비밀 값. 이 저장소 밖으로 안 보내요
+  pinRow(day) { const r = this.sql.exec('SELECT day, id, nw, th, j FROM pin WHERE day = ?', day).toArray(); return r.length ? r[0] : null; }
+  pinMiss(a, b) { const have = new Set(this.sql.exec('SELECT day FROM pin WHERE day BETWEEN ? AND ?', a, b).toArray().map(r => r.day)), out = []; for (let d = a; d <= b; d = addDay(d, 1)) if (!have.has(d)) out.push(d); return out; }
+  pinSeed(rows) {   // 12/24까지(공개된 날) 옮겨 두기. 이미 있는 날의 차트는 안 바꿔요(구간만 비어 있으면 채워요)
+    for (const r of rows) this.sql.exec('INSERT INTO pin (day, id, nw, th, j, t) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (day) DO UPDATE SET j = COALESCE(pin.j, excluded.j)', r.day, r.id, r.nw | 0, r.th || '', r.j == null ? null : r.j, Date.now());
+    return { ok: true };
+  }
+  pinSet(day, j) { this.sql.exec('UPDATE pin SET j = ? WHERE day = ? AND j IS NULL', j, day); const r = this.pinRow(day); return r ? r.j : null; }   // 먼저 저장한 구간이 이겨요(동시에 만들어도 하나)
+  plan(day, ids) { const p = (this._plq || Promise.resolve()).then(() => this.planRun(day, ids)); this._plq = p.catch(() => {}); return p; }   // 한 번에 하나씩
+  async planRun(day, ids) {   // day까지 아직 안 정한 날을 차례로 정해요(그날이 와야 부르니까 앞날은 안 정해요)
+    const have = this.pinRow(day); if (have) return have;
+    if (day <= ST_FRZ || day > kst(Date.now() + PIN_EARLY)) return null;
+    const rows = this.sql.exec('SELECT day, id FROM pin ORDER BY day').toArray(), H = rows.map(r => [r.day, r.id]);
+    if (!H.length || H[0][0] !== ST.DAY0 || H[H.length - 1][0] < ST_FRZ || kNum(H[H.length - 1][0]) - kNum(ST.DAY0) + 1 !== H.length) throw new Error('seed');   // 12/15부터 빠짐없이
+    const ok = new Set(ids), C = SCEN.filter(x => ok.has(x.id));
+    if (!C.length) throw new Error('scen');
+    if (!this._pk) this._pk = await hmacKey(this.pkey());
+    for (let d = addDay(H[H.length - 1][0], 1); d <= day; d = addDay(d, 1)) {
+      const seed = hex(await hmac(this._pk, 'plan|' + d)), r = stPlan(H, C, d, id => stMixU(seed, id));
+      if (!r) throw new Error('plan');
+      this.sql.exec('INSERT OR IGNORE INTO pin (day, id, nw, th, j, t) VALUES (?, ?, ?, ?, NULL, ?)', d, r.sc.id, r.nw, r.th, Date.now());
+      H.push([d, r.sc.id]);
+    }
+    return this.pinRow(day);
+  }
+  pinRecent(a, b) { return this.sql.exec('SELECT day, id FROM pin WHERE day BETWEEN ? AND ? ORDER BY day', a, b).toArray().map(r => [r.day, r.id]); }
+  pinSeen(before) { return this.sql.exec('SELECT DISTINCT id FROM pin WHERE day < ?', before).toArray().map(r => r.id); }
   rkDiag() {   // 어제·오늘 순위표 올리기가 몇 번 됐고 몇 번 실패했는지(게임이 운영 통계로 보낸 rk: 항목만, 정해진 이름만). 기기나 선택은 없어요
     const out = {};
     for (const r of this.sql.exec('SELECT day, c FROM ops WHERE day >= ? ORDER BY day', addDay(kst(Date.now()), -1))) {

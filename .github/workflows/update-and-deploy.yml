@@ -114,7 +114,7 @@ jobs:
         if: steps.fsc.outputs.deploy == 'true'
         with:
           node-version: '22'
-      - name: 오늘의 차트 일정 고정 (web/daily/날짜.json, 앞으로 4일까지. 이미 고정한 날은 바꾸지 않아요. 게임과 순위표 서버가 이 파일을 같이 읽어요)
+      - name: 오늘의 차트 공개 파일 확인 (web/daily/날짜.json은 2026-12-24까지만. 12/25부터는 순위표 서버가 그날 정해서 그날만 내줘요. 40일 지난 파일은 지워요)
         if: steps.fsc.outputs.deploy == 'true'
         run: node tools/daily.mjs --out web
       - name: 바뀐 내용 저장 (받는 사이 저장소에 다른 변경이 올라왔으면 그 위에 이번 시세를 다시 얹어 올려요)
@@ -184,7 +184,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: 순위표 서버가 고정 일정으로 도는지 확인
+      - name: 순위표 서버가 오늘의 차트를 내주는지 확인 (내일·모레 차트는 안 내주는지도)
         run: node worker/test/live-check.mjs https://api.gukjang.net --need-pin
       # 실제 브라우저(크롬 엔진 Chromium, 사파리 엔진 WebKit)로 사이트 글 페이지를 열고 그 안에서 게임과 똑같이 순위표 서버에 보내 봐요.
       # 서버 답을 브라우저가 읽을 수 있는지(주소 허용)까지 봐요. 순위표에는 아무것도 안 남겨요(worker/test/browser-check.mjs).

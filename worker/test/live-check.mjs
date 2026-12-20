@@ -1,6 +1,7 @@
 // 배포 뒤 확인: 서버 주소가 열리는지, 서버 정산이 게임(같은 src/settle.js)과 똑같은 값을 내는지 봐요.
 // 쓰는 법: node worker/test/live-check.mjs https://api.gukjang.net [--need-pin]
-//   --need-pin  사이트 배포 뒤에 써요. 서버가 사이트의 오늘 고정 일정(daily/날짜.json)을 읽어서 그 차트로 확인·정산하는지까지 봐요(최대 12분 기다려요)
+//   --need-pin  사이트 배포 뒤에 써요. 서버가 오늘의 차트를 내주는지(/v1/pin)까지 기다려서 봐요(최대 12분)
+// 서버 8판부터 오늘의 차트는 서버가 그날 정해요(2026-12-25부터 비밀 값으로). 내일 차트는 내주지 않는지(403)도 봐요.
 // 공개 저장소라 Actions 로그는 누구나 봐요. 오늘·앞으로의 차트 이름은 로그에 찍지 않아요
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -45,25 +46,42 @@ for (let i = 0; i < (NEED_PIN ? 72 : 12); i++) {   // 막 올린 서버는 순�
   t = await get('/v1/selftest');
   const okRk = !!(t.j && t.j.ok && t.j.rk && typeof t.j.rk === 'object' && !t.j.rk.err), okPin = !NEED_PIN || !!(t.j && t.j.pin && t.j.pin[t.j.today]), okVer = +(t.j && t.j.v) >= VSRC;
   if (okRk && okPin && okVer) break;
-  if (i % 6 === 0) console.log(!okVer ? '서버가 이 커밋의 ' + VSRC + '판으로 바뀌길 기다려요(지금 ' + (t.j && t.j.v) + '판)' : !okRk ? '순위 저장소가 새 코드로 바뀌길 기다려요' : '서버가 오늘 고정 일정 파일을 아직 못 봤어요', t.s, '(10초마다 다시 봐요)');
+  if (i % 6 === 0) console.log(!okVer ? '서버가 이 커밋의 ' + VSRC + '판으로 바뀌길 기다려요(지금 ' + (t.j && t.j.v) + '판)' : !okRk ? '순위 저장소가 새 코드로 바뀌길 기다려요' : '서버가 아직 오늘의 차트를 못 내줘요', t.s, '(10초마다 다시 봐요)');
   await sleep(10000);
 }
-const hide = j => j && Object.assign({}, j, { daily: j.daily ? '(가림)' : j.daily, calc: j.calc ? (j.calc === j.daily ? '(daily와 같음)' : '(daily와 다름)') : j.calc, pin: Object.fromEntries(Object.entries(j.pin || {}).map(([d, x]) => [d, !!x])) });
+const hide = j => j && Object.assign({}, j, { pin: Object.fromEntries(Object.entries(j.pin || {}).map(([d, x]) => [d, !!x])) });   // 서버 8판은 날짜마다 참·거짓만 줘요(예전 판도 이름은 가려요)
 console.log('selftest', t.s, JSON.stringify(hide(t.j)));   // 오늘·내일 차트 이름은 공개 로그에 안 찍어요
 if (t.j && +t.j.v < VSRC) console.log('::warning::서버가 아직 ' + t.j.v + '판이에요(이 커밋은 ' + VSRC + '판). 순위표 서버 배포가 끝나면 바뀌어요');
 if (!t.j || !t.j.ok || t.j.a.roi !== a.roi || t.j.b.roi !== b.roi) { console.error('::error::서버 정산이 게임과 달라요', JSON.stringify({ local: { a, b } })); process.exit(1); }
 const META = JSON.parse(fs.readFileSync(new URL('../../web/stocks.json', import.meta.url), 'utf8')), mid = new Set(META.map(m => m.id)), dec = new Map();
 for (const x of SC) { const r = D.find(y => y.id === x.s); if (r && !dec.has(x.s)) dec.set(x.s, decode(r)); }
 const SL = st.stScenList(SC, id => dec.get(id) || null, id => mid.has(id), 40);
-const today = t.j.today, calc = st.stDaily(SL, today, SC).id, daily = t.j.daily;
-if (calc !== t.j.calc || SL.length !== t.j.scen_n) { console.error('::error::서버가 계산한 오늘의 차트(또는 차트 목록 수)가 게임과 달라요', '차트 같음=' + (calc === t.j.calc), '목록 수', SL.length, t.j.scen_n); process.exit(1); }
-// 고정 일정(사이트의 daily/날짜.json): 사이트 배포가 이 확인보다 늦게 끝나면 아직 없을 수 있어요. 있으면 서버가 그 차트를 오늘의 차트로 써야 해요
-const pin = t.j.pin || {};
-if (pin[today] && pin[today] !== daily) { console.error('::error::고정된 오늘의 차트와 서버가 쓰는 차트가 달라요'); process.exit(1); }
-if (!pin[today] && NEED_PIN) { console.error('::error::사이트에 오늘 고정 일정 파일이 없거나 서버가 못 읽어요. 그동안 게임과 서버는 같은 규칙으로 계산해서 순위표는 돌아가요. 시세 갱신과 배포 로그의 \'오늘의 차트 일정\' 줄을 봐 주세요'); process.exit(1); }
-if (!pin[today]) console.log('::warning::오늘 날짜의 고정 일정 파일이 사이트에 아직 없어요. 사이트 배포가 끝나면 생겨요(그 전까지 서버는 게임과 같은 규칙으로 계산해요)');
-if (t.j.pin_ok === false) console.log('::warning::오늘 고정 구간과 지금 시세 파일의 정산이 달라요(수정주가 등으로 시세가 바뀐 경우). 오늘 순위는 고정 구간으로 정산해요');
+if (SL.length !== t.j.scen_n) { console.error('::error::서버의 차트 목록 수가 게임과 달라요', SL.length, t.j.scen_n); process.exit(1); }
+const today = t.j.today, pin = t.j.pin || {};
+const addDay = (k, n) => { const x = new Date((kNum(k) + n) * 864e5); return x.getUTCFullYear() * 10000 + (x.getUTCMonth() + 1) * 100 + x.getUTCDate(); };
+if (!pin[today] && NEED_PIN) { console.error('::error::서버가 오늘의 차트를 못 내줘요(/v1/pin). 순위표 서버 배포 로그와 Cloudflare 로그를 봐 주세요'); process.exit(1); }
+if (!pin[today]) console.log('::warning::서버가 아직 오늘의 차트를 못 내줘요(서버 배포가 끝나면 다시 봐요)');
+if (t.j.pin_ok === false) console.log('::warning::오늘 차트 구간과 지금 시세 파일의 정산이 달라요(수정주가 등으로 시세가 바뀐 경우). 오늘 순위는 정해 둔 구간으로 정산해요');
 if (!t.j.rk || typeof t.j.rk !== 'object' || t.j.rk.err) { console.error('::error::selftest에 순위표 올리기 결과(rk)가 없어요(순위 저장소가 새 코드로 안 바뀜)'); process.exit(1); }
+// 오늘의 차트(게임이 받는 그대로): 구간만으로 정산이 되는지. 내일·모레는 내주지 않아야 해요
+let daily = t.j.daily || null, pj0 = null;
+if (+t.j.v >= 8) {
+  const pg = await get('/v1/pin?day=' + today + '&chk=1');
+  const pp = pg.j && pg.j.pin;
+  if (pg.s !== 200 || !pp || pp.day !== today || !SC.some(x => x.id === pp.id) || !Number.isInteger(pp.ke) || !pp.k) { console.error('::error::오늘의 차트(/v1/pin)를 못 받았어요', pg.s, pg.j && pg.j.err); process.exit(1); }
+  const ps = decode(pp.k), sce = SC.find(x => x.id === pp.id);
+  if (ps.d[pp.ke] !== kNum(+sce.e) || pp.ke + st.ST.P > ps.n) { console.error('::error::오늘의 차트 구간이 이상해요'); process.exit(1); }
+  daily = pp.id; pj0 = st.stSim(ps, pp.ke, 1, 1, []);
+  const f1 = await get('/v1/pin?day=' + addDay(today, 1) + '&chk=1'), f2 = await get('/v1/pin?day=' + addDay(today, 2) + '&chk=1');
+  console.log('pin today', pg.s, 'cors', pg.acao, '구간', ps.n + '일', pp.th ? '주제 날' : '', '/ 내일', f1.s, f1.j && f1.j.err, '/ 모레', f2.s, f2.j && f2.j.err, t.j.fut ? '(자정 직전이라 내일 차트가 열려 있어요)' : '');
+  if ((!t.j.fut && (f1.s !== 403 || f1.j.err !== 'future')) || f2.s !== 403 || f2.j.err !== 'future') { console.error('::error::서버가 앞날 오늘의 차트를 내줘요(내주면 안 돼요)'); process.exit(1); }
+  const rc = await get('/v1/pin?recent=1&chk=1');
+  const rcOk = rc.s === 200 && rc.j && rc.j.ok && rc.j.today === today && Array.isArray(rc.j.days) && rc.j.days.every(([d, id]) => d < today && SC.some(x => x.id === id)) && Array.isArray(rc.j.seen);
+  console.log('recent', rc.s, rcOk ? rc.j.days.length + '일, 지나간 차트 ' + rc.j.seen.length + '개' : JSON.stringify(rc.j).slice(0, 200));
+  if (!rcOk) { console.error('::error::지나간 오늘의 차트 목록(/v1/pin?recent=1)이 이상해요'); process.exit(1); }
+  if (t.j.plan !== (today > st.ST_FRZ ? 'server' : 'site')) { console.error('::error::오늘의 차트를 정한 곳이 예상과 달라요', t.j.plan); process.exit(1); }
+}
+if (!daily) { console.error('::error::오늘의 차트를 몰라서 결과 올리기 길을 확인할 수 없어요'); process.exit(1); }
 // 결과 올리기 길도 확인해요. 저장되지 않게 일부러 틀린 값을 보내고, 서버가 그 이유로 거절하는지만 봐요
 async function post(body, plain) {   // plain: 게임처럼 text/plain으로 / 아니면 예전 게임처럼 application/json으로. chk=1은 서버 진단 집계에서 빼 달라는 표시
   const r = await fetch(base + '/v1/daily?chk=1', { method: 'POST', headers: { 'content-type': plain ? 'text/plain;charset=UTF-8' : 'application/json', origin: 'https://gukjang.net' }, body: JSON.stringify(body) });
@@ -78,8 +96,9 @@ console.log('text/plain', p3.s, JSON.stringify(p3.j), 'cors', p3.acao);
 if (!p3.j || p3.j.err !== 'dev' || p3.acao !== 'https://gukjang.net') { console.error('::error::text/plain으로 보낸 결과를 서버가 읽지 못해요', p3.t); process.exit(1); }
 if (+t.j.v >= 2) {   // 서버 2판부터: 점검용 기기 번호(dry-check)로 확인·정산·순위 읽기까지 하고 저장은 안 해요
   const p4 = await post({ v: 1, day: today, scen: daily, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0 }, true);
-  console.log('dry', p4.s, JSON.stringify(p4.j && { ok: p4.j.ok, dry: p4.j.dry, err: p4.j.err }));
+  console.log('dry', p4.s, JSON.stringify(p4.j && { ok: p4.j.ok, dry: p4.j.dry, err: p4.j.err }), pj0 ? '게임 정산과 같음=' + (p4.j && p4.j.roi === pj0.roi) : '');
   if (!p4.j || !p4.j.ok || !p4.j.dry) { console.error('::error::점검용 보내기(전 과정)가 안 돼요', p4.t); process.exit(1); }
+  if (pj0 && p4.j.roi !== pj0.roi) { console.error('::error::오늘의 차트 정산이 서버와 게임(받은 구간)에서 달라요'); process.exit(1); }
   const fo = await fetch(base + '/v1/daily?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://example.com' }, body: '{}' });
   console.log('다른 사이트에서 보내기', fo.status, fo.headers.get('access-control-allow-origin') || '(허용 안 함)');
   if (fo.status !== 403) { console.error('::error::다른 사이트 주소에서 보낸 결과를 막지 않아요'); process.exit(1); }
@@ -143,4 +162,4 @@ for (let i = 0; i < 6; i++) {   // 빈 보고(숫자를 더하지 않아요)
 }
 console.log('ops', op.status, JSON.stringify(oj));
 if (!oj || !oj.ok) { console.error('::error::운영 통계 받는 곳이 응답하지 않아요'); process.exit(1); }
-console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트가 게임과 같아요(${pin[today] ? '고정 일정' : '계산'}). 오늘 참가 ${v.j.n}명, 이달 시즌 ${sv.j.n}명`);
+console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트가 게임과 같아요(${t.j.plan === 'server' ? '서버가 비밀 값으로 정한 날' : t.j.plan === 'site' ? '공개 고정 일정' : '계산'}). 오늘 참가 ${v.j.n}명, 이달 시즌 ${sv.j.n}명`);

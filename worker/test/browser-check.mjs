@@ -36,7 +36,7 @@ if (/^https:/.test(SITE)) {
 }
 
 async function inPage(page) {
-  return page.evaluate(async ({ API, day }) => {
+  return page.evaluate(async ({ API, day, ver }) => {
     const out = {};
     const t = async (k, f) => { try { out[k] = await f(); } catch (e) { out[k] = 'ERR ' + ((e && e.name) || '') + ' ' + String((e && e.message) || e).slice(0, 60); } };
     const post = async (body, asJson) => {
@@ -48,15 +48,19 @@ async function inPage(page) {
     await t('json', () => post(JSON.stringify({ scen: '__check__' }), true));
     await t('plain', () => post(JSON.stringify({ scen: '__check__' }), false));
     let id = null;
-    await t('pin', async () => { const r = await fetch('/daily/' + day + '.json', { cache: 'no-store' }); if (!r.ok) return 'HTTP ' + r.status; const j = await r.json(); id = j.id || null; return id ? 'ok' : 'no id'; });
+    await t('pin', async () => {   // 게임처럼 서버에서 오늘의 차트를 받아요(서버 8판부터). 예전 서버면 사이트의 고정 파일
+      const r = await fetch(ver >= 8 ? API + '/v1/pin?day=' + day + '&chk=1' : '/daily/' + day + '.json', { cache: 'no-store' }); if (!r.ok) return 'HTTP ' + r.status;
+      const j = await r.json(), p = ver >= 8 ? j.pin : j; id = (p && p.id) || null; return id ? 'ok' : 'no id';
+    });
+    if (ver >= 8) await t('future', async () => { const n = new Date(Date.UTC(Math.floor(day / 1e4), Math.floor(day / 100) % 100 - 1, day % 100 + 2)); const d2 = n.getUTCFullYear() * 10000 + (n.getUTCMonth() + 1) * 100 + n.getUTCDate(); const r = await fetch(API + '/v1/pin?day=' + d2 + '&chk=1', { cache: 'no-store' }), j = await r.json().catch(() => null); return r.status + ' ' + (j ? j.err || 'ok' : '-'); });
     if (id) {
       await t('dry', () => post(JSON.stringify({ v: 1, day, scen: id, dir: 1, lev: 1, acts: [], dev: 'dry-check', dry: 1, nk: 0, chk: 1 }), false));
       await t('view', async () => { const r = await fetch(API + '/v1/daily?day=' + day + '&scen=' + encodeURIComponent(id), { cache: 'no-store' }), j = await r.json(); return r.status + (j.ok ? ' ok' : ' ' + j.err); });
     }
     return out;
-  }, { API, day });
+  }, { API, day, ver });
 }
-const NAME = { health: '서버 확인', json: '예전 방식(허락 묻고 보내기)', plain: '지금 방식(바로 보내기)', pin: '오늘 일정 파일', dry: '전 과정(정산·순위, 저장 안 함)', view: '순위표 보기' };
+const NAME = { health: '서버 확인', json: '예전 방식(허락 묻고 보내기)', plain: '지금 방식(바로 보내기)', pin: '오늘의 차트 받기', future: '모레 차트(안 줘야 함)', dry: '전 과정(정산·순위, 저장 안 함)', view: '순위표 보기' };
 const show = r => Object.keys(NAME).filter(k => k in r).map(k => NAME[k] + ' ' + r[k]).join(' · ');
 
 for (const name of BROWSERS) {
@@ -68,16 +72,16 @@ for (const name of BROWSERS) {
   try {
     for (const site of [SITE].concat(httpServes ? [SITE.replace(/^https:/, 'http:')] : [])) {
       const ctx = await b.newContext(), page = await ctx.newPage(), cons = [];
-      page.on('console', m => { if (m.type() === 'error') cons.push(m.text().replace(/\/daily\/\d{8}\.json/g, '/daily/(날짜).json').replace(/scen=[^&\s'"]+/g, 'scen=(가림)').slice(0, 200)); });
+      page.on('console', m => { if (m.type() === 'error') cons.push(m.text().replace(/\/daily\/\d{8}\.json/g, '/daily/(날짜).json').replace(/pin\?day=\d{8}/g, 'pin?day=(날짜)').replace(/scen=[^&\s'"]+/g, 'scen=(가림)').slice(0, 200)); });
       const res = await page.goto(site + PAGE, { waitUntil: 'domcontentloaded', timeout: 60000 });
       const origin = await page.evaluate(() => location.origin);
       const r = await inPage(page);
       const http = /^http:/.test(origin);
       console.log(`${name} ${origin} (페이지 ${res ? res.status() : '-'}): ${show(r)}`);
       if (cons.length) console.log('  브라우저 콘솔:', cons.slice(0, 4).join(' | '));
-      const want = { health: /^200 ok$/, json: /^400 scen$/, plain: /^400 scen$/, pin: /^ok$/, dry: ver >= 2 ? /^200 ok dry$/ : /^400 dev$/, view: /^200 ok$/ };
+      const want = { health: /^200 ok$/, json: /^400 scen$/, plain: /^400 scen$/, pin: /^ok$/, future: /^403 future$/, dry: ver >= 2 ? /^200 ok dry$/ : /^400 dev$/, view: /^200 ok$/ };
       const bad = Object.keys(want).filter(k => k in r && !want[k].test(r[k]));
-      if (!('pin' in r) || r.pin !== 'ok') console.log('::warning::' + name + ': 오늘 고정 일정 파일을 못 읽어서 전 과정 확인은 건너뛰었어요');
+      if (!('pin' in r) || r.pin !== 'ok') console.log('::warning::' + name + ': 오늘의 차트를 못 받아서 전 과정 확인은 건너뛰었어요');
       if (bad.length) {
         const m = `${name} ${http ? 'http' : 'https'} 주소에서 순위표가 안 돼요: ${bad.map(k => NAME[k]).join(', ')}`;
         if (http && ver < 2) console.log('::warning::' + m + ' (예전 서버는 http 주소를 허용하지 않았어요)'); else err(m);

@@ -1,9 +1,13 @@
 #!/usr/bin/env node
-/* 오늘의 차트 일정 고정 (국장생존기)
+/* 오늘의 차트 일정 고정 (국장생존기): 2026-12-24까지만
+
+   ※ 2026-12-25부터는 이 파일을 만들지 않아요. 그날의 차트는 순위표 서버가 서버만 아는 비밀 값으로 그날이 되어서야 정하고,
+     그날 구간만 내줘요(worker/src/index.js의 /v1/pin, src/settle.js의 stPlan). 공개 저장소나 사이트에 앞날 파일이 있으면
+     누구나 미리 볼 수 있어서예요. 이 스크립트는 12/24까지 이미 공개한 날 파일을 확인하고, 40일 지난 파일을 지우기만 해요.
 
    web/daily/YYYYMMDD.json 을 만들어요. 그날의 오늘의 차트가 어떤 시나리오인지와, 플레이·정산에 쓰는 차트 구간
    (진입 앞 100일 + 20일 + 뒤 60일)이 들어 있어요.
-   - 게임과 순위표 서버가 이 파일 하나를 같이 읽어요. 둘이 따로 계산하다 어긋나는 일이 없어요.
+   - 12/24까지는 게임과 순위표 서버가 이 파일 하나를 같이 읽었어요. 서버는 이 파일을 순위 저장소에 옮겨 두고 /v1/pin으로 내줘요.
    - 한 번 만든 날짜 파일은 다시 바꾸지 않아요. 시세가 갱신되거나(수정주가 포함) 시나리오가 늘어도 그날의 차트와 가격은 그대로예요.
    - 새 날짜는 src/settle.js의 stDaily(게임과 같은 규칙)로 정하고, 정산 구간이 전체 차트와 똑같이 정산되는지 확인한 뒤에만 써요.
      확인이 틀린 날은 파일을 쓰지 않아요. 그날은 게임과 서버가 예전처럼 같은 규칙으로 계산해서 순위표는 그대로 돌아가요.
@@ -24,7 +28,7 @@ import crypto from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { ST, stScenList, stDaily, stSim } = require(path.join(ROOT, 'src/settle.js'));
+const { ST, ST_FRZ, stScenList, stDaily, stSim } = require(path.join(ROOT, 'src/settle.js'));   // ST_FRZ(20261224): 공개 파일을 만드는 마지막 날
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
 const has = k => process.argv.includes('--' + k);
 
@@ -116,7 +120,8 @@ function checkOwn(ent) {   // 이미 고정한 파일: 구간만으로 플레이
   if (!SCEN.some(x => x.id === ent.id)) throw new Error(ent.day + ' 시나리오가 src/scenarios.json에 없어요');
 }
 function make(day) {
-  const sc = stDaily(SL, day, SCEN), rec = record(sc.s), I = unpack(rec), full = decode(rec), e = full.d.indexOf(kNum(+sc.e));
+  const sc = stDaily(SL, day, SCEN); if (!sc) throw new Error('12/25부터는 서버가 정해요');
+  const rec = record(sc.s), I = unpack(rec), full = decode(rec), e = full.d.indexOf(kNum(+sc.e));
   if (e < H || e + P > full.n) throw new Error(`${day} 오늘의 차트 진입일이 시세 범위 밖이에요`);
   const a = Math.max(0, e - BEFORE), b = Math.min(full.n, e + P + AFTER);
   const ent = { v: 1, day, no: Math.round(kNum(day) - kNum(ST.DAY0)) + 1, id: sc.id, s: sc.s, e: sc.e, nw: sc.add && +sc.add === day ? 1 : 0, ke: e - a, k: pack(rec, I, a, b), dv: String(MAN.version || MAN.asof || '').slice(0, 40), made: new Date().toISOString().slice(0, 16) + 'Z' };
@@ -126,7 +131,7 @@ function make(day) {
 
 const IDS = [...new Set([...SCEN.flatMap(x => [x.id, x.s]), ...META.map(m => m.id)].filter(Boolean).map(String))].sort((a, b) => b.length - a.length);
 const scrub = e => { let m = String(e && e.message || e); for (const id of IDS) if (m.includes(id)) m = m.split(id).join(hid(id)); return m; };
-const days = []; for (let n = kNum(TODAY) - BACK; n <= kNum(TODAY) + AHEAD; n++) if (n >= kNum(ST.DAY0)) days.push(keyOf(n));
+const days = []; for (let n = kNum(TODAY) - BACK; n <= kNum(TODAY) + AHEAD; n++) if (n >= kNum(ST.DAY0) && keyOf(n) <= ST_FRZ) days.push(keyOf(n));   // 12/25부터는 만들지 않아요(서버가 그날 정해요)
 if (!CHECK) fs.mkdirSync(DIR, { recursive: true });
 let kept = 0, made = 0, gone = 0; const errs = [], warns = [];
 for (const day of days) {
@@ -134,7 +139,6 @@ for (const day of days) {
   if (fs.existsSync(f)) {
     try {
       const ent = read(f); if (ent.day !== day) throw new Error('파일 속 날짜가 달라요'); checkOwn(ent); kept++;
-      if (SCEN.some(x => +x.add === day && x.id !== ent.id)) warns.push(`${day} 새 사건 차트가 처음 나올 날(add)인데 이미 다른 차트로 고정돼 있어요. 고정된 날은 안 바꾸니 add를 아직 고정 안 된 날로 옮겨 주세요`);
       continue;
     }
     catch (e) { warns.push(`${day} 이미 있는 파일을 못 써서 다시 만들어요: ${scrub(e)}`); }
@@ -148,4 +152,5 @@ for (const day of days) {
 if (!CHECK && fs.existsSync(DIR)) for (const f of fs.readdirSync(DIR)) { const m = /^(\d{8})\.json$/.exec(f); if (m && kNum(+m[1]) < kNum(TODAY) - KEEP) { fs.unlinkSync(path.join(DIR, f)); gone++; } }   // 40일 지난 날은 지워요(서버는 어제·오늘만 받아요)
 for (const w of warns) console.log('::warning::오늘의 차트 일정: ' + w);
 for (const e of errs) console.log('::error::오늘의 차트 일정: ' + e);
-console.log(`오늘의 차트 일정: ${days[0]}~${days[days.length - 1]} (오늘 ${TODAY}), 그대로 ${kept}일, 새로 ${made}일${gone ? `, 지난 ${gone}일 지움` : ''}${CHECK ? ' (확인만)' : ''}. 시나리오 ${SL.length}개 중에서 골라요`);
+console.log(days.length ? `오늘의 차트 일정: ${days[0]}~${days[days.length - 1]} (오늘 ${TODAY}), 그대로 ${kept}일, 새로 ${made}일${gone ? `, 지난 ${gone}일 지움` : ''}${CHECK ? ' (확인만)' : ''}. 시나리오 ${SL.length}개 중에서 골라요`
+  : `오늘의 차트 일정: 오늘 ${TODAY}. 2026-12-25부터는 순위표 서버가 그날 정해서 공개 파일을 만들지 않아요${gone ? ` (지난 ${gone}일 지움)` : ''}${CHECK ? ' (확인만)' : ''}`);
