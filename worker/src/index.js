@@ -36,7 +36,9 @@
    계정(12/20): 계정 번호(서비스 회원 번호의 HMAC), 어느 서비스인지, 만든 때·마지막으로 쓴 때, 자동 닉네임, 연결 보상을 받았는지, 서버에 맡긴 게임 기록.
    400일 동안 안 쓰면 지워요. 계정을 지우면 그 계정의 결과·시즌 점수·닉네임·기록도 같이 지워요. 결과·시즌 점수의 '기기 번호' 칸에는 계정 번호가 들어가요.
    친구(12/20): 내 친구 코드와 친구 목록(서로의 계정 번호, 맺은 때). 계정을 지우거나 계정이 지워지면 같이 지워요. 친구에게는 계정 번호 대신 서버가 만든 다른 번호만 보내요.
-   친구 리그(12/20, 서버 7판): 친구 목록을 물을 때 lg: 1이면 나와 친구들의 이달 시즌 점수(두 순위표)를 같이 줘요. 시즌 순위표와 같은 점수예요. */
+   친구 리그(12/20, 서버 7판): 친구 목록을 물을 때 lg: 1이면 나와 친구들의 이달 시즌 점수(두 순위표)를 같이 줘요. 시즌 순위표와 같은 점수예요.
+   친구 리그 보상(12/21, 서버 9판): lgm에 지난달을 넣으면 지난달 리그를 줘요. 그 달이 끝나기 전에 맺은 친구만 넣고(끝난 뒤 약한 친구를 더해 1등 하지 못하게),
+   시즌이 확정됐는지(fin)와 내 순위(rk: 참가 n명, 수익률 a등, 1배 o등, 점수가 같으면 같은 등수)를 같이 줘요. 보상은 게임이 줘요. */
 import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
@@ -44,7 +46,7 @@ import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
-const VERSION = 8, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 9, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -63,7 +65,7 @@ const FMAX = 50, FTRY = 20, FCH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 친�
 const NNDEV = 20, NNIP = 80;   // 닉네임 맡기 시도: 하루에 기기마다 20번, 같은 인터넷 연결 80번까지(서버 메모리에서만 세요)
 const nnIn = v => typeof v === 'string' ? v.normalize('NFC').trim().slice(0, 40) : '';   // 게임이 보낸 이름(검사는 stNnBad로)
 const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
-const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([athm]|[ro][1-6])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미), t(예전 시즌 상위 10%), h(이달의 주제, 12/20), m(시즌 미션 완주), r1~6(수익률 시즌 등급), o1~6(1배 기준 시즌 등급)
+const SEAKEY = /^s(20\d{2})(0[1-9]|1[0-2])([athmf]|[ro][1-6])$/;   // 월 시즌 칭호: s + 연월 + a(개근 개미), t(예전 시즌 상위 10%), h(이달의 주제, 12/20), f(친구 리그 1등, 12/21), m(시즌 미션 완주), r1~6(수익률 시즌 등급), o1~6(1배 기준 시즌 등급)
 const ttlOf = v => {
   if (typeof v !== 'string') return '';
   if (TTL.has(v)) return v;
@@ -1092,9 +1094,15 @@ export class Rank extends DurableObject {
     for (const r of L0) { const x = g ? g.devs.get(r.b) : null; out.push({ fid: await this.fid(r.b), nick: x ? x.nick : this.fNick(r.b), ttl: x ? x.ttl || '' : '', res: x ? res(x) : g && this.dxOf(day, r.b) ? { done: 1, xd: 1 } : null }); }   // 같은 기기 규칙으로 빠진 친구는 결과 숫자 없이 '끝냄'만 보여요(아직 안 한 것처럼 보이지 않게)
     const o = { ok: true, code: this.fcodeOf(me, now), n: out.length, max: FMAX, friends: out, nick: this.fNick(me) };
     if (g) { o.day = day; o.scen = sc.id; o.open = open; o.me = res(mine); o.ranked = g.rois.length; if (!mine && this.dxOf(day, me)) o.xdev = 1; }
-    if (b.lg === 1) {   // 친구 리그: 이달 시즌 점수(시즌 순위표와 같은 점수, 친구 순서는 목록과 같아요)
-      const m = monOf(today), L = this.seaL(m), pt = id => { const i = L.idx.get(id); if (i === undefined) return null; const x = L.arr[i]; return { pts: x.pts, p1: x.p1, days: x.days }; };
-      o.lg = { m, me: pt(me), fr: out.map((f, i) => pt(L0[i].b)) };
+    if (b.lg === 1) {   // 친구 리그: 이달(lgm이 지난달이면 지난달) 시즌 점수(시즌 순위표와 같은 점수, 친구 순서는 목록과 같아요)
+      const cm = monOf(today), pm = prevMon(cm), m = +b.lgm === pm && pm >= SEA_M0 ? pm : cm, past = m !== cm, L = this.seaL(m);
+      const pt = id => { const i = L.idx.get(id); if (i === undefined) return null; const x = L.arr[i]; return { pts: x.pts, p1: x.p1, days: x.days }; };
+      const end = kNum(addDay(lastDay(m), 1)) * DAY - 9 * 3600e3;   // 그 달이 끝난 때(한국 시간 0시)
+      o.lg = { m, me: pt(me), fr: out.map((f, i) => (past && L0[i].t >= end ? null : pt(L0[i].b))) };   // 지난달 리그는 그 달이 끝나기 전에 맺은 친구만
+      if (past) {
+        const M = o.lg.me, P = [M, ...o.lg.fr].filter(Boolean), rk = k => 1 + P.filter(x => x[k] > M[k]).length;
+        Object.assign(o.lg, { past: 1, fin: !!L.fin, rk: M ? { n: P.length, a: rk('pts'), o: rk('p1') } : null });
+      }
     }
     return o;
   }
