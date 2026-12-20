@@ -1,8 +1,8 @@
 {
  "asof": "20261217",
- "version": "20261217|KOSPI:20261217|KOSDAQ:20261217|KPI200:20261217|GOLD:20261217|SILVER:20261217|OIL:20261217|COPPER:20261217|SOY:20261217|cb:200319,20240805,20260304,20260608,20260728,20260729,20261015|sc:23e53a1a",
+ "version": "20261217|KOSPI:20261217|KOSDAQ:20261217|KPI200:20261217|GOLD:20261217|SILVER:20261217|OIL:20261217|COPPER:20261217|SOY:20261217|DCOILWTICO:20261215|cb:200319,20240805,20260304,20260608,20260728,20260729,20261015|sc:23e53a1a",
  "licensed": true,
- "built": "2026-12-20T14:25+09:00",
+ "built": "2026-12-20T14:34+09:00",
  "rule": {
   "days": 20,
   "top": 200,
@@ -15,9 +15,9 @@
   "stocks": 224,
   "kospi": 123,
   "kosdaq": 101,
-  "other": 8,
+  "other": 9,
   "scenOnly": 24,
-  "candles": 359795
+  "candles": 362536
  },
  "asofBy": {
   "KOSPI": "20261217",
@@ -27,7 +27,8 @@
   "SILVER": "20261217",
   "OIL": "20261217",
   "COPPER": "20261217",
-  "SOY": "20261217"
+  "SOY": "20261217",
+  "DCOILWTICO": "20261215"
  },
  "sources": [
   {
@@ -47,17 +48,22 @@
    "label": "원자재 선물 ETF",
    "text": "금융위원회_증권상품시세정보 ETF 시세 (공공데이터포털, 원자료 한국거래소, 2026년 이용). 이용허락범위는 주식시세정보와 같아요",
    "url": "https://www.data.go.kr/data/15094806/openapi.do"
+  },
+  {
+   "id": "eia",
+   "label": "WTI 원유",
+   "text": "Source: U.S. Energy Information Administration (Dec 2026), Cushing WTI 현물",
+   "url": "https://www.eia.gov/petroleum/"
   }
  ],
  "missing": [
   "원/달러 환율 (이번 버전엔 넣지 않음)",
-  "WTI (EIA: HTTP Error 403: Forbidden)",
   "코인 (다음 업데이트 예정: 코인게코 약관에 맞춘 갱신 방식 준비 전)"
  ],
  "products": {
   "stock": 224,
   "etf": 5,
-  "cmdty": 0,
+  "cmdty": 1,
   "index": 3,
   "crypto": 0,
   "fx": 0
