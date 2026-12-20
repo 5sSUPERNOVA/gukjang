@@ -714,6 +714,7 @@ textarea{width:100%;min-height:150px;font:15px/1.5 var(--tx);color:var(--ink);ba
 .tg[aria-checked="true"] i{background:var(--red)}.tg[aria-checked="true"] i::after{transform:translateX(18px)}
 .tg b{font-size:24px;font-weight:400;color:var(--ink2)}
 .rl{margin:6px 0 0;padding-left:20px;font-size:15px;line-height:1.6}.rl li+li{margin-top:4px}
+.rlk{margin:2px 0 10px;font-size:15px;line-height:1.55}.rlk.sm{font-size:14px;color:var(--ink2);margin-bottom:8px}.rlf{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:rlf}.rlf li{counter-increment:rlf;display:grid;grid-template-columns:26px 1fr;column-gap:10px;align-items:start;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}.rlf li::before{content:counter(rlf);grid-row:1/3;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:700 14px/1 var(--px)}.rlf b{font-size:15px;line-height:1.35}.rlf span{font-size:14px;line-height:1.5;color:var(--ink2)}.rlh{margin:18px 0 8px;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:6px}.rlh::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--red)}.rlx dt{font-size:14.5px}.rlx dd{font-size:14px}.rlc{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px;line-height:1.45}.rlc li{display:grid;grid-template-columns:22px 1fr;column-gap:8px;align-items:start}.rlc i{font-style:normal;font-size:16px;line-height:1.3;text-align:center}.rlc i.nil{width:15px;height:15px;margin:2px auto 0;border:2px dashed var(--ink2);border-radius:3px;box-sizing:border-box}   /* 메뉴 > 규칙: 한 판 흐름 3단계 카드, 주제별 이름·설명, 공유 칸 색 풀이 */
 .glos{margin:4px 0 0;font-size:14.5px;line-height:1.5}.glos dt{font-weight:700;margin-top:10px}.glos dd{margin:2px 0 0;color:var(--ink2)}
 #shareImg{width:100%;border-radius:14px;margin-top:10px;display:block}
 </style>
@@ -824,6 +825,37 @@ body.noscroll{overflow:hidden}
 #story .txt{font-size:18px;line-height:1.6;min-height:3.2em}
 #story .dlg.nar .txt{color:var(--ink2);font-size:17px}
 #story .cont{position:absolute;right:18px;bottom:calc(10px + env(safe-area-inset-bottom));font:400 13px var(--px);color:var(--ink2);animation:contB 1.6s ease-in-out infinite} @keyframes contB{50%{opacity:.55}}
+/* 두 가지 판 장면: 이야기 화면(#story)에 로비 두 버튼 모양 머리를 단 비교표 */
+#story .mdb{position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 12px);width:calc(100% - 24px);max-width:560px;table-layout:fixed;border-collapse:separate;border-spacing:0;background:#0b0d12;border-radius:14px;box-shadow:0 0 0 4px #3a3f4f;color:#eef0f5;font-size:13.5px;line-height:1.35}
+#story .mdb th,#story .mdb td{padding:7px 8px;text-align:left;vertical-align:middle;border-top:1px solid rgba(255,255,255,.09);transition:opacity .3s,filter .3s}
+#story .mdb thead td,#story .mdb thead th{border-top:0;padding:10px 5px 8px}
+#story .mdb tbody th{font-size:12.5px;font-weight:600;color:#9aa2b5;padding-left:12px;white-space:nowrap}
+#story .mdb thead td{width:74px}
+#story .mdb tbody td{font-weight:600}
+#story .mdb small{display:block;font-size:11.5px;font-weight:400;color:#9aa2b5;margin-top:1px}
+#story .mdk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;border-radius:11px;padding:8px 7px 8px 10px;min-height:52px}
+#story .mdk b{font:700 15px/1.15 var(--px);white-space:nowrap}
+#story .mdk small{grid-column:1;margin-top:3px;font-size:11.5px;color:inherit;opacity:.75}
+#story .mdk .go{grid-row:1/3;grid-column:2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+#story .mdk .go svg{width:14px;height:14px}
+@media (max-width:390px){#story .mdb thead td{width:64px}#story .mdk{padding-left:8px;padding-right:6px;column-gap:4px}#story .mdk .go{width:24px;height:24px}}   /* 좁은 폰: 이름이 한 줄에 들어가게 칸을 조금 넓혀요 */
+#story .mdk.d{background:var(--cta,#191a23);color:var(--onCta,#fff);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16)}
+#story .mdk.d .go{background:var(--red);color:#fff}
+#story .mdk.q{background:#f4f4f6;color:#191a23;border:2px solid #191a23}
+#story .mdk.q .go{background:#191a23;color:#fff}
+#story .mdb[data-on="d"] .q,#story .mdb[data-on="q"] .d{opacity:.34;filter:saturate(.2)}
+#story .mdb[data-on="d"] td.d,#story .mdb[data-on="q"] td.q{color:#ffd24a}
+#story.mdm .actor{width:min(32%,190px)}
+#story.mdm .cap{display:none}
+#story .txt.mdin{animation:mdIn .25s ease-out} @keyframes mdIn{from{opacity:0;transform:translateY(4px)}}
+@media (min-aspect-ratio:1/1) and (max-height:560px){   /* 가로 화면: 왼쪽 비교표, 오른쪽 대사 */
+ #story.mdm{grid-template-columns:1fr minmax(300px,40%);grid-template-rows:1fr}
+ #story.mdm .dlg{border-radius:20px 0 0 20px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+ #story.mdm .dlg .who{align-self:flex-start}
+ #story.mdm .txt{font-size:16px;line-height:1.5}
+ #story .mdb{top:10px;font-size:13px}
+ #story .mdb th,#story .mdb td{padding-top:5px;padding-bottom:5px}
+}
 /* 닉네임 장면: 이야기 화면(#story)을 같이 쓰고, 말풍선 자리에 이름 칸을 넣어요 */
 #story.nnm{cursor:auto;bottom:auto;height:100%}
 #story.nnm .scene{container-type:size}
@@ -2612,7 +2644,7 @@ function fitOps(){const F=window.FIT;if(!F)return;ops('dv:w:'+Math.min(2000,Math
 let MTAB='set';   // 메뉴 탭: set 설정, rule 규칙, data 데이터
 function setModal(jump){roll();if(jump)MTAB=jump;
  const tg=(id,t,on,sub)=>`<button class="tg" id="${id}" role="switch" aria-checked="${on?'true':'false'}"><span>${t}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true"></i></button>`;
- const body=MTAB==='rule'?`<div class="sec"><h3>한 판 규칙</h3><ul class="rl"><li>실제 과거 국장 일봉이에요. 종목과 날짜는 판이 끝날 때까지 가려져요.</li><li>앞 ${H}일을 보고 방향과 걸 돈, 레버리지를 골라 들어가요. 롱은 오른다에, 숏은 내린다에 거는 거예요.</li><li>${P}일이 지나면 마지막 날 종가로 정리돼요. 중간에 '지금 정리'로 끝낼 수도 있어요.</li><li>판 중간에 창을 닫거나 새로고침하면 다음에 열 때 그날 종가로 정리돼요. 오늘의 차트도 끝낸 것으로 쳐요.</li><li>손실이 건 돈만큼 커지면 강제청산되고 건 돈을 잃어요. 레버리지가 높을수록 빨리 닿아요.</li><li>상한가·하한가, VI, 서킷브레이커, 거래정지는 그날 실제로 있었던 대로 나와요.</li><li>오늘의 차트는 모두 같은 차트예요. 가격은 들어가기 직전 종가를 100으로 놓고 보여 줘요. 가격 수준만 보고 종목을 알아보지 못하게 하려는 거예요. 결과 화면에서는 실제 가격이 나와요.</li><li>새 사건 차트는 오늘의 차트로 먼저 나와요.</li><li>공유하기의 네모 칸은 하루에 한 칸이고, 색은 주가가 아니라 그날 내 손익이에요. 빨간 칸은 번 날, 파란 칸은 잃은 날, 흰 칸은 들고 있었지만 그대로였던 날(보합·거래정지), 검은 칸은 강제청산된 날이에요. 숏은 주가가 내린 날이 빨간 칸이에요. 정리하거나 관망해서 포지션이 없던 날은 칸을 칠하지 않아요.</li></ul></div><div class="sec"><h3>경제 규칙</h3><dl class="ecol"><dt>시작 시드</dt><dd>${man(SEED)}</dd><dt>거래 수수료</dt><dd>포지션 규모의 0.1%</dd><dt>10배 초과 고배율 비용</dt><dd>증거금의 0.5%</dd><dt>출석 보상</dt><dd>순자산 등급별 하루 50만~20억, 7일차 6배, 연속 출석 최대 +50%</dd><dt>출석 보상 스킨</dt><dd>연속 출석 ${ATTSK.map(r=>r.at).join('·')}일에 1종씩. 상점에서는 못 사요</dd><dt>재기 지원금</dt><dd>잔고 100만 미만일 때 하루 1번 300만, 받은 뒤 ${REBN}판은 ${REBLEV}배까지</dd><dt>공모주 청약</dt><dd>무료 1번 + ${rwAd()?'광고 보고':'추가'} 2번, 지금 등급에서 ${man(ipoAmt(30000))}~${man(ipoAmt(1000000))}</dd><dt>오늘의 차트</dt><dd>손익은 잔고로, 완료하면 +${man(dailyAmt())}</dd><dt>보상 등급</dt><dd>출석·오늘의 차트·공모주 보상은 순자산 등급을 따라 커져요. 등급은 ${ATTG.map(x=>x.nm.replace(' 개미','')).join('·')} 순서예요</dd><dt>업적·칭호</dt><dd>${ACH.length}개이고 등급은 일반·희귀·영웅·전설이에요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요. 기록 > 업적에서 봐요</dd><dt>월 시즌</dt><dd>오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 앞선 비율로 0~40점 더. 달마다 새로 세고, 그 달에만 받는 시즌 칭호가 2개 있어요. 순위표 > 이달 시즌에서 봐요</dd><dt>추가 증거금</dt><dd>증거금의 20%, 판당 1번</dd><dt>전면 광고</dt><dd>5판마다 1번, 강제청산 직후엔 안 나와요</dd></dl></div><div class="sec"><h3>자주 쓰는 말</h3><p class="sm">게임 화면에서 점선 밑줄이 있는 낱말을 누르면 풀이가 떠요.</p><dl class="glos">${GLOS.filter(([t])=>GCORE.includes(t)).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>${(a=>a?`<p class="sm glall"><a href="${esc(a.href)}" target="_blank" rel="noopener">용어 사전 전체 보기 ›</a></p>`:'')(document.querySelector('#lobby .sitenav a[href*="glossary/"]'))}</div>`
+ const body=MTAB==='rule'?`<div class="sec"><h3>한 판 규칙</h3><p class="rlk">실제 과거 국장 일봉이에요. 종목과 날짜는 판이 끝날 때까지 가려져요.</p><ol class="rlf"><li><b>보기</b><span>앞 ${H}일 차트를 봐요.</span></li><li><b>고르기</b><span>방향과 걸 돈, 레버리지를 골라 들어가요. 롱은 오른다에, 숏은 내린다에 거는 거예요.</span></li><li><b>끝내기</b><span>${P}일이 지나면 마지막 날 종가로 정리돼요. 중간에 '지금 정리'로 끝낼 수도 있어요.</span></li></ol><h4 class="rlh">꼭 알아 둘 것</h4><dl class="ecol rlx"><dt>강제청산</dt><dd>손실이 건 돈만큼 커지면 강제청산되고 건 돈을 잃어요. 레버리지가 높을수록 빨리 닿아요.</dd><dt>실제 장 상황 그대로</dt><dd>상한가·하한가, VI, 서킷브레이커, 거래정지는 그날 실제로 있었던 대로 나와요.</dd><dt>판 중간에 창을 닫으면</dt><dd>창을 닫거나 새로고침하면 다음에 열 때 그날 종가로 정리돼요. 오늘의 차트도 끝낸 것으로 쳐요.</dd></dl><h4 class="rlh">오늘의 차트</h4><dl class="ecol rlx"><dt>모두 같은 차트</dt><dd>그날은 모두가 같은 차트를 풀어요. 새 사건 차트는 오늘의 차트로 먼저 나와요.</dd><dt>가격은 직전 종가 = 100</dt><dd>들어가기 직전 종가를 100으로 놓고 보여 줘요. 가격 수준만 보고 종목을 알아보지 못하게 하려는 거예요. 결과 화면에서는 실제 가격이 나와요.</dd></dl><h4 class="rlh">공유하기 네모 칸</h4><p class="rlk sm">하루에 한 칸이고, 색은 주가가 아니라 그날 내 손익이에요. 숏은 주가가 내린 날이 빨간 칸이에요.</p><ul class="rlc"><li><i aria-hidden="true">🟥</i><span>번 날</span></li><li><i aria-hidden="true">🟦</i><span>잃은 날</span></li><li><i aria-hidden="true">⬜</i><span>들고 있었지만 그대로였던 날 (보합·거래정지)</span></li><li><i aria-hidden="true">⬛</i><span>강제청산된 날</span></li><li><i class="nil" aria-hidden="true"></i><span>칠하지 않은 칸: 정리하거나 관망해서 포지션이 없던 날</span></li></ul></div><div class="sec"><h3>경제 규칙</h3><dl class="ecol"><dt>시작 시드</dt><dd>${man(SEED)}</dd><dt>거래 수수료</dt><dd>포지션 규모의 0.1%</dd><dt>10배 초과 고배율 비용</dt><dd>증거금의 0.5%</dd><dt>출석 보상</dt><dd>순자산 등급별 하루 50만~20억, 7일차 6배, 연속 출석 최대 +50%</dd><dt>출석 보상 스킨</dt><dd>연속 출석 ${ATTSK.map(r=>r.at).join('·')}일에 1종씩. 상점에서는 못 사요</dd><dt>재기 지원금</dt><dd>잔고 100만 미만일 때 하루 1번 300만, 받은 뒤 ${REBN}판은 ${REBLEV}배까지</dd><dt>공모주 청약</dt><dd>무료 1번 + ${rwAd()?'광고 보고':'추가'} 2번, 지금 등급에서 ${man(ipoAmt(30000))}~${man(ipoAmt(1000000))}</dd><dt>오늘의 차트</dt><dd>손익은 잔고로, 완료하면 +${man(dailyAmt())}</dd><dt>보상 등급</dt><dd>출석·오늘의 차트·공모주 보상은 순자산 등급을 따라 커져요. 등급은 ${ATTG.map(x=>x.nm.replace(' 개미','')).join('·')} 순서예요</dd><dt>업적·칭호</dt><dd>${ACH.length}개이고 등급은 일반·희귀·영웅·전설이에요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요. 기록 > 업적에서 봐요</dd><dt>월 시즌</dt><dd>오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 앞선 비율로 0~40점 더. 달마다 새로 세고, 그 달에만 받는 시즌 칭호가 2개 있어요. 순위표 > 이달 시즌에서 봐요</dd><dt>추가 증거금</dt><dd>증거금의 20%, 판당 1번</dd><dt>전면 광고</dt><dd>5판마다 1번, 강제청산 직후엔 안 나와요</dd></dl></div><div class="sec"><h3>자주 쓰는 말</h3><p class="sm">게임 화면에서 점선 밑줄이 있는 낱말을 누르면 풀이가 떠요.</p><dl class="glos">${GLOS.filter(([t])=>GCORE.includes(t)).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>${(a=>a?`<p class="sm glall"><a href="${esc(a.href)}" target="_blank" rel="noopener">용어 사전 전체 보기 ›</a></p>`:'')(document.querySelector('#lobby .sitenav a[href*="glossary/"]'))}</div>`
   :MTAB==='data'?dataSec()
   :`${acctRow()}<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?(guestDay()?'':tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick())))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 돌아갈 수 있어요':'순위표에 올라갈 이름을 2~8자로 정해요'}</small></span><b aria-hidden="true">›</b></button>`:''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
  `;
@@ -2637,7 +2669,7 @@ const INTRO=[
  {w:'sb',m:'n',t:'저 시세판엔 진짜 과거 차트가 나와. 종목과 날짜는 가려져 있지. 오를지 내릴지 골라서 살아남으면 돼. 한 판 해 보자.',R:['me','n']}];
 const OUTRO=win=>[
  {w:'sb',m:win?'h':'n',t:win?'첫 판부터 익절이라니, 제법인데?':'괜찮아, 수업료라고 생각해. 첫 판에 깡통 안 찬 게 어디야.',L:['sb',win?'h':'n'],R:['me',win?'h':'s']},
- {w:'sb',m:'n',t:({kospi_3000:'방금 그 차트는 2021년 1월, 코스피가 처음으로 3,000을 넘던 구간이야.',ss_9man:'방금 그 차트는 2021년 1월, 삼성전자가 처음으로 9만 원을 넘던 \'9만전자\' 구간이야.'}[tutSc().id]||'방금 그 차트도 진짜 있었던 일이야.')+' 여기 나오는 차트는 전부 실제 일봉이다. 오늘의 차트는 매일 바뀌니까 내일도 와.'},
+ {w:'sb',m:'n',t:({kospi_3000:'방금 그 차트는 2021년 1월, 코스피가 처음으로 3,000을 넘던 구간이야.',ss_9man:'방금 그 차트는 2021년 1월, 삼성전자가 처음으로 9만 원을 넘던 \'9만전자\' 구간이야.'}[tutSc().id]||'방금 그 차트도 진짜 있었던 일이야.')+' 여기 나오는 차트는 전부 실제 일봉이다.'},
  {t:'그렇게 신입 개미의 국장 생존기가 시작됐다.',fx:'win'}];
 const ROOM=(()=>{const cd=j=>{const P=[[6,14,1],[12,10,0],[9,18,1],[14,8,1],[8,12,0],[16,20,1],[10,9,0],[18,16,1]];return P.map((q,i)=>{const k=P[(i+j*3)%8],x=10+i*10.5,h=k[1],y=44-k[0]-h*.6,c=k[2]?'#ff4d55':'#4f93ff';return `<path d="M${x+2.5} ${y-4}V${y+h+4}" stroke="${c}" stroke-width="1.2"/><rect x="${x}" y="${y}" width="5" height="${h}" fill="${c}"/>`}).join('')};
  return `<svg class="bg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="stWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f3e"/><stop offset="1" stop-color="#1d2030"/></linearGradient></defs><rect width="400" height="600" fill="url(#stWall)"/><g stroke="#fff" stroke-opacity=".035" stroke-width="2">${Array.from({length:20},(_,i)=>`<path d="M${i*20+10} 0V356"/>`).join('')}</g>
@@ -2668,6 +2700,27 @@ function story(lines,cap){return new Promise(done=>{const el=$('#story');el.hidd
  el.onclick=e=>{if(e.target.closest('#stSkip')){end('skip');return}next()};
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}else if(e.key==='Escape')end('skip')};
  next();setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60)})}
+/* 두 가지 판 장면 (12/20): 튜토리얼 연습 판 뒤에 오늘의 차트와 빠른 매매를 나란히 견줘요(둘이 헷갈린다는 피드백이 많았어요).
+   머리는 로비의 두 버튼과 같은 모양, 줄은 차트·횟수·순위·레버리지·얻는 것·참가(로그인이 켜졌을 때). 대사 두 줄이 한쪽씩 밝혀요 */
+function modeScene(){return new Promise(done=>{const el=$('#story'),gate=authOn();let i=-1,fin=false;
+ const go='<i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></i>';
+ const rows=[['차트','그날 모두 같은 차트','판마다 무작위 차트'],['횟수','하루 한 번<small>0시에 새 차트</small>','몇 번이든'],['순위',RKAPI?'순위표 · 친구 · 월 시즌':'내 기록','없음'],
+  ['레버리지',DLEV+'배까지',(S.set.x?LEVX:20)+'배까지'],['얻는 것','손익 + 완료 보상','손익'],...(gate?[['참가','계정 연동<small>손님은 어제의 차트</small>','바로']]:[])];
+ const L=[{on:'d',t:`로비엔 판이 두 가지야. 오늘의 차트는 매일 0시에 새로 열리는 시험이야. 그날은 모두가 같은 차트를 하루 한 번만 풀고${RKAPI?', 순위표에서 겨뤄':''}.`},
+  {on:'q',t:'빠른 매매는 연습장이야. 판마다 다른 차트가 무작위로 나오고, 몇 번이든 할 수 있어. 순위엔 안 들어가고 손익만 남아. 방금 한 판도 연습이었어.'}];
+ el.hidden=false;el.className='mdm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','오늘의 차트와 빠른 매매');document.body.classList.add('noscroll');
+ el.innerHTML=`<div class="scene"><div class="room" aria-hidden="true">${ROOM}</div>
+  <table class="mdb" id="mdB" data-on="d"><caption class="sr">오늘의 차트와 빠른 매매 비교</caption><thead><tr><td></td><th class="d" scope="col"><span class="mdk d"><b>오늘의 차트</b><small>시험</small>${go}</span></th><th class="q" scope="col"><span class="mdk q"><b>빠른 매매</b><small>연습장</small>${go}</span></th></tr></thead>
+  <tbody>${rows.map(([k,a,b])=>`<tr><th scope="row">${k}</th><td class="d">${a}</td><td class="q">${b}</td></tr>`).join('')}</tbody></table>
+  <div class="actor L" id="acL" aria-hidden="true">${antSVG({role:CAST.sb.role,mood:'h',acc:[],gold:false})}</div><div class="actor R dim" id="acR" aria-hidden="true">${antSVG({mood:'n'})}</div></div>
+  <div class="dlg" id="stDlg" tabindex="0" aria-live="polite"><div class="who" style="background:${CAST.sb.c}">${esc(CAST.sb.nm)}</div><div class="txt" id="stTxt"></div><span class="cont" id="mdCont" aria-hidden="true"></span></div>`;
+ const fit=()=>{const sc=el.querySelector('.scene'),b=$('#mdB');if(!sc||!b)return;const room=sc.clientHeight-b.offsetTop-b.offsetHeight-14;   // 표 아래 남은 높이만큼만 개미를 그려요(표를 가리지 않게)
+  el.querySelectorAll('.actor').forEach(a=>{const w=Math.min(sc.clientWidth*.32,190,room/1.07);a.style.width=w+'px';a.hidden=w<64})};
+ const end=()=>{if(fin)return;fin=true;removeEventListener('resize',fit);el.hidden=true;el.innerHTML='';el.className='';el.onclick=el.onkeydown=null;['role','aria-modal','aria-label'].forEach(a=>el.removeAttribute(a));document.body.classList.remove('noscroll');done()};
+ const next=()=>{i++;if(i>=L.length){end();return}const l=L[i];$('#mdB').dataset.on=l.on;const tx=$('#stTxt');tx.textContent=l.t;tx.classList.remove('mdin');void tx.offsetWidth;tx.classList.add('mdin');
+  $('#mdCont').textContent=i<L.length-1?`눌러서 계속 ${i+1}/${L.length}`:'눌러서 계속';if(i)beep(660,.03,'square',.01)};
+ el.onclick=()=>next();el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}else if(e.key==='Escape')end()};
+ addEventListener('resize',fit);next();requestAnimationFrame(fit);setTimeout(fit,120);setTimeout(()=>{const d=$('#stDlg');if(d)d.focus({preventScroll:true})},60)})}
 /* 닉네임 장면 (12/19): 튜토리얼이 끝날 때 한 번(이름이 없을 때), 그리고 결과 화면·순위표·메뉴 > 설정에서 열어요.
    규칙은 settle.js stNnBad(게임이 바로 알려 주고 서버가 다시 검사), 같은 이름은 한 사람만이라 서버가 맡아 줘야 정해져요.
    정하면 이미 올린 결과와 시즌 순위표의 이름도 서버에서 같이 바뀌어요 */
@@ -2939,6 +2992,7 @@ async function tutBrief(){if(!TUT.on||!R||R.mode!=='tut')return;
  await coach('#bEnter','\'청산까지\'는 강제청산까지 남은 거리야. 준비됐으면 진입! 체결은 다음 날 시가로 돼.',{click:true,mood:'h',area:'.entry',press:"'진입' 버튼을"})}
 async function tutMid(){await coach('#pExit','\'지금 정리\'가 풀렸어. 누르면 지금 가격으로 판을 끝내. 버튼 바로 위 막대는 남은 증거금이야. 짧아질수록 강제청산에 가까워. 이번 판은 끝까지 가 보자.',{mood:'h',area:['#live .gwrap','#play .pbtn']})}
 async function tutOutro(res){if(!TUT.on)return;const L=OUTRO(res&&res.roi>0),last=L.pop(),w=await story(L,'첫 매매 후');
+ await modeScene();   // 오늘의 차트와 빠른 매매가 어떻게 다른지(이야기를 건너뛰어도 보여 줘요)
  if(TUT.first&&rkOn()&&!S.nn)await nickScene({first:true});   // 순위표에 올라갈 이름 정하기(나중으로 미룰 수 있어요)
  if(w!=='skip'||S.nn)await story([S.nn?Object.assign({},last,{t:`그렇게 신입 개미 ‘${S.nn}’의 국장 생존기가 시작됐다.`}):last],'첫 매매 후');
  tutFinish(res,false)}
