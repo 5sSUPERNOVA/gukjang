@@ -243,6 +243,9 @@ body.ingame #topStat{display:none}
 .floor{height:10px}
 #dailyState{word-break:keep-all}
 .ach .rb{font-style:normal;display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:11px;line-height:17px;font-weight:700;color:#fff;background:var(--rc);vertical-align:1px}
+.ach .lv{font-style:normal;display:inline-block;margin-left:5px;padding:0 6px;border-radius:5px;font-size:11px;line-height:15px;font-weight:700;color:var(--ink2);background:var(--soft);border:1px solid var(--line);vertical-align:1px}
+.achv{margin-top:12px}.achmore{justify-self:end;min-height:34px;padding:0 12px;font-size:13.5px}.achd{margin:2px 0 0}
+.ach-h .rd{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rc);margin-right:6px;vertical-align:1px}
 .achx{margin:10px 0 0}
 .achn{margin-top:12px;padding:10px;border-radius:14px;background:var(--soft)}.achn .ach-h{margin:0 0 0 2px}.achn .achs{margin-top:8px}.achn .ach{background:var(--paper)}
 .seab{margin-top:12px;padding:10px;border-radius:14px;border:1.5px solid #0f9d8a55}.seab .ach-h{margin:0 0 0 2px}.seab .achs{margin-top:8px}.seab .ach-h+.achs+.seago{margin-top:8px}.seab .seago{display:block;margin:8px 0 0 auto}.seab .ach-h:not(:first-child){margin-top:12px}
@@ -1207,7 +1210,8 @@ const CHARS={   // 개미 캐릭터: 잔고가 쌓일수록 살 수 있어요(�
   fx:'<g fill="#ffd24a" stroke="#c78d00" stroke-width="1"><path class="tw" d="M16 35L19.1 42.9L27 46L19.1 49.1L16 57L12.9 49.1L5 46L12.9 42.9Z"/><path class="tw" d="M142 79L144.5 85.5L151 88L144.5 90.5L142 97L139.5 90.5L133 88L139.5 85.5Z"/><path class="tw" d="M28 123L30.0 128.0L35 130L30.0 132.0L28 137L26.0 132.0L21 130L26.0 128.0Z"/><path class="tw" d="M130 14L132.2 19.8L138 22L132.2 24.2L130 30L127.8 24.2L122 22L127.8 19.8Z"/></g>'}};
 const SLOTN={head:'머리',eyes:'눈',neck:'목',back:'등',aura:'후광'};   // 꾸미기 자리: 자리마다 하나씩 입어요
 const ACC={tie:{nm:'빨간 넥타이',pr:1000000,slot:'neck'},glasses:{nm:'뿔테 안경',pr:1500000,slot:'eyes'},party:{nm:'파티 고깔',pr:1500000,slot:'head'},helmet:{nm:'존버 안전모',pr:2000000,slot:'head'},bowtie:{nm:'나비넥타이',pr:3000000,slot:'neck'},shades:{nm:'슈퍼개미 선글라스',pr:5000000,slot:'eyes'},scarf:{nm:'줄무늬 목도리',pr:8000000,slot:'neck'},heart:{nm:'하트 안경',pr:8000000,slot:'eyes'},crown:{nm:'상위 1% 왕관',pr:20000000,slot:'head'},monocle:{nm:'외눈 안경',pr:1e8,slot:'eyes'},pearl:{nm:'진주 목걸이',pr:5e8,slot:'neck'},goldtie:{nm:'황금 넥타이',pr:1e9,slot:'neck'},goldw:{nm:'황금 날개',pr:1e10,slot:'back'},money:{nm:'돈벼락',pr:1e11,slot:'aura'},
- medal:{nm:'생존 메달',pr:-1,slot:'neck',ach:'surv30'},band:{nm:'필승 머리띠',pr:-1,slot:'head',ach:'r100'},bull:{nm:'황소 뿔',pr:-1,slot:'head',ach:'moon'},bear:{nm:'곰돌이 귀',pr:-1,slot:'head',ach:'short2'},angel:{nm:'천사 날개',pr:-1,slot:'back',ach:'sl10'},grad:{nm:'국장 학사모',pr:-1,slot:'head',ach:'seenAll'},jet:{nm:'로켓 배낭',pr:-1,slot:'back',ach:'mars'},bolt:{nm:'번개 오라',pr:-1,slot:'aura',ach:'ws10'},phoenix:{nm:'불사조 날개',pr:-1,slot:'back',ach:'surv100'},dia:{nm:'다이아 목걸이',pr:-1,slot:'neck',ach:'b1j'},rainbow:{nm:'무지개 오라',pr:-1,slot:'aura',ach:'col30'}};   // pr -1 은 업적 보상(상점에서 못 삼)
+ medal:{nm:'생존 메달',pr:-1,slot:'neck',ach:'surv30'},band:{nm:'필승 머리띠',pr:-1,slot:'head',ach:'r100'},bull:{nm:'황소 뿔',pr:-1,slot:'head',ach:'moon'},bear:{nm:'곰돌이 귀',pr:-1,slot:'head',ach:'short2'},angel:{nm:'천사 날개',pr:-1,slot:'back',ach:'sl10'},grad:{nm:'국장 학사모',pr:-1,slot:'head',ach:'seenAll'},jet:{nm:'로켓 배낭',pr:-1,slot:'back',ach:'mars'},bolt:{nm:'번개 오라',pr:-1,slot:'aura',ach:'ws10'},phoenix:{nm:'불사조 날개',pr:-1,slot:'back',ach:'surv100'},dia:{nm:'다이아 목걸이',pr:-1,slot:'neck',ach:'b1j'},rainbow:{nm:'무지개 오라',pr:-1,slot:'aura',ach:'col30'},
+ flag:{nm:'정복자 깃발',pr:-1,slot:'back',ach:'win1000'},laurel:{nm:'생존왕 월계관',pr:-1,slot:'head',ach:'surv300'},spot:{nm:'1등 스포트라이트',pr:-1,slot:'aura',ach:'dcrown'},hud:{nm:'시세 고글',pr:-1,slot:'eyes',ach:'plan100'},pass:{nm:'객장 출입증',pr:-1,slot:'neck',ach:'att365'}};   // pr -1 은 업적 보상(상점에서 못 삼)
 /* 메뉴 > 규칙에 보이는 자주 쓰는 말 (나머지는 사이트 용어 사전, 화면 점선 낱말 풀이는 GLOS 전체를 써요) */
 const GCORE=['롱','숏','걸 돈 (증거금)','굴리는 돈 (포지션)','레버리지','청산가 · 강제청산','평가손익','지금 정리','절반 정리','추가 증거금','손절 · 익절 선','물타기 · 불타기'];
 const GLOS=[   // 용어 사전: 메뉴 > 규칙, 점선 밑줄 낱말을 누르면 토스트로
@@ -1242,7 +1246,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- state ---------- */
 const KEY='gukjang-v1';   // 개발용은 저장 기록을 따로 써서, 같은 사이트에 올려도 공개용 게임 기록과 안 섞여요(처음 열 때만 공개용 기록을 복사해 와요)
-const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0,md:{},mg:{}},sttl:{},seah:{}});   // sea.md: 이달 오늘의 차트 결과(시즌 미션용), sea.mg: 받은 미션, seah: 끝난 시즌 기록   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
+const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],rkc:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0,md:{},mg:{}},sttl:{},seah:{}});   // sea.md: 이달 오늘의 차트 결과(시즌 미션용), sea.mg: 받은 미션, seah: 끝난 시즌 기록   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
 let S=fresh(),NOSAVE=0;   // NOSAVE: 서버 기록을 불러와 새로 여는 동안은 저장하지 않아요
 const AKEY='gukjang-acct';   // 계정 연동 토큰(이 기기에만)
 let ACCT=(()=>{try{const a=JSON.parse(localStorage.getItem(AKEY)||'null');return a&&typeof a.tok==='string'&&/^u[0-9a-f]{31}$/.test(a.a||'')?a:null}catch(e){return null}})();
@@ -1251,6 +1255,11 @@ function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(
  {const F=fresh();for(const k in F){const f=F[k],v=S[k];if(Array.isArray(f)?!Array.isArray(v):f&&typeof f==='object'&&(!v||typeof v!=='object'||Array.isArray(v)))S[k]=f}for(const k of ['skin','acc','char'])if(!Array.isArray(S.own[k]))S.own[k]=F.own[k].slice();if(!Array.isArray(S.eq.acc))S.eq.acc=[];
   if(typeof S.nn!=='string'||S.nn.length>16)S.nn='';   // 직접 정한 닉네임(서버가 맡아 준 이름만 들어가요)
   const b=+S.bal;S.bal=Number.isFinite(b)?Math.max(0,b):SEED;const k=+S.att.streak;S.att.streak=Number.isFinite(k)&&k>0?Math.floor(k):0}   // 깨진 값(모양이 다른 칸, 글자, 음수)은 정리해요
+ if(!S.st.am){const st=S.st,a=S.ach||{};st.am=1;   // 12/20 업적 110개 더: 예전부터 하던 사람의 새 기록 칸을 아는 만큼 채워요(나머지는 이번 판부터 세요)
+  st.wsMax=Math.max(st.wsMax||0,st.ws||0,a.ws10?10:a.ws5?5:a.ws3?3:0);const H=(Array.isArray(S.hist)?S.hist:[]).filter(h=>h&&!h.w&&h.dir),yw=st.yrW&&typeof st.yrW==='object'?st.yrW:(st.yrW={});
+  st.maxPnl=Math.max(st.maxPnl||0,st.bestR&&st.bestR.pnl>0?st.bestR.pnl:0,...H.map(h=>+h.pnl||0));st.l1W=Math.max(st.l1W||0,H.filter(h=>h.lev===1&&h.pnl>0).length);H.forEach(h=>{if(h.pnl>0&&h.d>0)yw[new Date(h.d*864e5).getUTCFullYear()]=1});
+  for(const [c,k] of [['luN','limup'],['ldN','limdn'],['topN','top'],['awN','avgW'],['afN','avgF'],['lockN','locked'],['calmN','calm'],['ddbN','ddb']])if(a[k]&&!st[c])st[c]=1;
+  S.att.tot=Math.max(+S.att.tot||0,S.att.streak||0)}
  if(!Array.isArray(S.rkq))S.rkq=[];if(S.daily&&S.daily.sub){if(!S.rkq.some(x=>x.day===S.daily.day))S.rkq.push({day:S.daily.day,b:S.daily.sub,n:0,at:0});delete S.daily.sub}}   // 예전 판(S.daily.sub)은 보낼 목록으로 옮겨요
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,150)}
 function saveNow(){clearTimeout(saveT);saveT=0;if(NOSAVE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(ACCT&&cloudFP()!==ACCT.fp)cloudSoon()}   // 계정을 연동했으면 잠시 뒤 서버에도 맡겨요
@@ -1331,6 +1340,11 @@ function antSVG(o){o=o||{};const m=o.mood||'n',role=o.role||'',acc=o.acc||(role?
   jet:'<g stroke="#6b7080" stroke-width="2"><rect x="41" y="78" width="15" height="38" rx="7.5" fill="#d3d6de"/><rect x="104" y="78" width="15" height="38" rx="7.5" fill="#d3d6de"/></g><rect x="41" y="89" width="15" height="5" fill="#e5323b"/><rect x="104" y="89" width="15" height="5" fill="#e5323b"/><path d="M43.5 115 Q48.5 133 48.5 142 Q50.5 132 53.5 115 Z M106.5 115 Q111.5 133 111.5 142 Q113.5 132 116.5 115 Z" fill="#ff8a1f"/><path d="M46 115 Q48.5 125 48.8 131 Q50.5 125 51 115 Z M109 115 Q111.5 125 111.8 131 Q113.5 125 114 115 Z" fill="#ffe14d"/>',
   bolt:'<circle cx="80" cy="92" r="72" fill="#7fc4ff" opacity=".15"/><circle cx="80" cy="92" r="56" fill="#7fc4ff" opacity=".13"/><g fill="#ffd24a" stroke="#e0a100" stroke-width="1.2" stroke-linejoin="round"><path d="M24 30 l9 0 -5 10 7 0 -14 18 4 -12 -6 0 z"/><path d="M130 26 l9 0 -5 10 7 0 -14 18 4 -12 -6 0 z"/><path d="M12 98 l8 0 -4.5 9 6 0 -12.5 16 3.5 -11 -5.5 0 z"/><path d="M140 94 l8 0 -4.5 9 6 0 -12.5 16 3.5 -11 -5.5 0 z"/></g>',
   rainbow:'<g fill="none" stroke-width="6" opacity=".5" stroke-linecap="round"><path d="M6 104 A74 74 0 0 1 154 104" stroke="#e5323b"/><path d="M12 104 A68 68 0 0 1 148 104" stroke="#ff8a1f"/><path d="M18 104 A62 62 0 0 1 142 104" stroke="#ffd24a"/><path d="M24 104 A56 56 0 0 1 136 104" stroke="#5bbf5b"/><path d="M30 104 A50 50 0 0 1 130 104" stroke="#1d6fe6"/><path d="M36 104 A44 44 0 0 1 124 104" stroke="#8b3dff"/></g>',
+  flag:'<path d="M40 150 V12" stroke="#7a5a2e" stroke-width="3.2" stroke-linecap="round"/><circle cx="40" cy="9.5" r="3.2" fill="#f0b40f" stroke="#c78d00" stroke-width="1"/><path d="M38.5 13 Q24 8 6 14 L6 37 Q24 31 38.5 36 Z" fill="#e5323b" stroke="#b8212a" stroke-width="1.4" stroke-linejoin="round"/><text x="22.5" y="29" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" font-family="Pretendard Variable,sans-serif">정복</text>',
+  laurel:'<path d="M55 37 Q58 18 80 13 Q102 18 105 37" fill="none" stroke="#c78d00" stroke-width="1.6"/><g fill="#5bbf5b" stroke="#2e8b45" stroke-width="1"><ellipse cx="56" cy="33" rx="6.5" ry="3.2" transform="rotate(-68 56 33)"/><ellipse cx="59" cy="24.5" rx="6.5" ry="3.2" transform="rotate(-48 59 24.5)"/><ellipse cx="65.5" cy="18" rx="6.5" ry="3.2" transform="rotate(-28 65.5 18)"/><ellipse cx="73.5" cy="14.5" rx="6" ry="3" transform="rotate(-10 73.5 14.5)"/><ellipse cx="104" cy="33" rx="6.5" ry="3.2" transform="rotate(68 104 33)"/><ellipse cx="101" cy="24.5" rx="6.5" ry="3.2" transform="rotate(48 101 24.5)"/><ellipse cx="94.5" cy="18" rx="6.5" ry="3.2" transform="rotate(28 94.5 18)"/><ellipse cx="86.5" cy="14.5" rx="6" ry="3" transform="rotate(10 86.5 14.5)"/></g><circle cx="80" cy="13" r="2.8" fill="#f0b40f" stroke="#c78d00" stroke-width="1"/>',
+  spot:'<path d="M64 -6 H96 L152 162 H8 Z" fill="#ffe27a" opacity=".42"/><path d="M72 -6 H88 L120 162 H40 Z" fill="#fff4c2" opacity=".6"/><ellipse cx="80" cy="159" rx="62" ry="9" fill="#ffd24a" opacity=".5"/><g fill="#ffc21a"><path d="M20 40 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M138 54 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z"/><path d="M128 16 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3z"/></g>',
+  hud:'<path d="M58 44 L51 41 M102 44 L109 41" stroke="#14a58a" stroke-width="2.4" stroke-linecap="round"/><rect x="57" y="35" width="46" height="21" rx="10.5" fill="#36e0c2" fill-opacity=".38" stroke="#14a58a" stroke-width="2.2"/><polyline points="62,51 69,47 74,49 81,42 88,44 96,38" fill="none" stroke="#e5323b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="96" cy="38" r="1.8" fill="#e5323b"/>',
+  pass:'<path d="M66 75 L76 91 M94 75 L84 91" stroke="#1d6fe6" stroke-width="3" stroke-linecap="round"/><rect x="69" y="89" width="22" height="27" rx="3" fill="#fff" stroke="#1d6fe6" stroke-width="1.6"/><path d="M69 92 a3 3 0 0 1 3 -3 h16 a3 3 0 0 1 3 3 v5 h-22 z" fill="#1d6fe6"/><text x="80" y="95.6" text-anchor="middle" font-size="5.4" font-weight="800" fill="#fff" font-family="Pretendard Variable,sans-serif">PASS</text><circle cx="80" cy="104" r="4.2" fill="#2b1b14"/><rect x="73.5" y="110" width="13" height="2.2" rx="1.1" fill="#c9d3e6"/>',
   money:'<circle cx="80" cy="92" r="70" fill="#5bbf5b" opacity=".1"/><g stroke="#2e7d32" stroke-width="1.3" fill="#86d27a"><g transform="translate(8 30) rotate(-22)"><rect width="24" height="13" rx="2"/><circle cx="12" cy="6.5" r="3.3" fill="none"/></g><g transform="translate(124 16) rotate(18)"><rect width="24" height="13" rx="2"/><circle cx="12" cy="6.5" r="3.3" fill="none"/></g><g transform="translate(2 80) rotate(12)"><rect width="24" height="13" rx="2"/><circle cx="12" cy="6.5" r="3.3" fill="none"/></g><g transform="translate(134 72) rotate(-14)"><rect width="24" height="13" rx="2"/><circle cx="12" cy="6.5" r="3.3" fill="none"/></g><g transform="translate(12 124) rotate(24)"><rect width="24" height="13" rx="2"/><circle cx="12" cy="6.5" r="3.3" fill="none"/></g><g transform="translate(128 122) rotate(-24)"><rect width="24" height="13" rx="2"/><circle cx="12" cy="6.5" r="3.3" fill="none"/></g></g><g fill="#f0b40f" stroke="#c78d00" stroke-width="1.3"><circle cx="36" cy="12" r="4.6"/><circle cx="122" cy="46" r="4.6"/><circle cx="26" cy="102" r="4.6"/><circle cx="148" cy="98" r="4.6"/></g>'};
  const SZ={aura:0,back:1,neck:2,head:3,eyes:4},lay=z=>acc.filter(k=>A[k]&&ACC[k]&&SZ[ACC[k].slot]===z).map(k=>A[k]).join(''),FRT=lay(2)+lay(3)+lay(4),bk=acc.find(k=>A[k]&&ACC[k]&&ACC[k].slot==='back'),bs=bk&&BKW0[bk]?Math.min(1,(o.bkw||BKW)/BKW0[bk]):1,
   BCK=bk?(bs<1?`<g transform="translate(80 92) scale(${bs.toFixed(3)}) translate(-80 -92)">${A[bk]}</g>`:A[bk]):'',AUR=o.clipTop&&lay(0)?`<g clip-path="url(#${id}k)">${lay(0)}</g>`:lay(0);   // 등 장식은 개미 팔 너비 안으로 줄여 그리고(BKW), 로비에서는 후광이 시세판 위로 넘치지 않게 잘라요   // 후광은 맨 뒤, 등 장식은 몸 뒤, 나머지는 얼굴 위
@@ -1549,7 +1563,7 @@ const liveQ=k=>{const q=LQ[k];return q&&Date.now()-q.t<180000?q:null};
 
 /* lobby */
 let boardT=0,tvT=0;
-let LDAY=0;function lobby(){roll();seaRoll();seaClaim();seaPoll();topBar();const t=todayKey();LDAY=t;
+let LDAY=0;function lobby(){roll();seaRoll();seaClaim();seaPoll();rkCnt();achSweep();topBar();const t=todayKey();LDAY=t;
  $('#dailyNo').textContent=dayLbl(t);$('#dailyNew').hidden=!newScen(t);
  const dr=S.daily.day===t?S.daily.res:null,dk=()=>{if(!dr&&guestDay()){$('#dailyState').textContent=gdState();return}const rk=S.daily.day===t&&S.daily.rk,me=rk&&rk.me;$('#dailyState').textContent=dr?`완료: ${dr.watch?'관망':dr.liq?'강제청산':pct(dr.roi)}${me&&me.rank?` · ${fi(me.rank)}등${me.rank1?`(1배 ${fi(me.rank1)}등)`:''} / ${fi(rk.ranked)}명`:''}. 결과를 공유해 보세요`:`모두 같은 차트로 하루 한 번 · 완료하면 +${man(dailyAmt()).replace(/ /g,'\u00a0')}`};dk();rkFlush().then(dk);
  gateUI();
@@ -1837,11 +1851,11 @@ function finish(){const s=R.s;R.phase='done';delete S.open;const lastI=R.e+P-1;
  if(R.mode==='tut'){R.res=res;setTimeout(()=>{if(R.goLobby||!TUT.on){tutAbort();return}result(res)},R.fast?0:700);return}   // 튜토리얼 결과는 직접 '계속'을 눌러 넘겨요
  if(R.dir){S.bal=Math.max(0,Math.round(S.bal+d))}   // 빠른 매매와 오늘의 차트 모두 손익이 내 계좌에 들어가요
  if(R.dir&&S.reb>0){S.reb--;R.rebEnd=!S.reb}   // 재기 기간은 포지션을 잡은 판만 세요
- if(R.mode==='daily'){res.bonus=dailyAmt();S.daily={day:R.dk,res};S.bal+=res.bonus;if(rkOn()&&R.scen)rkQueue(R.dk,{v:1,day:R.dk,scen:R.scen.id,dir:R.dir,lev:R.dir?R.lev:0,acts:R.log.slice(),dev:devId(),nk:S.nk||0,roi:R.dir?r:null})}   // 순위표에 올릴 매매 기록(받을 때까지 보낼 목록에 남아요)
+ if(R.mode==='daily'){const od=S.daily;if(od&&od.day!==R.dk&&od.res&&od.res.dir&&!od.cnt)rkcAdd(od);res.bonus=dailyAmt();S.daily={day:R.dk,res};S.bal+=res.bonus;if(rkOn()&&R.scen)rkQueue(R.dk,{v:1,day:R.dk,scen:R.scen.id,dir:R.dir,lev:R.dir?R.lev:0,acts:R.log.slice(),dev:devId(),nk:S.nk||0,roi:R.dir?r:null})}   // 순위표에 올릴 매매 기록(받을 때까지 보낼 목록에 남아요)
  if(R.mode==='gday'){res.bonus=dailyAmt();S.gday={day:R.pd||todayKey(),gk:R.dk,res};S.bal+=res.bonus}   // 손님 지난 차트: 완료 보상은 같고, 순위표엔 안 올려요(결과 화면에서 '그날 했으면 몇 등'만 물어봐요)
  if(R.mode==='daily'){const dm=monKey(R.dk),sa=S.sea;if(sa.m!==dm)seaRoll();const n=sa.m===dm?++sa.n:sa.pm===dm?++sa.pn:0,k='s'+dm+'a';if(n&&sa.m!==dm&&!sa.pend&&dm===prevMon(sa.m))sa.pend=dm;if(n>=stNeed(dm)&&seaGrant(k))R.seaNew=k;if(sa.m===dm){const md=sa.md||(sa.md={});if(!md[R.dk])md[R.dk]={dir:R.dir,lev:R.dir?R.lev:0,roi:R.dir?r:0,liq:!!R.liq,sl:!!(R.sl||R.tp),half:!!R.used.half};R.misNew=misCheck()}}   // 시즌 미션은 이달 결과로 세요. 월 시즌 개근 개미: 그 달 오늘의 차트를 끝낸 날 수. 자정을 넘겨 끝내도 판을 시작한 달로 세요(서버 시즌 점수와 같게)
  ops('g:fin:'+R.mode);if(R.watch)ops('g:watch:'+R.mode);else if(R.dir){ops('g:pos:'+R.mode);ops(`g:lev:${R.mode}:${R.lev}`);if(R.liq)ops('g:liq:'+R.mode);if(d>0)ops('g:win:'+R.mode)}   // 익명 운영 통계(하루 합계만)
- const st=S.st;st.played++;if(R.watch)st.watch++;else{st.ws=d>0?(st.ws||0)+1:0;res.ws=st.ws;if(d>0)st.win++;if(R.liq)st.liq++;st.best=st.best==null?r:Math.max(st.best,r);st.worst=st.worst==null?r:Math.min(st.worst,r);st.pnl+=d}
+ const st=S.st;st.played++;if(R.watch)st.watch++;else{st.ws=d>0?(st.ws||0)+1:0;res.ws=st.ws;st.wsMax=Math.max(st.wsMax||0,st.ws);if(d>0)st.win++;if(R.liq)st.liq++;st.best=st.best==null?r:Math.max(st.best,r);st.worst=st.worst==null?r:Math.min(st.worst,r);st.pnl+=d}
  st.rt++;if(hit)st.rh++;st.maxBal=Math.max(st.maxBal,S.bal);
  if(R.dir){res.survPrev=st.surv||0;st.surv=R.liq?0:(st.surv||0)+1;st.survMax=Math.max(st.survMax||0,st.surv);res.surv=st.surv;if(d>0&&(R.rumor.d>0)!==(R.dir>0))st.contra=(st.contra||0)+1;   // 청산 없이 이어 간 판, 지라시와 반대로 가서 번 판
   if(!st.bestR||r>st.bestR.roi)st.bestR={n:R.scen&&R.scen.nm||s.name,d:s.d[R.e],ti:R.scen?R.scen.t:'',dir:R.dir,lev:R.lev,roi:r,pnl:d,mode:R.mode,dk:isDly(R.mode)?R.dk:0}}
@@ -1849,6 +1863,13 @@ function finish(){const s=R.s;R.phase='done';delete S.open;const lastI=R.e+P-1;
  if(R.dir){if(d>0&&R.dir<0)st.shortW=(st.shortW||0)+1;if(R.used.half&&d>0)st.halfN=(st.halfN||0)+1;if(R.auto==='tp')st.tpN=(st.tpN||0)+1;res.avg=R.avgW||null;res.avgEsc=R.avgW==='물타기'&&R.out&&!R.auto&&!R.liq&&d>R.avgPnl;   // 물타기 탈출: 물타기 때보다 손실을 줄여 직접 정리
   const end=R.out||R.liq?R.e+Math.min(R.exK,P-1)-1:lastI;if(s.lim)for(let i=Math.max(1,R.e);i<=end;i++){const ch=chg(s,i);if(R.dir>0&&ch>=.29)res.limUp=true;if(R.dir<0&&ch<=-.29)res.limDn=true}   // 상한가·하한가 마감을 들고 있었는지
   if(R.out&&!R.auto&&!R.liq&&!R.left&&d>0&&R.exK<=P-6){let ok=true;for(let i=R.e+R.exK+1;i<=lastI;i++)if(R.dir>0?s.h[i]>R.exP:s.l[i]<R.exP){ok=false;break}res.top=ok}}   // 꼭지 정리: 직접 정리한 뒤 남은 날에 더 좋은 값이 없었는지
+ {const w=d>0;st.wst=R.watch?(st.wst||0)+1:R.dir?0:(st.wst||0);res.bal0=R.bal0!=null?R.bal0:null;   // 12/20 업적 110개 더: 새로 세는 기록(관망 연속, 강제청산 연속, 5배 이상 생존, 낸 수수료, 한 판 최고 수익, 상품·해마다 수익, 손절·익절 둘 다, 물타기 탈출·불타기, 상한가·하한가, 꼭지, 막힌 날, 서킷브레이커)
+  if(R.dir){const lv=R.lev,kw=st.kindW||(st.kindW={}),yw=st.yrW||(st.yrW={});st.lst=R.liq?(st.lst||0)+1:0;st.hs=R.liq?0:lv>=5?(st.hs||0)+1:(st.hs||0);st.hsMax=Math.max(st.hsMax||0,st.hs);st.feeT=(st.feeT||0)+(+R.fees||0);if(d>(st.maxPnl||0))st.maxPnl=d;
+   if(w){if(lv===1)st.l1W=(st.l1W||0)+1;kw[s.kind]=1;yw[new Date(s.d[R.e]*864e5).getUTCFullYear()]=1;if(R.sl!=null&&R.tp!=null)st.planN=(st.planN||0)+1;if(R.avgW==='불타기')st.afN=(st.afN||0)+1}
+   if(res.avgEsc)st.awN=(st.awN||0)+1;if(res.limUp)st.luN=(st.luN||0)+1;if(res.limDn)st.ldN=(st.ldN||0)+1;if(res.top)st.topN=(st.topN||0)+1;if(!R.liq&&R.blockedSeen)st.lockN=(st.lockN||0)+1;
+   const cb=cbSet(s),hi=R.out||R.liq?R.e+Math.min(R.exK,P-1):lastI;if(cb)for(let i=R.e;i<=hi;i++)if(cb.has(s.d[i])){res.cbSeen=true;break}   // 서킷브레이커 날을 들고 있었는지
+   res.q1=!!(R.out&&!R.auto&&!R.liq&&!R.left&&R.exK<=1)}   // 들어간 뒤 캔들 2개 안에 직접 정리
+  else if(R.watch&&Math.abs(ret)>=.3)st.calmN=(st.calmN||0)+1}
  st.seen=st.seen||Object.fromEntries((S.recent||[]).map(x=>[x,1]));if(R.scen)st.seen[R.scen.id]=1;   // 겪어 본 사건 차트
  S.bh.push(Math.round(S.bal));if(S.bh.length>200)S.bh.splice(0,S.bh.length-200);   // 기록 창 잔고 그래프
  if(R.auto==='sl'&&R.dir){res.alt=stSim(s,R.e,R.dir,R.lev,R.log.filter(x=>x.a!=='sl'&&x.a!=='tp'));if(res.alt.roi<r)st.slN=(st.slN||0)+1}
@@ -1976,7 +1997,7 @@ function attModal(auto){const st=attState(),a=S.att,b0=netW();const cur=st.claim
 <p class="atsum"><b>${G.nm}</b> 등급, 하루 기본 ${man(G.base)}, ${wk?`연속 출석 보너스 +${wk*10}%`:'연속 출석 2주째부터 보너스 +10%'}</p>
 <div class="ask"><h3>출석 보상 스킨 <small>상점에서는 못 사요 · 눌러서 미리보기</small></h3><div id="askL">${attSkCards(have,!st.claimed&&!st.broken)}</div></div>
 <details class="agt"><summary>등급과 규칙</summary>${nx?`<div class="agn"><div><span>다음 등급 <b>${nx.nm}</b> · 순자산 ${man(nx.min)}부터 하루 ${man(nx.base)}</span><span class="num">${man(nx.min-b0)} 남음</span></div><i class="gp"><i style="width:${gp.toFixed(1)}%"></i></i></div>`:'<p class="sm">최고 등급이에요. 개미 왕국의 꼭대기에 올랐어요.</p>'}<p class="sm">등급은 보상을 받는 순간의 순자산(잔고 + 산 아이템 값, 지금 ${man(b0)})으로 정해져요. 아이템을 사도 등급은 내려가지 않아요. 1·2일차는 기본 보상, 3·4일차 1.5배, 5·6일차 2배, 7일차는 6배예요. 연속 출석이 이어지면 2주째부터 주마다 10%씩, 최대 50%까지 더 붙어요. 날마다 패턴 분석기 이용권 1장도 생겨요. 연속 출석 ${ATTSK.map(r=>r.at).join('·')}일을 처음 채우는 날에는 출석 보상 스킨(${ATTSK.map(r=>SKINS[r.k].nm).join('·')})을 하나씩 받아요. 연속 출석이 끊겨도 받은 스킨은 그대로예요.</p><table><tr><th>등급</th><th>순자산</th><th>하루 기본</th><th>7일차</th></tr>${ATTG.map((x,i)=>`<tr${i===g?' class="me"':''}><td>${x.nm}</td><td>${x.min?shortW(x.min)+' 이상':'1억 미만'}</td><td>${shortW(x.base)}</td><td>${shortW(x.base*6)}</td></tr>`).join('')}</table></details>`,()=>{if(PREV){PREV=null;applySkin()}if(!$('#lobby').hidden)lobby()});
- const go=keep=>{const t=todayKey();if(S.att.last>=t)return;const ns=st.broken&&!keep?1:a.streak+1,reach=Math.max(ns,a.streak||0);a.streak=ns;a.last=t;if(keep)a.ins=t;const di=((ns-1)%7)+1,g2=attG(b0),rw=attAmt(di,ns,b0),up=g2>(a.g||0);a.g=g2;S.bal+=rw;S.an.t++;const sk=ATTSK.filter(r=>reach>=r.at&&!S.own.skin.includes(r.k));sk.forEach(r=>S.own.skin.push(r.k));save();
+ const go=keep=>{const t=todayKey();if(S.att.last>=t)return;const ns=st.broken&&!keep?1:a.streak+1,reach=Math.max(ns,a.streak||0);a.streak=ns;a.last=t;if(keep)a.ins=t;const di=((ns-1)%7)+1,g2=attG(b0),rw=attAmt(di,ns,b0),up=g2>(a.g||0);a.g=g2;S.bal+=rw;S.an.t++;const sk=ATTSK.filter(r=>reach>=r.at&&!S.own.skin.includes(r.k));sk.forEach(r=>S.own.skin.push(r.k));a.tot=Math.max((+a.tot||0)+1,ns);save();setTimeout(achSweep,1600);
   $('#dn b').textContent=ns+'일';
   const wkEl=$('#sheet .week');if(!wkEl)return;const cl=wkEl.querySelector(`[data-day="${di}"]`);
   wkEl.querySelectorAll('[data-day]').forEach(c=>{const d=+c.dataset.day;c.classList.remove('now');{const rw=c.querySelector('.rw'),t=shortW(attAmt(d,ns,b0));rw.innerHTML=t+attSkTag(ns-di+d,ns+1);rw.classList.toggle('l',t.length>5)}if(d<di){if(!c.querySelector('.stamp')){c.classList.add('done');c.insertAdjacentHTML('beforeend','<span class="stamp s">출석</span>')}}else{c.classList.remove('done');c.querySelectorAll('.stamp').forEach(x=>x.remove())}});   // 새로 시작하면 지난 도장은 지우고 금액도 다시 계산해요
@@ -2003,7 +2024,7 @@ function ipoModal(){roll();const fr=S.ipo.free,ad=2-S.ipo.ad;
 function untilMidnight(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const t=Math.max(0,m-n),h=Math.floor(t/36e5),mi=Math.floor(t%36e5/6e4);return (h?h+'시간 ':'')+mi+'분'}
 function runIpo(){const nm=pick(IPONAMES),box=$('#ipoBox');box.classList.remove('idle');$('#iFree').disabled=true;$('#iAd').disabled=true;let r=Math.random(),o=IPO[IPO.length-1];for(const x of IPO){if(r<x.p){o=x;break}r-=x.p}
  box.innerHTML=`<div><span>(주)${esc(nm)} 상장 첫날 시초가…</span><br><b class="px">두근두근</b></div>`;sfx.tick(true);
- setTimeout(()=>{const amt=ipoAmt(o.r);S.bal+=amt;save();box.innerHTML=`<div><span>(주)${esc(nm)}</span><br><b class="px" style="color:${o.c==='r'?'#ff6b72':o.c==='b'?'#7fb2ff':'#fff'}">${o.k}!</b><br><span>+${man(amt)}</span></div>`;rewardFX(amt,box,{sub:'(주)'+nm+' '+o.k,big:{'따따블':'🚀','상승 출발':'💵','보합':'🪙','공모가 하회':'🪙'}[o.k],emoji:o.k==='따따블'?['🚀','💵','💰','🪙']:null});if(o.k==='따따블')setTimeout(()=>sfx.win(),300);if(o.k==='따따블'&&achGrant('ddb')){if(achOn())setTimeout(()=>achPop(achTxt('ddb')),1700);else S.achQ=(S.achQ||[]).concat('ddb');save()}
+ setTimeout(()=>{const amt=ipoAmt(o.r);S.bal+=amt;S.st.ipoN=(S.st.ipoN||0)+1;if(o.k==='따따블')S.st.ddbN=(S.st.ddbN||0)+1;save();setTimeout(achSweep,o.k==='따따블'?3600:900);box.innerHTML=`<div><span>(주)${esc(nm)}</span><br><b class="px" style="color:${o.c==='r'?'#ff6b72':o.c==='b'?'#7fb2ff':'#fff'}">${o.k}!</b><br><span>+${man(amt)}</span></div>`;rewardFX(amt,box,{sub:'(주)'+nm+' '+o.k,big:{'따따블':'🚀','상승 출발':'💵','보합':'🪙','공모가 하회':'🪙'}[o.k],emoji:o.k==='따따블'?['🚀','💵','💰','🪙']:null});if(o.k==='따따블')setTimeout(()=>sfx.win(),300);if(o.k==='따따블'&&achGrant('ddb')){if(achOn())setTimeout(()=>achPop(achTxt('ddb')),1700);else S.achQ=(S.achQ||[]).concat('ddb');save()}
   setTimeout(()=>{if(!mOpen)return;const f=$('#iFree'),ia=$('#iAd');if(f){f.disabled=S.ipo.free<=0;f.hidden=S.ipo.free<=0}if(ia){ia.disabled=S.ipo.ad>=2;ia.hidden=S.ipo.free>0;ia.textContent=`${rwPre()}한 번 더 (${2-S.ipo.ad}번 남음)`}lobbyQuiet()},400)},1300)}
 function lobbyQuiet(){$('#ipoDot').hidden=!(ipoOn()&&S.ipo.free>0);$('#ipoDot').textContent=S.ipo.free}
 $('#bIpo').onclick=()=>{if(!ipoOn()){toast(lockMsg('ipo'),'n');return}$('#bIpo').classList.remove('nw');ipoModal()};
@@ -2030,7 +2051,7 @@ function shopModal(tab){tab=['skin','char','acc'].includes(tab)?tab:'skin';const
    if(x.pr>=S.bal*.5&&CONF!==k){CONF=k;shopModal(tab);$('#sheet').scrollTop=y;return}   // 잔고 절반이 넘는 물건은 한 번 더 확인
    CONF=null;S.bal-=x.pr;S.own[tab].push(k);sfx.coin();toast(x.nm+' 구매 완료');if(tab==='char')setTimeout(()=>{popFx('🐜',x.nm,'로비와 결과 화면에 바로 나와요');sfx.win()},250)}
   CONF=null;if(tab==='skin'){S.eq.skin=k;PREV=null;applySkin()}else if(tab==='char')S.eq.char=k;else{const i=S.eq.acc.indexOf(k);if(i>=0&&o)S.eq.acc.splice(i,1);else if(i<0){S.eq.acc=S.eq.acc.filter(x=>!ACC[x]||ACC[x].slot!==ACC[k].slot);S.eq.acc.push(k)}}
-  save();topBar();shopModal(tab);$('#sheet').scrollTop=y;const h=$('#antL');if(h)antMood(h,'n')})}
+  save();topBar();shopModal(tab);$('#sheet').scrollTop=y;const h=$('#antL');if(h)antMood(h,'n');achSweep()})}
 $('#bShop').onclick=()=>{if(!shopOn()){toast(lockMsg('shop'),'n');return}$('#bShop').classList.remove('nw');shopModal()};
 
 /* ---------- 오늘의 차트 순위표 (서버: worker/, README 9단계) ---------- */
@@ -2066,7 +2087,15 @@ function rkPost(q){if(RKP[q.day])return RKP[q.day];
   .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);if(j.tok)acctTok(j.tok);nnSync(j);let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});misRank(q.day,rk);save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
   e=>{const c=rkCode(e);ops('rk:fail:'+c);if(c==='net')rkDiag();if(c==='auth')acctLost();if(RKHARD.includes(c)){S.rkq=S.rkq.filter(x=>x!==q);rkDone(q.day,d=>{d.rkErr=c})}else{q.n++;q.at=Date.now()+RKWAIT[Math.min(q.n,RKWAIT.length)-1]*1000;q.e=c}save();rkTimer();throw new Error(c)})
   .finally(()=>{delete RKP[q.day]})}
-function misRank(day,rk){const md=S.sea&&S.sea.md&&S.sea.md[day],me=rk&&rk.me;if(!md||!me||!me.rank||!rk.ranked||md.p!=null)return;md.p=(me.rank-1)/rk.ranked;md.p1=me.rank1?(me.rank1-1)/rk.ranked:null;const L=misCheck();if(L.length){misToast(L);ttlUI()}}   // 순위가 오면 순위 미션을 세요(나보다 앞선 사람 비율)
+function misRank(day,rk){const md=S.sea&&S.sea.md&&S.sea.md[day],me=rk&&rk.me;if(!md||!me||!me.rank||!rk.ranked||md.p!=null)return;md.p=(me.rank-1)/rk.ranked;md.p1=me.rank1?(me.rank1-1)/rk.ranked:null;const L=misCheck();if(L.length){misToast(L);ttlUI();setTimeout(achSweep,2600)}}   // 순위가 오면 순위 미션을 세요(나보다 앞선 사람 비율)
+/* 오늘의 차트 순위 업적(시즌·순위 갈래): 그날 순위표가 닫힌 뒤(다음 날 새벽 3시) 마지막 순위를 한 번 받아 세요. 받을 때까지 S.rkc에 남겨 두고 로비에 올 때 다시 해 봐요(서버는 35일 뒤 지워요) */
+let RKC=0;
+function rkcAdd(d){const q=Array.isArray(S.rkc)?S.rkc:(S.rkc=[]);if(!q.some(x=>x.day===d.day))q.push({day:d.day,scen:d.res.scen});if(q.length>10)q.splice(0,q.length-10);d.cnt=1}
+function rkCnt(){if(!RKAPI||!rkOn()||RKC)return;const t=todayKey(),d=S.daily;if(d&&d.res&&d.res.dir&&!d.cnt&&d.day<t&&!rkDayOK(d.day)){rkcAdd(d);save()}
+ const q=Array.isArray(S.rkc)?S.rkc:[],x=q.find(y=>y&&y.day<t&&!rkDayOK(y.day));if(!x)return;if(kDiff(x.day,t)>30){S.rkc=q.filter(y=>y!==x);save();return}
+ RKC=1;rkFetch(`${RKAPI}/v1/daily?day=${x.day}&scen=${encodeURIComponent(x.scen||'')}&dev=${whoId()}`).then(j=>{S.rkc=(S.rkc||[]).filter(y=>y.day!==x.day);const me=j.me,n=j.ranked||0,st=S.st;
+  if(me&&me.rank){const b=Math.min(me.rank,me.rank1||me.rank);if(n>=10&&b<=Math.ceil(n*.1))st.dTop=(st.dTop||0)+1;if(n>=10&&b<=3)st.dPod=(st.dPod||0)+1;if(n>=5&&b===1)st.d1=(st.d1||0)+1;if(n>=5&&me.rank===1&&me.rank1===1)st.dBoth=(st.dBoth||0)+1}   // 두 순위표 중 더 좋은 순위로 세요
+  save();achSweep()}).catch(()=>{}).finally(()=>{RKC=0})}
 function rkTimer(){clearTimeout(RKQT);const L=(S.rkq||[]).filter(x=>x.at);if(!L.length||!rkOn())return;RKQT=setTimeout(()=>rkFlush(),Math.max(1000,Math.min(...L.map(x=>x.at))-Date.now()))}
 function rkFlush(now){if(!rkOn())return Promise.resolve();const t=Date.now();
  S.rkq=(S.rkq||[]).filter(q=>{if(q&&q.b&&rkDayOK(q.day))return true;if(q)rkDone(q.day,d=>{if(!d.rk)d.rkErr='off'});return false});save();   // 서버가 받는 날(어제·오늘)이 지난 건 빼요
@@ -2158,7 +2187,7 @@ function seaTier(j){if(!j||!j.me||!j.m)return;const m=j.m,me=j.me,got=[];
   let eq=false;for(let x=3;x<t;x++){const q='s'+m+c+x;if(S.sttl[q]){if(S.eq.title===q)eq=true;delete S.sttl[q]}}
   if(seaGrant(k)){if(eq)S.eq.title=k;got.push(k)}};
  const tA=j.final&&me.ms?6:stTier(me.f||0,m),tB=j.final&&me.ms1?6:stTier(me.f1||0,m);if(tA>tB){up('o',tB);up('r',tA)}else{up('r',tA);up('o',tB)}   // 낮은 등급부터 줘서, 칭호를 직접 고른 적이 없으면 높은 등급을 달아요
- if(got.length){save();ttlUI();got.forEach((k,i)=>setTimeout(()=>toast(`★ 시즌 칭호: ${ttlInfo(k).nm}`,'g'),400+i*2200))}}
+ if(got.length){save();ttlUI();got.forEach((k,i)=>setTimeout(()=>toast(`★ 시즌 칭호: ${ttlInfo(k).nm}`,'g'),400+i*2200));setTimeout(achSweep,400+got.length*2200)}}
 function seaPoll(){if(!rkOn()||SEAP)return;const m=monKey(),c=SEAJ[m];if(c&&Date.now()-c.t<3*3600e3)return;SEAP=1;seaFetch(m).catch(()=>{}).finally(()=>{SEAP=0})}   // 로비에 오면 3시간에 한 번 이달 시즌을 조용히 받아 등급 칭호를 확인해요
 function rkShow(body){const cm=monKey(),pm=prevMon(cm);
  modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}`,()=>{RKM=false});RKM=true;
@@ -2176,70 +2205,188 @@ function seaClaim(){const m=S.sea.pend;if(!m||SEAC||!rkOn())return;SEAC=true;   
 /* records */
 /* 업적·칭호: 등급 t(1 일반, 2 희귀, 3 영웅, 4 전설), 갈래 c. g가 있으면 진행도(pg)가 g에 닿을 때, 없으면 ok(판 결과)가 참일 때 달성. hid는 달성 전엔 이름을 가리는 숨은 업적(힌트), rw는 보상 장식 */
 const RAR=[null,{n:'일반',c:'#8b91a0'},{n:'희귀',c:'#1d6fe6'},{n:'영웅',c:'#8b3dff'},{n:'전설',c:'#d99a00'}];
-const ACAT=[['all','전체'],['win','수익'],['surv','생존'],['skill','기술'],['mkt','국장 경험'],['habit','꾸준함'],['rich','자산'],['hid','숨은 업적']];
+const ACAT=[['all','전체'],['win','수익'],['surv','생존'],['skill','기술'],['mkt','국장 경험'],['habit','꾸준함'],['sea','시즌·순위'],['col','수집'],['rich','자산'],['hid','숨은 업적']];
 const rN=()=>S.st.played-S.st.watch,dN=()=>S.st.dailyN||0,svN=()=>S.st.survMax||0,ctN=()=>S.st.contra||0,atN=()=>S.att.streak||0,seenN=()=>SCEN.filter(x=>S.st.seen&&S.st.seen[x.id]).length,relN=()=>SCEN.filter(relScen).length;
+const stv=k=>()=>S.st[k]||0,wsN=()=>Math.max(S.st.wsMax||0,S.st.ws||0),totN=()=>Math.max(S.att.tot||0,S.att.streak||0);
+const KIND5=['stock','index','future','etf','cmdty'],YRS=[2020,2021,2022,2023,2024,2025,2026],kindN=()=>KIND5.filter(k=>S.st.kindW&&S.st.kindW[k]).length,yrN=()=>YRS.filter(y=>S.st.yrW&&S.st.yrW[y]).length;
+const charN=()=>S.own.char.filter(k=>CHARS[k]).length,skinN=()=>S.own.skin.filter(k=>SKINS[k]).length,accN=()=>S.own.acc.filter(k=>ACC[k]).length,fitN=()=>new Set(S.eq.acc.filter(k=>ACC[k]).map(k=>ACC[k].slot)).size;
+function seaSt(){const o={mx:0,a:0,m:0,both:false,g3:0},r={},q={},g={};for(const k of Object.keys(S.sttl||{})){const x=/^s(\d{6})([ro])([1-6])$/.exec(k);if(x){const t=+x[3];o.mx=Math.max(o.mx,t);if(t>=3){g[x[1]]=1;(x[2]==='r'?r:q)[x[1]]=1}}else if(/^s\d{6}a$/.test(k))o.a++;else if(/^s\d{6}m$/.test(k))o.m++}
+ o.both=Object.keys(r).some(m=>q[m]);o.g3=Object.keys(g).length;return o}   // 시즌 칭호로 세는 업적: 가장 높은 등급, 골드 이상인 달 수, 한 달에 두 순위표 모두 골드, 개근·미션 완주 횟수
+/* s: 같은 줄기(단계 업적). 업적 창에서는 한 칸에 다음 단계만 보여요. x: 판 결과 없이도 셀 수 있어서 상점·출석·공모주·시즌·순위 뒤에도 확인해요(achSweep) */
 const ACH=[
  {k:'first',c:'win',t:1,nm:'새내기 개미',d:'수익을 내고 판을 끝내기',ok:r=>r.dir&&r.pnl>0},
- {k:'safe',c:'win',t:1,nm:'현물파',d:'1배로 +10% 넘게 벌기',ok:r=>r.dir&&r.lev===1&&r.roi>=.1},
- {k:'ws3',c:'win',t:1,nm:'연승 개미',d:'3판 연속 수익',ok:r=>r.ws>=3},
- {k:'short',c:'win',t:1,nm:'하락 베팅러',d:'숏으로 +20% 넘게 벌기',ok:r=>r.dir<0&&r.roi>=.2},
- {k:'rocket',c:'win',t:2,nm:'로켓 탑승',d:'한 판에 +100% 넘게 벌기',ok:r=>r.dir&&r.roi>=1},
- {k:'ws5',c:'win',t:2,nm:'감 잡은 개미',d:'5판 연속 수익',ok:r=>r.ws>=5},
- {k:'shortN',c:'win',t:2,nm:'숏의 달인',d:'숏으로 수익 낸 판 10번',g:10,pg:()=>S.st.shortW||0},
- {k:'value',c:'win',t:4,nm:'가치투자자',d:'1배로 +50% 넘게 벌기',ok:r=>r.dir&&r.lev===1&&r.roi>=.5},
- {k:'moon',c:'win',t:3,nm:'달 착륙',d:'한 판에 +300% 넘게 벌기',ok:r=>r.dir&&r.roi>=3,rw:'bull'},
- {k:'short2',c:'win',t:3,nm:'하락장 사냥꾼',d:'숏으로 +100% 넘게 벌기',ok:r=>r.dir<0&&r.roi>=1,rw:'bear'},
- {k:'mars',c:'win',t:3,nm:'화성 착륙',d:'한 판에 +1,000% 넘게 벌기',ok:r=>r.dir&&r.roi>=10,rw:'jet'},
- {k:'ws10',c:'win',t:3,nm:'신들린 개미',d:'10판 연속 수익',ok:r=>r.ws>=10,rw:'bolt'},
- {k:'surv10',c:'surv',t:1,nm:'버티는 개미',d:'강제청산 없이 10판 이어 가기',g:10,pg:svN},
- {k:'surv30',c:'surv',t:2,nm:'불사조 개미',d:'강제청산 없이 30판 이어 가기',g:30,pg:svN,rw:'medal'},
- {k:'dodge',c:'surv',t:2,nm:'간 큰 개미',d:'증거금이 25% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.25},
- {k:'locked',c:'surv',t:2,nm:'산전수전',d:'거래정지나 점상·점하한가로 막힌 날을 겪고 청산 없이 끝내기',ok:r=>r.dir&&!r.liq&&R&&R.blockedSeen},
- {k:'comeback',c:'surv',t:2,nm:'오뚝이',d:'재기 지원금을 받은 뒤 잔고 1억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e8},
- {k:'surv60',c:'surv',t:4,nm:'철벽 개미',d:'강제청산 없이 60판 이어 가기',g:60,pg:svN},
- {k:'dodge2',c:'surv',t:3,nm:'구사일생',d:'증거금이 10% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.1},
- {k:'surv100',c:'surv',t:4,nm:'불멸의 개미',d:'강제청산 없이 100판 이어 가기',g:100,pg:svN,rw:'phoenix'},
- {k:'comeback2',c:'surv',t:3,nm:'인생 역전',d:'재기 지원금을 받은 뒤 잔고 10억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e9},
- {k:'halfwin',c:'skill',t:1,nm:'반반 개미',d:'절반 정리하고 수익으로 끝내기',ok:r=>r.half&&r.pnl>0},
- {k:'tphit',c:'skill',t:1,nm:'계획형 개미',d:'익절선에서 자동으로 정리하기',ok:r=>r.auto==='tp'},
- {k:'slsave',c:'skill',t:1,nm:'손절 장인',d:'손절선이 더 큰 손실을 막은 판 만들기',ok:r=>r.auto==='sl'&&r.alt&&r.alt.roi<r.roi},
- {k:'contra',c:'skill',t:1,nm:'청개구리',d:'지라시와 반대로 가서 3번 벌기',g:3,pg:ctN},
- {k:'avgW',c:'skill',t:2,nm:'물타기 탈출',d:'물타기를 한 뒤 손실을 줄이고 직접 정리하기',ok:r=>r.avg==='물타기'&&!!r.avgEsc},
- {k:'avgF',c:'skill',t:2,nm:'불타기 장인',d:'수익 중에 더 넣는 불타기를 하고 수익으로 끝내기',ok:r=>r.avg==='불타기'&&r.pnl>0},
- {k:'half10',c:'skill',t:2,nm:'분할 매도의 정석',d:'절반 정리하고 수익 낸 판 10번',g:10,pg:()=>S.st.halfN||0},
- {k:'tp10',c:'skill',t:2,nm:'계획대로 되고 있어',d:'익절선 자동 정리 10번',g:10,pg:()=>S.st.tpN||0},
- {k:'contra10',c:'skill',t:2,nm:'역발상 투자자',d:'지라시와 반대로 가서 10번 벌기',g:10,pg:ctN},
- {k:'top',c:'skill',t:4,nm:'꼭지 정리',d:'수익 중에 직접 정리했는데, 남은 5일 넘게 그보다 좋은 값이 안 나오기',ok:r=>!!r.top},
- {k:'sl10',c:'skill',t:4,nm:'손절의 신',d:'손절선이 더 큰 손실을 막은 판 10번',g:10,pg:()=>S.st.slN||0,rw:'angel'},
- {k:'contra30',c:'skill',t:3,nm:'시장의 반대편',d:'지라시와 반대로 가서 30번 벌기',g:30,pg:ctN},
- {k:'seen10',c:'mkt',t:1,nm:'역사 공부 중',d:'사건 차트 10개 겪기',g:10,pg:seenN},
- {k:'limup',c:'mkt',t:2,nm:'상한가 탑승',d:'롱을 들고 상한가 마감을 맞기',ok:r=>!!r.limUp},
- {k:'limdn',c:'mkt',t:2,nm:'하한가 사냥꾼',d:'숏을 들고 하한가 마감을 맞기',ok:r=>!!r.limDn},
- {k:'calm',c:'mkt',t:2,nm:'폭풍 속 관망',d:'관망한 판의 차트가 20일 동안 30% 넘게 움직이기',ok:r=>r.watch&&Math.abs(r.ret)>=.3},
- {k:'seen20',c:'mkt',t:2,nm:'국장 역사학자',d:'사건 차트 20개 겪기',g:20,pg:seenN},
+ {k:'safe',c:'win',t:1,s:'l1',nm:'현물파',d:'1배로 +10% 넘게 벌기',ok:r=>r.dir&&r.lev===1&&r.roi>=.1},
+ {k:'value',c:'win',t:4,s:'l1',nm:'가치투자자',d:'1배로 +50% 넘게 벌기',ok:r=>r.dir&&r.lev===1&&r.roi>=.5},
+ {k:'l1w10',c:'win',t:2,s:'l1w',nm:'현물 장인',d:'1배로 수익 낸 판 10번',g:10,pg:stv('l1W')},
+ {k:'l1w50',c:'win',t:3,s:'l1w',nm:'현물의 정석',d:'1배로 수익 낸 판 50번',g:50,pg:stv('l1W')},
+ {k:'ws3',c:'win',t:1,s:'ws',nm:'연승 개미',d:'3판 연속 수익',g:3,pg:wsN},
+ {k:'ws5',c:'win',t:2,s:'ws',nm:'감 잡은 개미',d:'5판 연속 수익',g:5,pg:wsN},
+ {k:'ws7',c:'win',t:2,s:'ws',nm:'파죽지세',d:'7판 연속 수익',g:7,pg:wsN},
+ {k:'ws10',c:'win',t:3,s:'ws',nm:'신들린 개미',d:'10판 연속 수익',g:10,pg:wsN,rw:'bolt'},
+ {k:'ws15',c:'win',t:4,s:'ws',nm:'무패 신화',d:'15판 연속 수익',g:15,pg:wsN},
+ {k:'win10',c:'win',t:1,s:'win',nm:'수익의 맛',d:'수익 낸 판 10번',g:10,pg:stv('win')},
+ {k:'win50',c:'win',t:2,s:'win',nm:'익절 맛집',d:'수익 낸 판 50번',g:50,pg:stv('win')},
+ {k:'win200',c:'win',t:3,s:'win',nm:'수익 제조기',d:'수익 낸 판 200번',g:200,pg:stv('win')},
+ {k:'win500',c:'win',t:3,s:'win',nm:'수익 장인',d:'수익 낸 판 500번',g:500,pg:stv('win')},
+ {k:'win1000',c:'win',t:4,s:'win',nm:'국장 정복자',d:'수익 낸 판 1,000번',g:1000,pg:stv('win'),rw:'flag'},
+ {k:'rocket',c:'win',t:2,s:'roi',nm:'로켓 탑승',d:'한 판에 +100% 넘게 벌기',ok:r=>r.dir&&r.roi>=1},
+ {k:'moon',c:'win',t:3,s:'roi',nm:'달 착륙',d:'한 판에 +300% 넘게 벌기',ok:r=>r.dir&&r.roi>=3,rw:'bull'},
+ {k:'mars',c:'win',t:3,s:'roi',nm:'화성 착륙',d:'한 판에 +1,000% 넘게 벌기',ok:r=>r.dir&&r.roi>=10,rw:'jet'},
+ {k:'jupiter',c:'win',t:3,s:'roi',nm:'목성 착륙',d:'한 판에 +2,000% 넘게 벌기',ok:r=>r.dir&&r.roi>=20},
+ {k:'escape',c:'win',t:4,s:'roi',nm:'태양계 탈출',d:'한 판에 +5,000% 넘게 벌기',ok:r=>r.dir&&r.roi>=50},
+ {k:'short',c:'win',t:1,s:'shortr',nm:'하락 베팅러',d:'숏으로 +20% 넘게 벌기',ok:r=>r.dir<0&&r.roi>=.2},
+ {k:'short2',c:'win',t:3,s:'shortr',nm:'하락장 사냥꾼',d:'숏으로 +100% 넘게 벌기',ok:r=>r.dir<0&&r.roi>=1,rw:'bear'},
+ {k:'shortN',c:'win',t:2,s:'shortw',nm:'숏의 달인',d:'숏으로 수익 낸 판 10번',g:10,pg:stv('shortW')},
+ {k:'short30',c:'win',t:3,s:'shortw',nm:'숏 장인',d:'숏으로 수익 낸 판 30번',g:30,pg:stv('shortW')},
+ {k:'short100',c:'win',t:3,s:'shortw',nm:'하락장의 제왕',d:'숏으로 수익 낸 판 100번',g:100,pg:stv('shortW')},
+ {k:'surv10',c:'surv',t:1,s:'surv',nm:'버티는 개미',d:'강제청산 없이 10판 이어 가기',g:10,pg:svN},
+ {k:'surv30',c:'surv',t:2,s:'surv',nm:'불사조 개미',d:'강제청산 없이 30판 이어 가기',g:30,pg:svN,rw:'medal'},
+ {k:'surv60',c:'surv',t:4,s:'surv',nm:'철벽 개미',d:'강제청산 없이 60판 이어 가기',g:60,pg:svN},
+ {k:'surv100',c:'surv',t:4,s:'surv',nm:'불멸의 개미',d:'강제청산 없이 100판 이어 가기',g:100,pg:svN,rw:'phoenix'},
+ {k:'surv150',c:'surv',t:4,s:'surv',nm:'천하무적 개미',d:'강제청산 없이 150판 이어 가기',g:150,pg:svN},
+ {k:'surv200',c:'surv',t:4,s:'surv',nm:'살아 있는 전설',d:'강제청산 없이 200판 이어 가기',g:200,pg:svN},
+ {k:'surv300',c:'surv',t:4,s:'surv',nm:'국장 생존왕',d:'강제청산 없이 300판 이어 가기',g:300,pg:svN,rw:'laurel'},
+ {k:'hs20',c:'surv',t:3,s:'hs',nm:'줄타기 장인',d:'강제청산 없이 5배 이상으로 건 판 20번 이어 가기',g:20,pg:stv('hsMax')},
+ {k:'hs50',c:'surv',t:4,s:'hs',nm:'외줄 타기의 신',d:'강제청산 없이 5배 이상으로 건 판 50번 이어 가기',g:50,pg:stv('hsMax')},
+ {k:'dodge',c:'surv',t:2,s:'dodge',nm:'간 큰 개미',d:'증거금이 25% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.25},
+ {k:'dodge2',c:'surv',t:3,s:'dodge',nm:'구사일생',d:'증거금이 10% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.1},
+ {k:'dodge3',c:'surv',t:4,s:'dodge',nm:'기사회생',d:'증거금이 5% 아래로 줄었다가 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&R&&R.lowG!=null&&R.lowG<.05},
+ {k:'locked',c:'surv',t:2,s:'lock',nm:'산전수전',d:'거래정지나 점상·점하한가로 막힌 날을 겪고 청산 없이 끝내기',ok:r=>r.dir&&!r.liq&&R&&R.blockedSeen},
+ {k:'lock5',c:'surv',t:3,s:'lock',nm:'산전수전 공중전',d:'막힌 날을 겪고 청산 없이 끝낸 판 5번',g:5,pg:stv('lockN')},
+ {k:'cb',c:'surv',t:3,nm:'서킷브레이커 생존자',d:'서킷브레이커가 걸린 날을 들고 버텨서 청산 없이 끝내기',ok:r=>r.dir&&!r.liq&&!!r.cbSeen},
+ {k:'comeback',c:'surv',t:2,s:'cmb',x:1,nm:'오뚝이',d:'재기 지원금을 받은 뒤 잔고 1억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e8},
+ {k:'comeback2',c:'surv',t:3,s:'cmb',x:1,nm:'인생 역전',d:'재기 지원금을 받은 뒤 잔고 10억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e9},
+ {k:'comeback3',c:'surv',t:3,s:'cmb',x:1,nm:'대역전극',d:'재기 지원금을 받은 뒤 잔고 100억 원 만들기',ok:()=>S.st.granted&&S.bal>=1e10},
+ {k:'halfwin',c:'skill',t:1,s:'half',nm:'반반 개미',d:'절반 정리하고 수익으로 끝내기',ok:r=>r.half&&r.pnl>0},
+ {k:'half10',c:'skill',t:2,s:'half',nm:'분할 매도의 정석',d:'절반 정리하고 수익 낸 판 10번',g:10,pg:stv('halfN')},
+ {k:'half30',c:'skill',t:3,s:'half',nm:'분할의 미학',d:'절반 정리하고 수익 낸 판 30번',g:30,pg:stv('halfN')},
+ {k:'half100',c:'skill',t:3,s:'half',nm:'분할 매도 장인',d:'절반 정리하고 수익 낸 판 100번',g:100,pg:stv('halfN')},
+ {k:'tphit',c:'skill',t:1,s:'tp',nm:'계획형 개미',d:'익절선에서 자동으로 정리하기',ok:r=>r.auto==='tp'},
+ {k:'tp10',c:'skill',t:2,s:'tp',nm:'계획대로 되고 있어',d:'익절선 자동 정리 10번',g:10,pg:stv('tpN')},
+ {k:'tp30',c:'skill',t:3,s:'tp',nm:'익절 기계',d:'익절선 자동 정리 30번',g:30,pg:stv('tpN')},
+ {k:'tp100',c:'skill',t:3,s:'tp',nm:'계획의 신',d:'익절선 자동 정리 100번',g:100,pg:stv('tpN')},
+ {k:'slsave',c:'skill',t:1,s:'sl',nm:'손절 장인',d:'손절선이 더 큰 손실을 막은 판 만들기',ok:r=>r.auto==='sl'&&r.alt&&r.alt.roi<r.roi},
+ {k:'sl10',c:'skill',t:4,s:'sl',nm:'손절의 신',d:'손절선이 더 큰 손실을 막은 판 10번',g:10,pg:stv('slN'),rw:'angel'},
+ {k:'sl30',c:'skill',t:4,s:'sl',nm:'손절 철학자',d:'손절선이 더 큰 손실을 막은 판 30번',g:30,pg:stv('slN')},
+ {k:'sl100',c:'skill',t:4,s:'sl',nm:'손절의 화신',d:'손절선이 더 큰 손실을 막은 판 100번',g:100,pg:stv('slN')},
+ {k:'plan30',c:'skill',t:2,s:'plan',nm:'원칙주의자',d:'손절선과 익절선을 둘 다 걸고 수익 낸 판 30번',g:30,pg:stv('planN')},
+ {k:'plan100',c:'skill',t:3,s:'plan',nm:'시스템 트레이더',d:'손절선과 익절선을 둘 다 걸고 수익 낸 판 100번',g:100,pg:stv('planN'),rw:'hud'},
+ {k:'contra',c:'skill',t:1,s:'contra',nm:'청개구리',d:'지라시와 반대로 가서 3번 벌기',g:3,pg:ctN},
+ {k:'contra10',c:'skill',t:2,s:'contra',nm:'역발상 투자자',d:'지라시와 반대로 가서 10번 벌기',g:10,pg:ctN},
+ {k:'contra30',c:'skill',t:3,s:'contra',nm:'시장의 반대편',d:'지라시와 반대로 가서 30번 벌기',g:30,pg:ctN},
+ {k:'contra100',c:'skill',t:3,s:'contra',nm:'역발상의 대가',d:'지라시와 반대로 가서 100번 벌기',g:100,pg:ctN},
+ {k:'avgW',c:'skill',t:2,s:'avgW',nm:'물타기 탈출',d:'물타기를 한 뒤 손실을 줄이고 직접 정리하기',ok:r=>r.avg==='물타기'&&!!r.avgEsc},
+ {k:'avgW10',c:'skill',t:3,s:'avgW',nm:'물타기 탈출 전문가',d:'물타기 탈출 10번',g:10,pg:stv('awN')},
+ {k:'avgF',c:'skill',t:2,s:'avgF',nm:'불타기 장인',d:'수익 중에 더 넣는 불타기를 하고 수익으로 끝내기',ok:r=>r.avg==='불타기'&&r.pnl>0},
+ {k:'avgF10',c:'skill',t:3,s:'avgF',nm:'불타기 전문가',d:'불타기를 하고 수익 낸 판 10번',g:10,pg:stv('afN')},
+ {k:'top',c:'skill',t:4,s:'top',nm:'꼭지 정리',d:'수익 중에 직접 정리했는데, 남은 5일 넘게 그보다 좋은 값이 안 나오기',ok:r=>!!r.top},
+ {k:'top3',c:'skill',t:4,s:'top',nm:'꼭지 감별사',d:'꼭지 정리 3번',g:3,pg:stv('topN')},
+ {k:'seen10',c:'mkt',t:1,s:'seen',nm:'역사 공부 중',d:'사건 차트 10개 겪기',g:10,pg:seenN},
+ {k:'seen20',c:'mkt',t:2,s:'seen',nm:'국장 역사학자',d:'사건 차트 20개 겪기',g:20,pg:seenN},
+ {k:'seen30',c:'mkt',t:2,s:'seen',nm:'국장 덕후',d:'사건 차트 30개 겪기',g:30,pg:seenN},
+ {k:'seen50',c:'mkt',t:3,s:'seen',nm:'국장 박사',d:'사건 차트 50개 겪기',g:50,pg:seenN},
+ {k:'seen75',c:'mkt',t:3,s:'seen',nm:'국장 교수',d:'사건 차트 75개 겪기',g:75,pg:seenN},
+ {k:'seen100',c:'mkt',t:4,s:'seen',nm:'국장 백과사전',d:'사건 차트 100개 겪기',g:100,pg:seenN},
  {k:'seenAll',c:'mkt',t:4,nm:'국장 산증인',d:'지금까지 나온 사건 차트 전부 겪기',g:()=>relN()||999,pg:seenN,rw:'grad'},
+ {k:'limup',c:'mkt',t:2,s:'limup',nm:'상한가 탑승',d:'롱을 들고 상한가 마감을 맞기',ok:r=>!!r.limUp},
+ {k:'limup5',c:'mkt',t:3,s:'limup',nm:'상한가 단골',d:'롱을 들고 상한가 마감을 맞은 판 5번',g:5,pg:stv('luN')},
+ {k:'limdn',c:'mkt',t:2,s:'limdn',nm:'하한가 사냥꾼',d:'숏을 들고 하한가 마감을 맞기',ok:r=>!!r.limDn},
+ {k:'limdn5',c:'mkt',t:3,s:'limdn',nm:'하한가 단골',d:'숏을 들고 하한가 마감을 맞은 판 5번',g:5,pg:stv('ldN')},
+ {k:'calm',c:'mkt',t:2,s:'calm',nm:'폭풍 속 관망',d:'관망한 판의 차트가 20일 동안 30% 넘게 움직이기',ok:r=>r.watch&&Math.abs(r.ret)>=.3},
+ {k:'calm5',c:'mkt',t:3,s:'calm',nm:'태풍의 눈',d:'관망한 판의 차트가 30% 넘게 움직인 판 5번',g:5,pg:stv('calmN')},
+ {k:'kinds',c:'mkt',t:2,nm:'만능 개미',d:'주식·지수·지수선물·원자재 선물 ETF·원자재 다섯 가지로 각각 수익 내기',g:5,pg:kindN},
+ {k:'years',c:'mkt',t:3,nm:'시간 여행자',d:'2020년부터 2026년까지 해마다 그해 차트로 수익 내기',g:7,pg:yrN},
  {k:'x50',c:'mkt',t:3,nm:'50배 생존자',d:'50배로 수익 내고 끝내기. 50배는 메뉴 > 설정의 극한 모드를 켜야 골라요',ok:r=>r.dir&&r.lev>=50&&r.pnl>0},
- {k:'r30',c:'habit',t:1,nm:'객장 단골',d:'포지션을 잡은 판 30번',g:30,pg:rN},
- {k:'daily7',c:'habit',t:1,nm:'출근 도장',d:'오늘의 차트 7번 하기',g:7,pg:dN},
- {k:'r100',c:'habit',t:2,nm:'백전노장',d:'포지션을 잡은 판 100번',g:100,pg:rN,rw:'band'},
- {k:'daily30',c:'habit',t:2,nm:'오늘의 차트 개근',d:'오늘의 차트 30번 하기',g:30,pg:dN},
- {k:'att30',c:'habit',t:2,nm:'개근 개미',d:'연속 출석 30일',g:30,pg:atN},
- {k:'r300',c:'habit',t:3,nm:'객장 터줏대감',d:'포지션을 잡은 판 300번',g:300,pg:rN},
- {k:'daily100',c:'habit',t:3,nm:'오늘의 차트 장인',d:'오늘의 차트 100번 하기',g:100,pg:dN},
- {k:'r1000',c:'habit',t:4,nm:'국장의 화석',d:'포지션을 잡은 판 1,000번',g:1000,pg:rN},
- {k:'att100',c:'habit',t:4,nm:'출석부의 전설',d:'연속 출석 100일',g:100,pg:atN},
- {k:'b1',c:'rich',t:1,nm:'억대 개미',d:'순자산 1억 원 (잔고 + 산 꾸미기 값)',g:1e8,pg:netW,money:true},
- {k:'b10',c:'rich',t:2,nm:'10억 자산가',d:'순자산 10억 원',g:1e9,pg:netW,money:true},
- {k:'b100',c:'rich',t:3,nm:'100억 자산가',d:'순자산 100억 원',g:1e10,pg:netW,money:true},
- {k:'b1000',c:'rich',t:3,nm:'1,000억 자산가',d:'순자산 1,000억 원',g:1e11,pg:netW,money:true},
- {k:'b1j',c:'rich',t:4,nm:'조 단위 개미',d:'순자산 1조 원',g:1e12,pg:netW,money:true,rw:'dia'},
+ {k:'r30',c:'habit',t:1,s:'r',nm:'객장 단골',d:'포지션을 잡은 판 30번',g:30,pg:rN},
+ {k:'r100',c:'habit',t:2,s:'r',nm:'백전노장',d:'포지션을 잡은 판 100번',g:100,pg:rN,rw:'band'},
+ {k:'r300',c:'habit',t:3,s:'r',nm:'객장 터줏대감',d:'포지션을 잡은 판 300번',g:300,pg:rN},
+ {k:'r500',c:'habit',t:3,s:'r',nm:'객장 지박령',d:'포지션을 잡은 판 500번',g:500,pg:rN},
+ {k:'r1000',c:'habit',t:4,s:'r',nm:'국장의 화석',d:'포지션을 잡은 판 1,000번',g:1000,pg:rN},
+ {k:'r2000',c:'habit',t:4,s:'r',nm:'국장 그 자체',d:'포지션을 잡은 판 2,000번',g:2000,pg:rN},
+ {k:'r5000',c:'habit',t:4,s:'r',nm:'살아 있는 HTS',d:'포지션을 잡은 판 5,000번',g:5000,pg:rN},
+ {k:'daily7',c:'habit',t:1,s:'daily',nm:'출근 도장',d:'오늘의 차트 7번 하기',g:7,pg:dN},
+ {k:'daily30',c:'habit',t:2,s:'daily',nm:'오늘의 차트 개근',d:'오늘의 차트 30번 하기',g:30,pg:dN},
+ {k:'daily50',c:'habit',t:2,s:'daily',nm:'오늘의 차트 단골',d:'오늘의 차트 50번 하기',g:50,pg:dN},
+ {k:'daily100',c:'habit',t:3,s:'daily',nm:'오늘의 차트 장인',d:'오늘의 차트 100번 하기',g:100,pg:dN},
+ {k:'daily200',c:'habit',t:3,s:'daily',nm:'오늘의 차트 중독',d:'오늘의 차트 200번 하기',g:200,pg:dN},
+ {k:'daily365',c:'habit',t:4,s:'daily',nm:'1년 내내 오늘의 차트',d:'오늘의 차트 365번 하기',g:365,pg:dN},
+ {k:'att30',c:'habit',t:2,s:'att',nm:'개근 개미',d:'연속 출석 30일',g:30,pg:atN},
+ {k:'att60',c:'habit',t:3,s:'att',nm:'출석 중독',d:'연속 출석 60일',g:60,pg:atN},
+ {k:'att100',c:'habit',t:4,s:'att',nm:'출석부의 전설',d:'연속 출석 100일',g:100,pg:atN},
+ {k:'att365',c:'habit',t:4,s:'att',nm:'365일 출석왕',d:'연속 출석 365일',g:365,pg:atN,rw:'pass'},
+ {k:'tot30',c:'habit',t:1,s:'tot',nm:'단골 손님',d:'출석한 날 모두 합쳐 30일',g:30,pg:totN},
+ {k:'tot100',c:'habit',t:2,s:'tot',nm:'꾸준한 개미',d:'출석한 날 모두 합쳐 100일',g:100,pg:totN},
+ {k:'tot365',c:'habit',t:3,s:'tot',nm:'1년 차 개미',d:'출석한 날 모두 합쳐 365일',g:365,pg:totN},
+ {k:'ipo30',c:'habit',t:1,s:'ipo',nm:'청약 새내기',d:'공모주 청약 30번',g:30,pg:stv('ipoN')},
+ {k:'ipo100',c:'habit',t:2,s:'ipo',nm:'공모주 마니아',d:'공모주 청약 100번',g:100,pg:stv('ipoN')},
+ {k:'ipo300',c:'habit',t:3,s:'ipo',nm:'청약의 달인',d:'공모주 청약 300번',g:300,pg:stv('ipoN')},
+ {k:'ddb3',c:'habit',t:3,s:'ddbn',nm:'따따블 단골',d:'공모주 따따블 3번',g:3,pg:stv('ddbN')},
+ {k:'ddb10',c:'habit',t:4,s:'ddbn',nm:'따따블 제조기',d:'공모주 따따블 10번',g:10,pg:stv('ddbN')},
+ {k:'reg',c:'habit',t:1,x:1,nm:'주주명부 등재',d:'계정 연동하기',ok:()=>!!ACCT},
+ {k:'dtop',c:'sea',t:2,s:'dtop',x:1,nm:'상위 10% 개미',d:'오늘의 차트 순위표에서 상위 10% 들기 (그날 10명 이상 끝냈을 때)',ok:()=>(S.st.dTop||0)>=1},
+ {k:'dtop10',c:'sea',t:3,s:'dtop',nm:'순위표 단골',d:'오늘의 차트 상위 10% 10번',g:10,pg:stv('dTop')},
+ {k:'dtop30',c:'sea',t:4,s:'dtop',nm:'순위표 붙박이',d:'오늘의 차트 상위 10% 30번',g:30,pg:stv('dTop')},
+ {k:'dpod',c:'sea',t:3,x:1,nm:'시상대 개미',d:'오늘의 차트 순위표에서 3위 안에 들기 (그날 10명 이상 끝냈을 때)',ok:()=>(S.st.dPod||0)>=1},
+ {k:'d1',c:'sea',t:3,s:'d1',x:1,nm:'오늘의 1등',d:'오늘의 차트 순위표 1위 (그날 5명 이상 끝냈을 때)',ok:()=>(S.st.d1||0)>=1},
+ {k:'d1x5',c:'sea',t:4,s:'d1',nm:'1등 제조기',d:'오늘의 차트 1위 5번',g:5,pg:stv('d1')},
+ {k:'dcrown',c:'sea',t:4,s:'d1',nm:'국장 완전 정복',d:'오늘의 차트 1위 20번',g:20,pg:stv('d1'),rw:'spot'},
+ {k:'dboth',c:'sea',t:4,x:1,nm:'완벽한 하루',d:'같은 날 수익률·1배 기준 두 순위표 모두 1위',ok:()=>(S.st.dBoth||0)>=1},
+ {k:'sgold',c:'sea',t:2,s:'stier',x:1,nm:'골드 리그',d:'월 시즌에서 골드 등급 오르기 (두 순위표 중 하나)',ok:()=>seaSt().mx>=3},
+ {k:'splat',c:'sea',t:3,s:'stier',x:1,nm:'플래티넘 리그',d:'월 시즌에서 플래티넘 등급 오르기',ok:()=>seaSt().mx>=4},
+ {k:'sdia',c:'sea',t:4,s:'stier',x:1,nm:'다이아 리그',d:'월 시즌에서 다이아 등급 오르기',ok:()=>seaSt().mx>=5},
+ {k:'smaster',c:'sea',t:4,s:'stier',x:1,nm:'마스터 리그',d:'월 시즌 마스터 (시즌이 끝났을 때 다이아이면서 상위 1%)',ok:()=>seaSt().mx>=6},
+ {k:'sboth',c:'sea',t:3,x:1,nm:'양손잡이',d:'한 시즌에 수익률·1배 기준 두 순위표 모두 골드 이상',ok:()=>seaSt().both},
+ {k:'sgold3',c:'sea',t:3,nm:'꾸준한 상위권',d:'서로 다른 세 시즌에서 골드 이상',g:3,pg:()=>seaSt().g3},
+ {k:'sa3',c:'sea',t:2,s:'sa',nm:'3개월 개근',d:'월 시즌 개근 개미 칭호 3번',g:3,pg:()=>seaSt().a},
+ {k:'sa6',c:'sea',t:3,s:'sa',nm:'반년 개근',d:'월 시즌 개근 개미 칭호 6번',g:6,pg:()=>seaSt().a},
+ {k:'sa12',c:'sea',t:4,s:'sa',nm:'1년 개근',d:'월 시즌 개근 개미 칭호 12번',g:12,pg:()=>seaSt().a},
+ {k:'sm3',c:'sea',t:2,s:'sm',nm:'미션 클리어',d:'월 시즌 미션 완주 3번',g:3,pg:()=>seaSt().m},
+ {k:'sm6',c:'sea',t:3,s:'sm',nm:'미션 마스터',d:'월 시즌 미션 완주 6번',g:6,pg:()=>seaSt().m},
+ {k:'sm12',c:'sea',t:4,s:'sm',nm:'미션의 전설',d:'월 시즌 미션 완주 12번',g:12,pg:()=>seaSt().m},
+ {k:'b1',c:'rich',t:1,s:'b',nm:'억대 개미',d:'순자산 1억 원 (잔고 + 산 꾸미기 값)',g:1e8,pg:netW,money:true},
+ {k:'b10',c:'rich',t:2,s:'b',nm:'10억 자산가',d:'순자산 10억 원',g:1e9,pg:netW,money:true},
+ {k:'b100',c:'rich',t:3,s:'b',nm:'100억 자산가',d:'순자산 100억 원',g:1e10,pg:netW,money:true},
+ {k:'b1000',c:'rich',t:3,s:'b',nm:'1,000억 자산가',d:'순자산 1,000억 원',g:1e11,pg:netW,money:true},
+ {k:'b1j',c:'rich',t:4,s:'b',nm:'조 단위 개미',d:'순자산 1조 원',g:1e12,pg:netW,money:true,rw:'dia'},
+ {k:'b10j',c:'rich',t:4,s:'b',nm:'10조 개미',d:'순자산 10조 원',g:1e13,pg:netW,money:true},
+ {k:'b100j',c:'rich',t:4,s:'b',nm:'100조 개미',d:'순자산 100조 원',g:1e14,pg:netW,money:true},
+ {k:'pnl1',c:'rich',t:2,s:'pnl',nm:'한 방에 1억',d:'한 판에 1억 원 넘게 벌기',g:1e8,pg:stv('maxPnl'),money:true},
+ {k:'pnl10',c:'rich',t:3,s:'pnl',nm:'한 판 10억',d:'한 판에 10억 원 넘게 벌기',g:1e9,pg:stv('maxPnl'),money:true},
+ {k:'pnl100',c:'rich',t:4,s:'pnl',nm:'한 판 100억',d:'한 판에 100억 원 넘게 벌기',g:1e10,pg:stv('maxPnl'),money:true},
+ {k:'sp1',c:'rich',t:2,s:'sp',nm:'꾸미기 큰손',d:'꾸미기에 모두 1억 원 쓰기',g:1e8,pg:spent,money:true},
+ {k:'sp100',c:'rich',t:3,s:'sp',nm:'명품 개미',d:'꾸미기에 모두 100억 원 쓰기',g:1e10,pg:spent,money:true},
  {k:'owl',c:'hid',t:2,hid:'잠 못 드는 밤에…',nm:'올빼미 개미',d:'새벽 0~5시에 판 끝내기',ok:()=>new Date().getHours()<5},
  {k:'zero',c:'hid',t:2,hid:'벌지도 잃지도 않았다면…',nm:'본전 개미',d:'포지션을 잡고 ±0.5% 안으로 끝내기',ok:r=>r.dir&&!r.liq&&Math.abs(r.roi)<.005},
  {k:'ddb',c:'hid',t:3,hid:'공모주가 대박 나면…',nm:'따따블 행운아',d:'공모주 청약에서 따따블 맞히기',ok:()=>false},
- {k:'reg',c:'habit',t:1,nm:'주주명부 등재',d:'계정 연동하기',ok:()=>!!ACCT},
- {k:'col30',c:'habit',t:4,nm:'칭호 수집가',d:'칭호 30개 모으기',g:30,pg:()=>achN(),rw:'rainbow'}];   // col30은 다른 업적을 센 뒤에 봐야 해서 맨 끝
-const ACHM=Object.fromEntries(ACH.map(a=>[a.k,a])),achG=a=>typeof a.g==='function'?a.g():a.g,achN=()=>ACH.filter(a=>a.k!=='col30'&&S.ach[a.k]).length;
-/* 월 시즌 칭호(업적 58개 밖): s + 연월 + a(개근 개미: 그 달 오늘의 차트 stNeed번) 또는 t(시즌 상위 10%: 달이 끝났을 때, 참가 10명 이상). 그 달에만 받을 수 있어요.
+ {k:'lucky7',c:'hid',t:3,hid:'7이 두 번 겹치면…',nm:'럭키 세븐',d:'한 판 수익률 +77%대로 끝내기',ok:r=>r.dir&&!r.liq&&r.roi>=.77&&r.roi<.78},
+ {k:'open9',c:'hid',t:2,hid:'장이 열리는 그 순간…',nm:'장 시작 땡',d:'오전 9시~9시 10분(한국 시간)에 판 끝내기',ok:()=>{const d=kstNow();return d.getUTCHours()===9&&d.getUTCMinutes()<10}},
+ {k:'auction',c:'hid',t:2,hid:'장 마감 직전 10분…',nm:'동시호가 개미',d:'오후 3시 20분~3시 30분(한국 시간, 동시호가)에 판 끝내기',ok:()=>{const d=kstNow(),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=920&&m<930}},
+ {k:'newyear',c:'hid',t:2,hid:'새해 첫날에도 객장에…',nm:'새해 첫 거래',d:'1월 1일에 판 끝내기',ok:()=>{const d=kstNow();return d.getUTCMonth()===0&&d.getUTCDate()===1}},
+ {k:'xmas',c:'hid',t:2,hid:'산타가 오는 날에도…',nm:'산타 랠리',d:'12월 25일에 판 끝내기',ok:()=>{const d=kstNow();return d.getUTCMonth()===11&&d.getUTCDate()===25}},
+ {k:'scalp1',c:'hid',t:2,hid:'눈 깜짝할 사이에…',nm:'번개 단타',d:'들어간 뒤 캔들 2개 안에 직접 정리하고 수익 내기',ok:r=>r.dir&&r.pnl>0&&!!r.q1},
+ {k:'allin',c:'hid',t:3,hid:'영끌의 끝에서…',nm:'영끌 성공',d:'잔고 100%를 걸고 20배 이상으로 굴려서 수익으로 끝내기',ok:r=>r.dir&&r.size>=1&&r.lev>=20&&r.pnl>0},
+ {k:'lastcoin',c:'hid',t:3,hid:'마지막 한 푼까지…',nm:'마지막 동전',d:'잔고가 10만 원 아래일 때 포지션을 잡고 수익으로 끝내기',ok:r=>r.dir&&r.pnl>0&&r.bal0!=null&&r.bal0<1e5},
+ {k:'vip',c:'hid',t:2,hid:'증권사가 가장 좋아하는 손님…',nm:'증권사 VIP',d:'수수료를 모두 합쳐 1억 원 넘게 내기',ok:()=>(S.st.feeT||0)>=1e8},
+ {k:'watch10',c:'hid',t:2,hid:'아무것도 하지 않는 것도…',nm:'관망의 신',d:'관망 10판 연속',ok:()=>(S.st.wst||0)>=10},
+ {k:'liq3',c:'hid',t:2,hid:'깡통이 세 개 쌓이면…',nm:'깡통 수집가',d:'강제청산 3판 연속',ok:()=>(S.st.lst||0)>=3},
+ {k:'char3',c:'col',t:1,s:'char',nm:'개미 친구들',d:'개미 캐릭터 3종 모으기 (기본 개미 포함)',g:3,pg:charN},
+ {k:'char6',c:'col',t:2,s:'char',nm:'개미 군단',d:'개미 캐릭터 6종 모으기',g:6,pg:charN},
+ {k:'char9',c:'col',t:3,s:'char',nm:'개미 왕국',d:'개미 캐릭터 9종 모으기',g:9,pg:charN},
+ {k:'charAll',c:'col',t:4,s:'char',nm:'개미 도감 완성',d:'개미 캐릭터 모두 모으기',g:()=>Object.keys(CHARS).length,pg:charN},
+ {k:'skin4',c:'col',t:2,s:'skin',nm:'시세판 수집가',d:'HTS 스킨 4종 모으기 (기본 HTS 포함)',g:4,pg:skinN},
+ {k:'skinAll',c:'col',t:4,s:'skin',nm:'모든 시세판',d:'HTS 스킨 모두 모으기 (출석 보상 스킨 포함)',g:()=>Object.keys(SKINS).length,pg:skinN},
+ {k:'acc5',c:'col',t:1,s:'acc',nm:'꾸미기 입문',d:'꾸미기 장식 5개 모으기',g:5,pg:accN},
+ {k:'acc12',c:'col',t:2,s:'acc',nm:'패션 개미',d:'꾸미기 장식 12개 모으기',g:12,pg:accN},
+ {k:'accAll',c:'col',t:4,s:'acc',nm:'장식 도감 완성',d:'꾸미기 장식 모두 모으기 (업적 보상 장식 포함)',g:()=>Object.keys(ACC).length,pg:accN},
+ {k:'fullfit',c:'col',t:3,x:1,nm:'풀 착장',d:'머리·눈·목·등·후광 다섯 자리를 모두 채워 입기',ok:()=>fitN()>=5},
+ {k:'col30',c:'col',t:3,s:'coln',nm:'칭호 수집가',d:'칭호 30개 모으기',g:30,pg:()=>achN(),rw:'rainbow'},
+ {k:'col60',c:'col',t:3,s:'coln',nm:'칭호 사냥꾼',d:'칭호 60개 모으기',g:60,pg:()=>achN()},
+ {k:'col100',c:'col',t:3,s:'coln',nm:'칭호 박물관',d:'칭호 100개 모으기',g:100,pg:()=>achN()},
+ {k:'col150',c:'col',t:4,s:'coln',nm:'칭호 백과사전',d:'칭호 150개 모으기',g:150,pg:()=>achN()}];   // 칭호 수 업적(coln)은 다른 업적을 센 뒤에 봐야 해서 맨 끝
+const ACHM=Object.fromEntries(ACH.map(a=>[a.k,a])),achG=a=>typeof a.g==='function'?a.g():a.g,achN=()=>ACH.filter(a=>a.s!=='coln'&&S.ach[a.k]).length;
+const ACHL={};ACH.forEach(a=>{if(a.s)(ACHL[a.s]=ACHL[a.s]||[]).push(a)});   // 단계 업적 줄기: 적은 순서대로
+/* 월 시즌 칭호(업적 169개 밖): s + 연월 + a(개근 개미: 그 달 오늘의 차트 stNeed번), m(이달 미션 셋 완주), r3~r6·o3~o6(수익률·1배 기준 시즌 골드~마스터).
+   t(시즌 상위 10%)는 예전에 받은 사람 것만 보여 주고 더는 주지 않아요. 그 달에만 받을 수 있어요.
    점수 계산은 서버(settle.js stSeaPts), 순위는 순위표 > 이달 시즌 */
 const SEAT={a:{c:'#0f9d8a',t:3},t:{c:'#e0457b',t:4},m:{c:'#ef7d00',t:3}},SEA0=Math.floor(ST.S0/100),monKey=t=>Math.floor((t||todayKey())/100),prevMon=m=>m%100===1?m-89:m-1;
 const mLast=m=>{const y=Math.floor(m/100),mo=m%100;return m*100+new Date(Date.UTC(y,mo,0)).getUTCDate()},md=k=>`${Math.floor(k/100)%100}/${k%100}`;
@@ -2251,6 +2398,8 @@ function seaRoll(){const cm=monKey(),s=S.sea;if(s.m===cm)return;s.pend=s.n>0&&s.
 function seaGrant(k){if(!ttlInfo(k)||S.sttl[k])return false;S.sttl[k]=todayKey();const c=ttlInfo(S.eq.title),a=ttlInfo(k);if(!S.eq.tman&&(!c||a.t>=c.t))S.eq.title=k;return true}
 function achGrant(k){const a=ACHM[k];if(!a||S.ach[k])return false;S.ach[k]=todayKey();if(a.rw&&!S.own.acc.includes(a.rw))S.own.acc.push(a.rw);const c=ttlInfo(S.eq.title);if(!S.eq.tman&&(!c||a.t>=c.t))S.eq.title=k;return true}   // 칭호를 직접 고른 적이 없으면 등급이 같거나 높은 새 칭호를 달아요
 function achCheck(res){const out=[];for(const a of ACH){if(S.ach[a.k])continue;let ok=false;try{ok=a.g?a.pg()>=achG(a):!!a.ok(res)}catch(e){}if(ok&&achGrant(a.k))out.push(a.k)}return out}
+function achSweep(){if(!achOn())return[];const L=[];for(const a of ACH){if(S.ach[a.k]||!(a.g||a.x))continue;let ok=false;try{ok=a.g?a.pg()>=achG(a):!!a.ok()}catch(e){}if(ok&&achGrant(a.k))L.push(a.k)}
+ if(L.length){save();ttlUI();const pr=k=>(ACHM[k].rw?10:0)+ACHM[k].t,k=L.slice().sort((x,y)=>pr(y)-pr(x))[0];achPop(achTxt(k)+(L.length>1?` 외 ${L.length-1}개`:''));if(!$('#lobby').hidden)goalUI()}return L}   // 판 밖(상점·출석·공모주·시즌·순위)에서 채운 업적은 그 자리에서 받아요. 처음 5판(업적이 열리기 전)은 판이 끝날 때 모아서 받아요
 const achTxt=k=>{const a=ACHM[k];return `★ 업적 달성: ${a.nm} (${RAR[a.t].n})${a.rw?` · 보상 ${ACC[a.rw].nm}`:''}`};
 function achPop(t){const box=$('#achT');while(box.children.length>=2)box.firstChild.remove();const d=document.createElement('div');d.className='toast g';d.textContent=t;box.append(d);setTimeout(()=>d.remove(),2800)}
 let ACHIO=null;
@@ -2267,18 +2416,29 @@ function balGraph(){const b=S.bh||[];if(b.length<2)return '<div class="bgr"><div
  const sd=SEED>=mn&&SEED<=mx?`<line x1="0" x2="${W}" y1="${y(SEED).toFixed(1)}" y2="${y(SEED).toFixed(1)}" stroke="#9ba0ad" stroke-dasharray="4 4" stroke-width="1"/>`:'';
  return `<div class="bgr"><div class="bh"><span>잔고 흐름 (최근 ${b.length}판)</span><span>최고 <b>${man(mx)}</b></span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="최근 ${b.length}판 잔고 흐름, 최저 ${man(mn)}, 최고 ${man(mx)}, 지금 ${man(b[b.length-1])}">${sd}<polyline points="${pts}" fill="none" stroke="${up?'var(--red)':'var(--blue)'}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${x(im).toFixed(1)}" cy="${y(mx).toFixed(1)}" r="3.5" fill="#f0b40f"/></svg><div class="bh"><span>최저 ${man(mn)}</span><span>지금 <b>${man(b[b.length-1])}</b></span></div>${sd?'<p class="sm" style="margin:2px 0 0">점선은 시작 시드 1,000만 원이에요.</p>':''}</div>`}
 function bestCard(){const b=S.st.bestR;if(!b)return '';return `<div class="bestc"><i>최고의 한 판</i><b>${esc(b.n)}</b> ${dStr(b.d,false)}${b.ti?' '+esc(b.ti):''}<br>${b.dir>0?'롱':'숏'} ${b.lev}배, <b class="${b.roi>=0?'up':'dn'}">${pct(b.roi)}</b> (${manR(b.pnl)})${b.mode==='daily'?' · 오늘의 차트'+(b.dk?' '+dayLbl(b.dk):''):b.mode==='gday'?' · 지난 차트'+(b.dk?' '+dayLbl(b.dk):''):b.mode==='quick'?' · 빠른 매매':''}</div>`}
-let RTAB='rec',ACT='all';
-/* 다음에 깰 만한 업적: 진행도가 있는 건 진행률, 없는 건 등급이 낮을수록 쉬운 걸로 쳐요. 숨은 업적, 켜지 않은 50배, 지원금을 안 받은 오뚝이는 빼요 */
-function achNext(n){const W=[0,.45,.3,.15,.05],L=[];for(const a of ACH){if(S.ach[a.k]||a.hid||(a.k==='x50'&&!S.set.x)||(/^comeback/.test(a.k)&&!S.st.granted))continue;let v=W[a.t];if(a.g){try{v=Math.min(.99,a.pg()/achG(a))}catch(e){continue}}L.push([v,a])}
+let RTAB='rec',ACT='all',ATAB='go';   // ATAB: 업적 창 보기(go 도전 중, got 모은 칭호)
+/* 다음에 깰 만한 업적: 진행도가 있는 건 진행률, 없는 건 등급이 낮을수록 쉬운 걸로 쳐요. 단계 업적은 아직 못 깬 첫 단계만. 숨은 업적, 켜지 않은 50배, 지원금을 안 받은 오뚝이, 순위표를 못 쓰는 때의 시즌·순위 업적은 빼요 */
+const achStep=k=>{const L=ACHL[k];return L?L.find(a=>!S.ach[a.k])||null:null};   // 줄기에서 아직 못 깬 첫 단계
+function achNext(n){const W=[0,.45,.3,.15,.05],L=[],noSea=!rkOn()||guestDay();for(const a of ACH){if(S.ach[a.k]||a.hid||(a.k==='x50'&&!S.set.x)||(a.s==='cmb'&&!S.st.granted)||(a.c==='sea'&&noSea))continue;if(a.s&&achStep(a.s)!==a)continue;let v=W[a.t];if(a.g){try{v=Math.min(.99,a.pg()/achG(a))}catch(e){continue}}L.push([v,a])}
  return L.sort((x,y)=>y[0]-x[0]||x[1].t-y[1].t).slice(0,n).map(x=>x[1])}
 function recModal(tab){if(typeof tab==='string')RTAB=tab;if(!achOn())RTAB='rec';const st=S.st,n=st.played-st.watch,na=ACH.filter(a=>S.ach[a.k]).length;
  const tabs=`<div class="tabs"><button class="chip${RTAB==='rec'?' on':''}" data-rt="rec">기록</button>${achOn()?`<button class="chip${RTAB==='ach'?' on':''}" data-rt="ach">업적 ${na} / ${ACH.length}</button>`:`<button class="chip lk" data-lk="ach">업적 (잠김)</button>`}</div>`;
  const rec=`${balGraph()}${bestCard()}<div class="kv" style="margin-top:10px"><span>판 수</span><b>${st.played}판 (관망 ${st.watch})</b><span>승률</span><b>${n?Math.round(st.win/n*100):0}%</b><span>강제청산</span><b>${st.liq}번</b><span data-term="연속 생존">연속 생존</span><b>지금 ${fi(st.surv||0)}판 (최고 ${fi(st.survMax||0)}판)</b><span>최고 수익률</span><b>${st.best==null?'-':pct(st.best)}</b><span>최악 수익률</span><b>${st.worst==null?'-':pct(st.worst)}</b><span>누적 손익</span><b class="${st.pnl>0?'up':st.pnl<0?'dn':''}">${manR(st.pnl)}</b><span>최고 잔고</span><b>${man(st.maxBal)}</b><span>지라시 적중률</span><b>${st.rt?Math.round(st.rh/st.rt*100)+'% ('+st.rt+'번)':'-'}</b></div>
  <div class="sec"><h3>최근 판</h3>${S.hist.length?`<table>${S.hist.map(h=>`<tr><td>${h.mode==='daily'?`<i class="hm d">오늘의 차트 · ${dayLbl(h.dk||kOfT(h.t))}</i>`:h.mode==='gday'?`<i class="hm d">지난 차트 · ${dayLbl(h.dk)}</i>`:h.mode==='quick'?'<i class="hm">빠른 매매</i>':''}${esc(h.n)}<br><small style="color:var(--ink2)">${dStr(h.d,false)} ${esc(h.ti||'')}</small></td><td>${h.w?'관망':(h.dir>0?'롱 ':'숏 ')+h.lev+'배'}</td><td class="${h.roi>=0?'up':'dn'}">${h.w?'-':h.liq?'강제청산':pct(h.roi)}</td></tr>`).join('')}</table>`:S.st.played?'<p>최근 판 목록은 12월 18일 업데이트 뒤에 끝낸 판부터 쌓여요. 다음 판부터 여기에 나와요.</p>':'<p>아직 기록이 없어요. 오늘의 차트부터 시작해 보세요.</p>'}</div>`;
- const ach=(()=>{const nt=t=>ACH.filter(a=>a.t===t),got=t=>nt(t).filter(a=>S.ach[a.k]).length;
-  const item=a=>{const on=!!S.ach[a.k],cur=S.eq.title===a.k,hd=a.hid&&!on,G=a.g?achG(a):0,pg=a.g?Math.min(G,a.pg()):0,rr=RAR[a.t];
-   return `<div class="ach${on?' on':''}" style="--rc:${rr.c}"><i class="am" aria-hidden="true">${on?'★':'☆'}</i><div><b>${hd?'???':esc(a.nm)}<i class="rb">${rr.n}</i></b><small>${hd?'숨은 업적 · '+esc(a.hid):esc(a.d)}${a.rw&&!hd?` · 보상 ${esc(ACC[a.rw].nm)}`:''}</small>${!on&&a.g?`<i class="gp"><i style="width:${pg?Math.max(3,pg/G*100).toFixed(1):0}%"></i></i><small${pg>=G?' class="achr"':''}>${pg>=G?'다 채웠어요. 다음 판이 끝나면 받아요':a.money?man(pg)+' / '+man(G):fi(pg)+' / '+fi(G)}</small>`:''}</div>${on?`<button class="chip${cur?' on':''}" data-ttl="${a.k}">${cur?'달고 있음':'칭호 달기'}</button>`:'<span></span>'}</div>`};
-  const grp=c=>{const g=ACH.filter(a=>a.c===c);return `<h3 class="ach-h">${ACAT.find(x=>x[0]===c)[1]} <small>${g.filter(a=>S.ach[a.k]).length} / ${g.length}</small></h3>${g.map(item).join('')}`};
+ const ach=(()=>{const nt=t=>ACH.filter(a=>a.t===t),got=t=>nt(t).filter(a=>S.ach[a.k]).length,na=ACH.filter(a=>S.ach[a.k]).length,noSea=!rkOn()||guestDay();
+  const item=(a,lv)=>{const on=!!S.ach[a.k],cur=S.eq.title===a.k,hd=a.hid&&!on,G=a.g?achG(a):0,pg=a.g?Math.min(G,a.pg()):0,rr=RAR[a.t];
+   return `<div class="ach${on?' on':''}" style="--rc:${rr.c}"><i class="am" aria-hidden="true">${on?'★':'☆'}</i><div><b>${hd?'???':esc(a.nm)}<i class="rb">${rr.n}</i>${lv&&lv[1]>1?`<i class="lv">${lv[0]}/${lv[1]}단계</i>`:''}</b><small>${hd?'숨은 업적 · '+esc(a.hid):esc(a.d)}${a.rw&&!hd?` · 보상 ${esc(ACC[a.rw].nm)}`:''}</small>${!on&&a.g?`<i class="gp"><i style="width:${pg?Math.max(3,pg/G*100).toFixed(1):0}%"></i></i><small${pg>=G?' class="achr"':''}>${pg>=G?'다 채웠어요. 다음 판이 끝나면 받아요':a.money?man(pg)+' / '+man(G):fi(pg)+' / '+fi(G)}</small>`:''}</div>${on?`<button class="chip${cur?' on':''}" data-ttl="${a.k}">${cur?'달고 있음':'칭호 달기'}</button>`:'<span></span>'}</div>`};
+  const sw=`<div class="tabs sub achv" role="group" aria-label="업적 보기"><button class="chip${ATAB==='go'?' on':''}" data-av="go" type="button">도전 중</button><button class="chip${ATAB==='got'?' on':''}" data-av="got" type="button">모은 칭호 ${fi(na+Object.keys(S.sttl||{}).filter(k=>ttlInfo(k)).length)}</button></div>`;
+  if(ATAB==='got'){   // 모은 칭호: 등급 높은 것부터, 같은 등급은 최근에 받은 것부터. 시즌 칭호는 맨 아래
+   const byT=t=>ACH.filter(a=>a.t===t&&S.ach[a.k]).sort((x,y)=>(+S.ach[y.k]||0)-(+S.ach[x.k]||0)),sk=Object.keys(S.sttl||{}).filter(k=>ttlInfo(k)).sort().reverse();
+   const sit=k=>{const i=ttlInfo(k),cur=S.eq.title===k;return `<div class="ach on" style="--rc:${i.c}"><i class="am" aria-hidden="true">★</i><div><b>${esc(i.nm)}<i class="rb">시즌</i></b><small>${i.m%100}월 시즌에 받은 칭호</small></div><button class="chip${cur?' on':''}" data-ttl="${k}">${cur?'달고 있음':'칭호 달기'}</button></div>`};
+   const body=[4,3,2,1].map(t=>{const L=byT(t);return L.length?`<h3 class="ach-h"><i class="rd" style="--rc:${RAR[t].c}"></i>${RAR[t].n} <small>${L.length} / ${nt(t).length}</small></h3>${L.map(a=>item(a)).join('')}`:''}).join('')+(sk.length?`<h3 class="ach-h"><i class="rd" style="--rc:#0f9d8a"></i>시즌 칭호 <small>${sk.length}개</small></h3>${sk.map(sit).join('')}`:'');
+   return `${sw}<p class="sm achx">모은 칭호 가운데 하나를 골라 달 수 있어요. 칭호는 로비, 오늘의 차트 순위표, 공유 카드에 보여요.</p><p class="rsum">${[4,3,2,1].map(t=>`<span style="--rc:${RAR[t].c}"><i></i>${RAR[t].n} ${got(t)} / ${nt(t).length}</span>`).join('')}</p>${body?`<div class="achs">${body}</div>`:'<p class="sm" style="margin-top:12px">아직 모은 칭호가 없어요. 도전 중인 업적을 깨면 여기에 모여요.</p>'}`}
+  /* 도전 중: 단계 업적은 줄기마다 한 칸(아직 못 깬 첫 단계), 다 깬 업적은 '모은 칭호'로 */
+  const W=[0,.45,.3,.15,.05],sc=a=>{if(a.hid)return -1;if(a.g){try{return Math.min(.99,a.pg()/achG(a))}catch(e){return 0}}return W[a.t]};
+  const cards=c=>{const out=[],dn={};for(const a of ACH){if(a.c!==c)continue;if(a.s){if(dn[a.s])continue;dn[a.s]=1;const L=ACHL[a.s],x=achStep(a.s);if(x)out.push({a:x,lv:[L.indexOf(x)+1,L.length]})}else if(!S.ach[a.k])out.push({a})}return out.sort((x,y)=>sc(y.a)-sc(x.a))};
+  const cn=c=>ACAT.find(x=>x[0]===c)[1],grp=(c,lim)=>{const L=cards(c),all=ACH.filter(a=>a.c===c),dn=all.filter(a=>S.ach[a.k]).length,show=lim?L.slice(0,lim):L;
+   return `<h3 class="ach-h">${cn(c)} <small>${dn} / ${all.length}</small></h3>${show.length?show.map(x=>item(x.a,x.lv)).join(''):'<p class="sm achd">이 갈래는 모두 깼어요. 모은 칭호에서 볼 수 있어요.</p>'}${c==='sea'&&noSea&&show.length?'<p class="sm achd">시즌·순위 업적은 계정을 연동하고 오늘의 차트 순위표에 오르면 셀 수 있어요.</p>':''}${lim&&L.length>lim?`<button class="chip achmore" data-ac="${c}" type="button">${cn(c)} ${L.length-lim}개 더 보기 ›</button>`:''}`};
   const nx=achNext(3);
   const sea=(()=>{seaRoll();const m=S.sea.m,mo=m%100,need=stNeed(m),ka='s'+m+'a',km='s'+m+'m',left=Math.max(1,kDiff(todayKey(),mLast(m))+1),cj=SEAJ[m]&&SEAJ[m].j,me=cj&&cj.me;
    const cur=c=>{for(let x=6;x>=3;x--)if(S.sttl['s'+m+c+x])return 's'+m+c+x;return ''},kr=cur('r'),ko=cur('o');
@@ -2288,10 +2448,10 @@ function recModal(tab){if(typeof tab==='string')RTAB=tab;if(!achOn())RTAB='rec';
     return it(key,k?`${nm} 시즌 ${TIER[ttlInfo(k).tier].n}. 더 높은 등급에 오르면 칭호도 바뀌어요`:`${nm} 시즌 ${TIER[Math.min(5,nxt)].n}(${fi(T[Math.min(5,nxt)-1])}점)부터 칭호를 받아요`,k?0:Math.min(live,T[Math.min(5,nxt)-1]),k?0:T[Math.min(5,nxt)-1],me?`<small>지금 ${fi(live)}점${t?' · '+TIER[t].n:''}${f<live?' (어제·오늘 점수는 이틀 뒤 확정)':''}</small>`:'')};
    const mis=seaMis(m),mg=S.sea.mg||{},mdn=mis.filter(x=>mg[x.k]).length;
    return `<div class="seab"><h3 class="ach-h">이달의 시즌 칭호 <small>${mo}월 · ${left}일 남음</small></h3><div class="achs">${it(ka,`이번 달 오늘의 차트 ${need}번 끝내기`,Math.min(S.sea.n,need),need)}${it(km,'이달의 시즌 미션 세 가지 깨기',mdn,3)}${RKAPI&&rkOn()?tierIt('r',kr)+tierIt('o',ko):''}</div>${RKAPI?'<button class="chip seago" id="seaGo">시즌 순위·미션 보기 ›</button>':''}${past.length?`<h3 class="ach-h">지난 시즌 칭호 <small>${past.length}개</small></h3><div class="achs">${past.map(k=>it(k,(ttlInfo(k).m%100)+'월 시즌에 받은 칭호',0,0)).join('')}</div>`:''}</div>`})();
-  return `<p class="sm achx">업적을 깨면 칭호를 달 수 있어요. 칭호는 로비, 오늘의 차트 순위표, 공유 카드에 보여요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요.</p>${nx.length?`<div class="achn"><h3 class="ach-h">다음에 깰 만한 업적</h3><div class="achs">${nx.map(item).join('')}</div></div>`:''}${sea}<p class="rsum">${[4,3,2,1].map(t=>`<span style="--rc:${RAR[t].c}"><i></i>${RAR[t].n} ${got(t)} / ${nt(t).length}</span>`).join('')}</p><div class="achc">${ACAT.map(([c,n])=>`<button class="chip${ACT===c?' on':''}" data-ac="${c}">${n}</button>`).join('')}</div><div class="achs">${ACT==='all'?ACAT.slice(1).map(([c])=>grp(c)).join(''):grp(ACT)}</div>`})();
+  return `${sw}<p class="sm achx">업적을 깨면 칭호를 달 수 있어요. 여러 단계가 있는 업적은 한 칸에 다음 단계만 보여요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요.</p>${nx.length?`<div class="achn"><h3 class="ach-h">다음에 깰 만한 업적</h3><div class="achs">${nx.map(a=>item(a,a.s?[ACHL[a.s].indexOf(a)+1,ACHL[a.s].length]:null)).join('')}</div></div>`:''}${sea}<div class="achc">${ACAT.map(([c,n])=>`<button class="chip${ACT===c?' on':''}" data-ac="${c}">${n}</button>`).join('')}</div><div class="achs">${ACT==='all'?ACAT.slice(1).map(([c])=>grp(c,3)).join(''):grp(ACT)}</div>`})();
  modal(`<h2>기록</h2>${tabs}${RTAB==='ach'?ach:rec}`);$('#sheet').style.minHeight='92vh';   // 갈래·탭을 바꿔도 창 높이가 그대로 (.sheet max-height와 같은 값)
  $('#sheet').querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>recModal(b.dataset.rt));$('#sheet').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>toast(lockMsg('ach'),'n'));
- $('#sheet').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{ACT=b.dataset.ac;recModal('ach')});if($('#seaGo'))$('#seaGo').onclick=()=>rankModal('sea');
+ $('#sheet').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{ACT=b.dataset.ac;recModal('ach');const c=$('#sheet .achc'),sh=$('#sheet');if(c&&sh)sh.scrollTop+=c.getBoundingClientRect().top-sh.getBoundingClientRect().top-12});$('#sheet').querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{ATAB=b.dataset.av;recModal('ach')});if($('#seaGo'))$('#seaGo').onclick=()=>rankModal('sea');   // 갈래를 바꾸면 갈래 칩 줄이 창 위쪽에 오게
  $('#sheet').querySelectorAll('[data-ttl]').forEach(b=>b.onclick=()=>{const k=b.dataset.ttl,y=$('#sheet').scrollTop;S.eq.title=S.eq.title===k?'':k;S.eq.tman=true;save();ttlUI();recModal('ach');$('#sheet').scrollTop=y})}
 $('#bRec').onclick=()=>recModal('rec');
 
