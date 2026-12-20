@@ -544,6 +544,10 @@ body.ingame #topStat{display:none}
 .rkl{display:block;font-size:13px;color:var(--ink2)}.rkl .u{color:var(--red)}.rkl .d{color:var(--blue)}
 .rk .chip{margin-top:8px;min-height:36px}
 .rkt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.rkt th{font-weight:400;color:var(--ink2);text-align:left;padding:4px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.rkt td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}.rkt td:last-child,.rkt th:last-child{text-align:right;white-space:nowrap}.rkt td:nth-child(3){white-space:nowrap}.rkt td:first-child{width:42px;font:400 15px var(--px)}.rkt tr.me td{background:var(--soft);font-weight:700}.rkt tr.gap td{border-bottom:0;color:var(--ink2);text-align:center;padding:2px}
+.frc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}.frc small{flex:0 0 100%;font-size:12.5px;color:var(--ink2)}.frc b{flex:1 0 auto;font:400 22px/1.2 var(--px);letter-spacing:.06em;white-space:nowrap}.frcb{flex:0 1 auto;margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.frcb .chip{min-height:36px;padding:0 10px;font-size:13.5px;white-space:nowrap}
+.frin{display:flex;gap:6px;margin-top:10px}.frin input{flex:1;min-width:0;height:44px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;letter-spacing:.04em;text-transform:uppercase;background:var(--paper);color:var(--ink);-webkit-user-select:text;user-select:text}.frin input::placeholder{text-transform:none;letter-spacing:0;font-size:14px}.frin input:focus{outline:none;border-color:var(--ink)}.frin .chip{flex:none;white-space:nowrap}
+#frMsg{margin-top:6px;min-height:1.4em}.frm{margin-top:10px;font-size:14px}.frm summary{cursor:pointer;color:var(--ink2);padding:6px 0}.frm ul{list-style:none;margin:4px 0 0;padding:0}.frm li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid var(--line)}.frm li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frm .rkfl{color:var(--ink2);font-size:13.5px}
+.rk .rkfr{margin:8px 0 0;font-size:14px}.rk .rkfr small{color:var(--ink2);font-size:12.5px}.rk #rkFrB{margin-left:6px}
 .rkh2{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:92px;margin-top:10px}.rkh2 i{display:block;background:#c9cad2;border-radius:4px 4px 0 0;min-height:2px}.rkh2 i.dn{background:#9db8f5}.rkh2 i.up{background:#f3a3a7}.rkh2 i.me{outline:2px solid var(--ink);outline-offset:1px}
 .rkx{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:11px;line-height:1.2;color:var(--ink2);text-align:center;margin-top:4px;word-break:keep-all}
 .rklev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.rklev b{font-size:13px;margin-right:2px}.rklev span{font-size:13px;padding:3px 8px;border-radius:8px;background:var(--soft)}
@@ -1246,7 +1250,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- state ---------- */
 const KEY='gukjang-v1';   // 개발용은 저장 기록을 따로 써서, 같은 사이트에 올려도 공개용 게임 기록과 안 섞여요(처음 열 때만 공개용 기록을 복사해 와요)
-const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],rkc:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0,md:{},mg:{}},sttl:{},seah:{}});   // sea.md: 이달 오늘의 차트 결과(시즌 미션용), sea.mg: 받은 미션, seah: 끝난 시즌 기록   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
+const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],rkc:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0,md:{},mg:{}},sttl:{},seah:{},fr:{n:0}});   // fr: 친구 수(서버가 알려 줘요. 있으면 결과 화면에 '친구 중 몇 등')   // sea.md: 이달 오늘의 차트 결과(시즌 미션용), sea.mg: 받은 미션, seah: 끝난 시즌 기록   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
 let S=fresh(),NOSAVE=0;   // NOSAVE: 서버 기록을 불러와 새로 여는 동안은 저장하지 않아요
 const AKEY='gukjang-acct';   // 계정 연동 토큰(이 기기에만)
 let ACCT=(()=>{try{const a=JSON.parse(localStorage.getItem(AKEY)||'null');return a&&typeof a.tok==='string'&&/^u[0-9a-f]{31}$/.test(a.a||'')?a:null}catch(e){return null}})();
@@ -1573,7 +1577,7 @@ let LDAY=0;function lobby(){roll();seaRoll();seaClaim();seaPoll();rkCnt();achSwe
  const mood=S.bal<GRANTLINE?'s':(S.hist[0]&&S.hist[0].roi>0)?'h':'n';antMood(hold,mood);
  $('#say').textContent=S.bal<GRANTLINE?'계좌가… 텅 비었어. 지원금 받고 다시 해 보자.':!S.att.streak?'국장에서 살아남는 법, 1분이면 배워.':pick(['오늘도 살아남자.','레버리지는 적당히, 알지?','지라시는 거르고 차트만 봐.','물타기 전에 한 번만 더 생각해.','오늘의 차트부터 풀고 가자.','존버 선배가 그러는데, 살아남는 게 먼저래.',...((CHARS[S.eq.char]||{}).say||[]),...((CHARS[S.eq.char]||{}).say||[])]);
  {const cg=(MAN.sources||[]).find(x=>x.id==='coingecko'),f=$('#fine');f.hidden=!cg;f.innerHTML=cg?`<a href="${esc(cg.url)}" target="_blank" rel="noopener">${esc(cg.text)}</a>`:''}   // 게임 소개와 시세 구성은 메뉴 > 데이터에 있어요
- goalUI();ttlUI();startBoard();ticker();tv();adCount('ig');bannerOn();webDisplay();liveOn();acctLobby()}
+ goalUI();ttlUI();startBoard();ticker();tv();adCount('ig');bannerOn();webDisplay();liveOn();acctLobby();frPend()}
 function gateUI(){const sh=shopOn(),ip=ipoOn(),an=S.intro.ann;$('#bShop').classList.toggle('lk',!sh);$('#bIpo').classList.toggle('lk',!ip);$('#bShop').setAttribute('aria-label',sh?'상점':'상점 (잠김, '+lockMsg('shop')+')');$('#bIpo').setAttribute('aria-label',ip?'공모주':'공모주 (잠김, 내일부터 열려요)');lobbyQuiet();
  if(!newbie())return;const say=[];if(sh&&!an.shop){an.shop=1;$('#bShop').classList.add('nw');say.push('상점이 열렸어요. 개미 캐릭터·스킨·장식을 살 수 있어요')}if(ip&&!an.ipo){an.ipo=1;$('#bIpo').classList.add('nw');say.push('공모주 청약이 열렸어요. 하루 한 번 무료예요')}
  if(say.length){save();say.forEach((t,i)=>setTimeout(()=>toast(t,'r'),700+i*2700))}}
@@ -2084,7 +2088,7 @@ function rkDone(day,f){const d=S.daily;if(d&&d.day===day)f(d)}
 function rkLive(day){if(R&&R.res&&R.res.mode==='daily'&&R.res.day===day&&!$('#result').hidden&&S.daily.rk)rkBox(R.res)}   // 저절로 다시 보내 받아졌을 때 보고 있는 결과 화면도 바꿔요
 function rkPost(q){if(RKP[q.day])return RKP[q.day];
  return RKP[q.day]=rkFetch(RKAPI+'/v1/daily',{method:'POST',body:JSON.stringify(Object.assign({},q.b,{ttl:myTtl(),nk:S.nk||0,nn:S.nn||''},ACCT?{tok:ACCT.tok}:{}))})   // 내용은 JSON이지만 text/plain(기본값)으로 보내요: 브라우저가 먼저 허락을 묻는 단계(preflight)가 없어 실패할 곳이 하나 줄어요. 서버는 내용만 JSON으로 읽어요
-  .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);if(j.tok)acctTok(j.tok);nnSync(j);let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});misRank(q.day,rk);save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
+  .then(j=>{S.rkq=S.rkq.filter(x=>x!==q);if(j.tok)acctTok(j.tok);nnSync(j);if(j.fr!=null)S.fr={n:j.fr|0};let rk=null;try{rk=rkSlim(j);rkDone(q.day,d=>{d.rk=rk;delete d.rkErr});misRank(q.day,rk);save();ops('rk:ok');rkLive(q.day)}catch(e){ops('rk:client')}return rk},   // 서버는 이미 받았어요. 화면 처리 오류는 다시 보낼 이유가 아니에요
   e=>{const c=rkCode(e);ops('rk:fail:'+c);if(c==='net')rkDiag();if(c==='auth')acctLost();if(RKHARD.includes(c)){S.rkq=S.rkq.filter(x=>x!==q);rkDone(q.day,d=>{d.rkErr=c})}else{q.n++;q.at=Date.now()+RKWAIT[Math.min(q.n,RKWAIT.length)-1]*1000;q.e=c}save();rkTimer();throw new Error(c)})
   .finally(()=>{delete RKP[q.day]})}
 function misRank(day,rk){const md=S.sea&&S.sea.md&&S.sea.md[day],me=rk&&rk.me;if(!md||!me||!me.rank||!rk.ranked||md.p!=null)return;md.p=(me.rank-1)/rk.ranked;md.p1=me.rank1?(me.rank1-1)/rk.ranked:null;const L=misCheck();if(L.length){misToast(L);ttlUI();setTimeout(achSweep,2600)}}   // 순위가 오면 순위 미션을 세요(나보다 앞선 사람 비율)
@@ -2113,7 +2117,8 @@ function rkBox(res){const el=$('#rRank');if(res.mode==='gday'&&RKAPI){gdBox(res,
  const d=S.daily,mine=!!(d&&d.day===res.day),rk=mine?d.rk:null,live=()=>R&&R.res===res&&!$('#result').hidden;
  if(!mine){el.hidden=true;return}
  if(!rk){el.innerHTML='<i class="rkh">순위표</i>다른 사람들의 결과를 불러오는 중이에요…';rkSend().then(()=>{if(live())rkBox(res)}).catch(e=>{if(live())el.innerHTML='<i class="rkh">순위표</i>'+rkMsg(rkCode(e))});return}
- el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day')}
+ el.innerHTML=`<i class="rkh">순위표</i>${rkHead(rk)}${rkBar(rk)}<button class="chip" id="rkMore" type="button">순위표 보기 ›</button>`;$('#rkMore').onclick=()=>rankModal('day');
+ if(linked()&&S.fr&&S.fr.n>0)frLine(el,res)}
 const RKB=['~-50','-50~-20','-20~0','0~20','20~50','50~100','100~'];   // 수익률(%) 칸
 let RKM=false,RKT='day',SEAJ={},SEAC=false;
 let RKBD='r';   // 오늘 탭에서 보는 순위표: r 수익률, o 1배 기준
@@ -2190,11 +2195,67 @@ function seaTier(j){if(!j||!j.me||!j.m)return;const m=j.m,me=j.me,got=[];
  if(got.length){save();ttlUI();got.forEach((k,i)=>setTimeout(()=>toast(`★ 시즌 칭호: ${ttlInfo(k).nm}`,'g'),400+i*2200));setTimeout(achSweep,400+got.length*2200)}}
 function seaPoll(){if(!rkOn()||SEAP)return;const m=monKey(),c=SEAJ[m];if(c&&Date.now()-c.t<3*3600e3)return;SEAP=1;seaFetch(m).catch(()=>{}).finally(()=>{SEAP=0})}   // 로비에 오면 3시간에 한 번 이달 시즌을 조용히 받아 등급 칭호를 확인해요
 function rkShow(body){const cm=monKey(),pm=prevMon(cm);
- modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}`,()=>{RKM=false});RKM=true;
+ modal(`<h2>순위표</h2><div class="tabs"><button class="chip${RKT==='day'?' on':''}" data-rk="day">오늘</button><button class="chip${RKT==='fr'?' on':''}" data-rk="fr">친구</button><button class="chip${RKT==='sea'?' on':''}" data-rk="sea">이달 시즌</button>${pm>=SEA0?`<button class="chip${RKT==='pre'?' on':''}" data-rk="pre">지난 시즌</button>`:''}</div>${body}`,()=>{RKM=false});RKM=true;
  $('#sheet').querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>rankModal(b.dataset.rk));$('#sheet').querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{SEAB=b.dataset.sb;rankModal(RKT)});
  const nb=$('#rkNnB');if(nb)nb.onclick=()=>{const t=RKT;closeModal();nickScene({}).then(()=>rankModal(t))}}
+/* 친구(12/20): 계정을 연동한 개미끼리 친구 코드(8자리)를 주고받으면 서로 친구가 되고, 순위표 '친구' 탭에서 그날 오늘의 차트 결과를 비교해요.
+   오늘 차트는 내가 끝낸 뒤에만 친구들의 숫자가 보여요(서버가 정해요, 친구 결과를 보고 미리 고르지 못하게). 초대 링크는 사이트 주소?f=코드 */
+let FRJ=null,FRB='r';   // FRJ: 마지막으로 받은 친구 목록, FRB: 보는 순위(r 수익률, o 1배 기준)
+const FRWHY={code:'그 코드의 개미를 찾지 못했어요. 8자리를 다시 확인해 주세요',self:'내 친구 코드예요. 친구에게 받은 코드를 넣어 주세요',full:'친구는 50명까지 맺을 수 있어요',full2:'상대의 친구가 50명으로 꽉 찼어요',rate:'오늘은 틀린 코드를 너무 많이 넣었어요. 내일 다시 해 주세요',what:'지금은 친구 기능을 쓸 수 없어요'};
+const frFmt=c=>String(c||'').replace(/^(.{4})(.{4})$/,'$1-$2');
+async function frScen(day){const d=S.daily;if(d&&d.day===day&&d.res&&d.res.scen)return d.res.scen;try{const j=await dailyPin(day);if(j&&j.id)return j.id}catch(e){}const x=dailyScen(day);return x?x.id:''}
+async function frCall(what,x,day){day=day||todayKey();const scen=await frScen(day),j=await acctPost('friends',Object.assign({what,day,scen},x||{}));
+ if(!j.ok){const e=new Error(j.err||'server');throw e}j.at=day;FRJ=j;S.fr={n:j.n|0};save();return j}
+function frMsgOf(e){return FRWHY[e&&e.message]||rkMsg(rkCode(e),1)}
+function rkFr(){
+ if(!linked()){rkShow(`<p>계정을 연동한 개미끼리 친구를 맺으면, 오늘의 차트 결과를 친구끼리 비교할 수 있어요.</p>${authOn()?'<button class="chip" id="rkLg" type="button">계정 연동하기 ›</button>':''}${rkFoot()}`);const b=$('#rkLg');if(b)b.onclick=()=>acctSheet({from:'menu'});return}
+ const dk=todayKey();if(FRJ&&FRJ.at===dk)frDraw(FRJ);else rkShow('<p>불러오는 중이에요…</p>');
+ frCall('list').then(j=>{if(RKM&&RKT==='fr')frDraw(j)}).catch(e=>{if(RKM&&RKT==='fr'&&!(FRJ&&FRJ.at===dk))rkShow('<p>'+frMsgOf(e)+'</p>')})}
+function frRows(j,K){const L=[{me:1,nick:myNick(),ttl:myTtl(),res:j.me||null},...(j.friends||[])],num=x=>x.res&&x.res.dir&&x.res[K]!=null;
+ const rk=L.filter(num).sort((a,b)=>b.res[K]-a.res[K]);return {L,rk,watch:L.filter(x=>x.res&&x.res.dir===0),done:L.filter(x=>x.res&&x.res.done),yet:L.filter(x=>!x.res)}}
+function frDraw(j){
+ const dk=todayKey(),o=FRB==='o',K=o?'roi1':'roi',G=frRows(j,K),open=!!j.open,n=j.n|0;
+ const nm=x=>`${esc(x.nick)}${x.me?' (나)':''}${ttlMini(x.ttl)}`,tr=(x,a,b,c,cl)=>`<tr${x.me?' class="me"':''}><td>${a}</td><td>${nm(x)}</td><td>${b}</td><td${cl?` class="${cl}"`:''}>${c}</td></tr>`;
+ const rows=[...G.rk.map(x=>{const r=x.res;return tr(x,G.rk.findIndex(y=>y.res[K]===r[K])+1,`${r.dir>0?'롱':'숏'} ${r.lev}배`,r.liq?(o?`청산 ${pct(r.roi1)}`:'강제청산'):pct(r[K]),r[K]>=0?'up':'dn')}),
+  ...G.watch.map(x=>tr(x,'-','관망','-')),...G.done.map(x=>tr(x,'-','?','끝냄')),...G.yet.map(x=>tr(x,'-','-','아직'))];
+ const tg=open&&G.rk.length?`<div class="tabs sub" role="group" aria-label="순위표 고르기"><button class="chip${o?'':' on'}" data-fb="r" type="button">수익률</button><button class="chip${o?' on':''}" data-fb="o" type="button">1배 기준</button></div>`:'';
+ const head=!n?'<p>아직 친구가 없어요. 아래 친구 코드를 주고받으면 둘 다 친구가 돼요.</p>':open?`<p class="sm">${dayLbl(j.day||dk)} 오늘의 차트를 친구 ${fi(n)}명과 비교해요. 순위는 나와 친구들 사이 순위예요.</p>`:`<p class="sm">오늘의 차트를 끝내면 친구들의 결과가 보여요. 지금은 누가 끝냈는지만 보여요.</p>${S.daily.day===dk&&S.daily.res?'':'<button class="chip" id="frGo" type="button">오늘의 차트 하기 ›</button>'}`;
+ rkShow(`${head}${tg}${n?`<table class="rkt frt"><tr><th>순위</th><th>닉네임</th><th>포지션</th><th>${o?'1배 기준':'수익률'}</th></tr>${rows.join('')}</table>`:''}
+  <div class="sec"><h3>친구 맺기</h3><div class="frc"><small>내 친구 코드</small><b id="frCode">${esc(frFmt(j.code))}</b><div class="frcb"><button class="chip" id="frCp" type="button">복사</button><button class="chip" id="frSh" type="button">초대 링크 보내기</button></div></div>
+   <div class="frin"><label class="sr" for="frIn">친구 코드</label><input id="frIn" type="text" maxlength="9" placeholder="친구에게 받은 코드 8자리" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="chip" id="frAdd" type="button">친구 맺기</button></div>
+   <p class="sm" id="frMsg" role="status">코드를 주고받으면 둘 다 친구가 돼요. 오늘의 차트 결과는 내가 끝낸 뒤에 보여요.</p>
+   <details class="frm"><summary>친구 관리${n?` (${fi(n)}명)`:''}</summary>${n?`<ul>${j.friends.map(f=>`<li><span>${esc(f.nick)}</span><button class="rkfl" data-fd="${esc(f.fid)}" type="button">끊기</button></li>`).join('')}</ul>`:''}<p class="sm"><button class="rkfl" id="frNew" type="button">내 친구 코드 새로 받기</button> · 새로 받으면 예전 코드로는 친구를 맺을 수 없어요. 이미 맺은 친구는 그대로예요.</p></details></div>${rkFoot()}`);
+ const sh=$('#sheet'),msg=t=>{const m=$('#frMsg');if(m)m.textContent=t};
+ sh.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{FRB=b.dataset.fb;frDraw(j)});
+ const go=$('#frGo');if(go)go.onclick=()=>{closeModal();startRound('daily')};
+ $('#frCp').onclick=async()=>{try{await navigator.clipboard.writeText(j.code);toast('친구 코드를 복사했어요')}catch(e){toast('복사가 막혀 있어요. 코드를 직접 적어 주세요','n')}};
+ $('#frSh').onclick=async()=>{const u=(siteURL()||'https://gukjang.net/')+'?f='+j.code,t=`국장생존기에서 친구 해요. 오늘의 차트 결과를 같이 비교해요! 친구 코드 ${frFmt(j.code)}`;
+  if(navigator.share){try{await navigator.share({title:'국장생존기 친구 초대',text:t,url:u});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t+'\n'+u);toast('초대 글과 링크를 복사했어요')}catch(e){toast('복사가 막혀 있어요. 코드를 직접 보내 주세요','n')}};
+ const inp=$('#frIn'),add=$('#frAdd');
+ add.onclick=()=>{const c=String(inp.value||'').toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.length!==8){msg('친구 코드 8자리를 넣어 주세요');inp.focus();return}
+  add.disabled=true;msg('친구를 찾는 중이에요…');frCall('add',{code:c}).then(r=>{toast(r.already?`‘${r.added}’님과는 이미 친구예요`:`‘${r.added}’님과 친구가 됐어요`,'r');ops('fr:add');if(RKM&&RKT==='fr')frDraw(r)}).catch(e=>{add.disabled=false;msg(frMsgOf(e))})};
+ inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add.click()}};
+ sh.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 끊기';return}b.disabled=true;frCall('del',{fid:b.dataset.fd}).then(r=>{toast('친구를 끊었어요');if(RKM&&RKT==='fr')frDraw(r)}).catch(e=>{b.disabled=false;toast(frMsgOf(e),'n')})});
+ const nw=$('#frNew');nw.onclick=()=>{if(nw.dataset.sure!=='1'){nw.dataset.sure='1';nw.textContent='정말 새로 받기';return}nw.disabled=true;frCall('code').then(r=>{toast('새 친구 코드를 받았어요');if(RKM&&RKT==='fr')frDraw(r)}).catch(e=>{nw.disabled=false;toast(frMsgOf(e),'n')})}}
+function frLine(el,res){const put=j=>{if(!el.isConnected||el.hidden||!j.open)return;const G=frRows(j,'roi'),i=G.rk.findIndex(x=>x.me),fin=(j.friends||[]).filter(f=>f.res).length;
+  let p=el.querySelector('.rkfr');if(!p){p=document.createElement('p');p.className='rkfr';el.insertBefore(p,$('#rkMore'))}
+  p.innerHTML=!fin?`친구 ${fi(j.n)}명은 아직 오늘의 차트를 안 끝냈어요`:i>=0?`친구 중 <b>${G.rk.findIndex(x=>x.res.roi===G.rk[i].res.roi)+1}등</b> <small>(나 포함 ${fi(fin+1)}명 중)</small>`:`친구 ${fi(j.n)}명 중 ${fi(fin)}명이 오늘의 차트를 끝냈어요`;
+  if(!$('#rkFrB')){const b=document.createElement('button');b.className='chip';b.id='rkFrB';b.type='button';b.textContent='친구 비교 ›';b.onclick=()=>rankModal('fr');$('#rkMore').after(b)}};
+ frCall('list',null,res.day).then(put).catch(()=>{})}
+/* 초대 링크(?f=코드)로 들어오면: 주소에서 바로 지우고 7일 동안 기억해 뒀다가, 튜토리얼을 마친 로비에서 계정 연동(안 했으면)과 친구 맺기를 물어요 */
+const FRQ=(()=>{try{const u=new URL(location.href);if(!u.searchParams.has('f'))return '';const c=String(u.searchParams.get('f')||'').toUpperCase().replace(/[^0-9A-Z]/g,'');u.searchParams.delete('f');const q=u.searchParams.toString();history.replaceState(null,'',u.pathname+(q?'?'+q:'')+u.hash);
+ if(c.length===8)localStorage.setItem('gukjang-fr',JSON.stringify({c,t:Date.now()}));return c}catch(e){return ''}})();
+function frPendGet(){try{const p=JSON.parse(localStorage.getItem('gukjang-fr')||'null');if(p&&p.c&&Date.now()-p.t<7*864e5)return p;localStorage.removeItem('gukjang-fr')}catch(e){}return null}
+const frHas=()=>!!frPendGet()&&!linked();   // 초대받고 아직 연동 전(처음 계정 연동 창을 친구 초대 문구로 보여 줘요)
+const frFree=()=>!mOpen&&!R&&!$('#lobby').hidden&&$('#boot').hidden;   // 다른 창·판·로딩 화면이 없을 때만 물어요(출석 창이 먼저 뜨면 닫힌 뒤 로비에서 물어요)
+function frPend(){const p=frPendGet();if(!p||!S.tut||!RKAPI||!$('#boot').hidden)return;
+ if(!linked()){if(p.ask||acctAsk()||!authOn())return;setTimeout(()=>{const q=frPendGet();if(!q||q.ask||linked()||!frFree())return;q.ask=1;localStorage.setItem('gukjang-fr',JSON.stringify(q));acctSheet({from:'friend'})},700);return}   // 처음 로비면 처음 계정 연동 창이 친구 초대 문구로 떠요
+ setTimeout(()=>{if(!frFree()||!frPendGet())return;localStorage.removeItem('gukjang-fr');
+  modal(`<h2>친구 초대</h2><p>친구 코드 <b>${esc(frFmt(p.c))}</b>로 친구를 맺을까요?</p><p class="sm">서로 친구가 되고, 순위표 ‘친구’ 탭에서 오늘의 차트 결과를 비교해요. 결과는 내가 끝낸 뒤에 보여요.</p><div class="mrow"><button class="big" id="frOk" type="button">친구 맺기</button><button class="link" data-close type="button">나중에</button></div>`);
+  const b=$('#frOk');b.onclick=()=>{b.disabled=true;frCall('add',{code:p.c}).then(j=>{closeModal();toast(j.already?`‘${j.added}’님과는 이미 친구예요`:`‘${j.added}’님과 친구가 됐어요`,'r');ops('fr:link');rankModal('fr')}).catch(e=>{b.disabled=false;toast(frMsgOf(e),'n')})}},ACCT&&ACCT.bq?3600:1400)}
 const rkFoot=()=>`<p class="sm rkf">${rkOn()?`<button class="rkfl" id="rkNnB" type="button">내 닉네임 바꾸기</button><span aria-hidden="true"> · </span>`:''}<a class="rkfl" href="${CAPN?'https://gukjang.net/':''}about/#contact">닉네임 신고하기</a></p>`;   // 순위표 창 맨 아래 작은 글자 한 줄(안내 글과 같은 모양)
-function rankModal(tab){if(!RKAPI)return;seaRoll();if(tab)RKT=tab;const d=S.daily,dOk=!!(d&&d.day===todayKey()&&d.res),cm=monKey(),pm=prevMon(cm);if(RKT==='pre'&&pm<SEA0)RKT='sea';
+function rankModal(tab){if(!RKAPI)return;seaRoll();if(tab)RKT=tab;if(RKT==='fr'){rkFr();return}const d=S.daily,dOk=!!(d&&d.day===todayKey()&&d.res),cm=monKey(),pm=prevMon(cm);if(RKT==='pre'&&pm<SEA0)RKT='sea';
  if(RKT==='day'){if(dOk)rkDay(d);else if(guestDay()){rkShow('<p>오늘의 차트는 계정을 연동한 개미만 해요. 연동하고 끝내면 오늘 순위와 다른 사람들의 선택이 보여요.</p><button class="chip" id="rkLg" type="button">계정 연동하기 ›</button>');$('#rkLg').onclick=()=>acctSheet({from:'menu'})}else rkShow('<p>오늘의 차트를 끝내면 오늘 순위와 다른 사람들의 선택이 보여요.</p>');return}
  const m=RKT==='pre'?pm:cm,c=SEAJ[m],tk=RKT;rkShow(c?seaHTML(c.j,m===cm):'<p>불러오는 중이에요…</p>');
  if(!c||Date.now()-c.t>30000)seaFetch(m).then(j=>{if(RKM&&RKT===tk)rkShow(seaHTML(j,m===cm))}).catch(e=>{if(RKM&&RKT===tk&&!c)rkShow('<p>'+rkMsg(rkCode(e),1)+'</p>')})}
@@ -2684,7 +2745,7 @@ async function linkBonus(){if(!ACCT||!ACCT.bq||ACCT.cf||LBP)return;LBP=1;
    rewardFX(B,$('#antL'),{sub:'계정 연동 보상',big:'🤝',emoji:['💵','🪙','💵','🤝']});if(g&&achOn())setTimeout(()=>achPop(achTxt('reg')),1800);cloudSoon(6e3)}}
  catch(e){}finally{LBP=0}}
 async function acctPost(what,b,ka){if(!ACCT||!RKAPI)throw new Error('auth');const c=new AbortController(),tm=setTimeout(()=>c.abort(),what==='save'?20000:9000);let r;
- try{r=await fetch(RKAPI+'/v1/'+(what==='save'||what==='load'?what:'auth/'+what),{method:'POST',body:JSON.stringify(Object.assign({tok:ACCT.tok},b||{})),signal:c.signal,keepalive:!!ka})}
+ try{r=await fetch(RKAPI+'/v1/'+(what==='save'||what==='load'||what==='friends'?what:'auth/'+what),{method:'POST',body:JSON.stringify(Object.assign({tok:ACCT.tok},b||{})),signal:c.signal,keepalive:!!ka})}
  catch(e){throw new Error(e&&e.name==='AbortError'?'timeout':'net')}finally{clearTimeout(tm)}
  const j=await r.json().catch(()=>null);if(!j)throw new Error('HTTP '+r.status);if(j.tok)acctTok(j.tok);if(!j.ok&&j.err==='auth')acctLost();return j}   // 내용은 JSON이지만 text/plain으로 보내요(순위표 올리기와 같게)
 /* 서버에 맡기는 기록 */
@@ -2734,14 +2795,14 @@ function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;CFSEEN=1;const sv=cf
 function acctAsk(){return !!(TUT.first&&!(S.intro.ann||{}).acct&&guestDay()&&authProv().length&&!mOpen)}   // 처음 튜토리얼을 마친 뒤 첫 로비에서 한 번만
 function acctSheet(o){o=o||{};const from=o.from||'menu',P=authProv();
  if(!P.length){toast('로그인을 준비하는 중이에요. 잠시 뒤 다시 해 주세요','n');authCfg();return}
- if(from==='first'){S.intro.ann.acct=1;save()}ops('ac:sheet:'+from);
+ if(from==='first'||from==='friend'){S.intro.ann.acct=1;save()}ops('ac:sheet:'+from);
  const B=Math.round(LINKBON*tierX()),gd=from==='daily',gk=gDay(),g=S.gday&&S.gday.day===todayKey()&&S.gday.res;
- modal(`<div class="lgn"><h2>계정 연동</h2><p class="sm">${from==='daily'?'오늘의 차트는 계정을 연동한 개미만 해요. ':from==='first'?'신입 개미 등록, 마지막 한 단계예요. ':''}지금 하던 기록 그대로 이어서 해요.</p>
+ modal(`<div class="lgn"><h2>계정 연동</h2><p class="sm">${from==='daily'?'오늘의 차트는 계정을 연동한 개미만 해요. ':from==='first'?'신입 개미 등록, 마지막 한 단계예요. ':from==='friend'?'친구가 보낸 초대예요. 연동하면 친구와 오늘의 차트 결과를 비교해요. ':''}지금 하던 기록 그대로 이어서 해요.</p>
   <ul class="lgv"><li>${LGV.rank}<div><b>오늘의 차트 순위표</b><small>하루 한 번, 모두 같은 차트로 겨뤄요</small></div></li><li>${LGV.cloud}<div><b>기록 보관</b><small>폰을 바꿔도 잔고·업적·칭호가 그대로예요</small></div></li><li>${LGV.gift}<div><b>연동 보상 +${man(B)}</b><small>칭호 ‘주주명부 등재’도 같이 받아요</small></div></li></ul>
   <div class="lgbs">${P.map(p=>`<button class="lgb ${LGC[p]}" data-lg="${p}" type="button">${LGI[p]}<span>${LGT[p]}</span></button>`).join('')}</div>
   ${INAPP&&P.includes('google')?'<p class="lgw">카카오톡·인스타그램 안의 브라우저에서는 Google 로그인이 막혀 있어요. 오른쪽 위 메뉴의 ‘다른 브라우저로 열기’를 써 주세요.</p>':''}
   <p class="lgp">이메일·이름·프로필 사진은 받지 않아요. 로그인한 서비스가 주는 회원 번호로 만든 익명 계정 번호만 저장해요. <a href="${CAPN?'https://gukjang.net/':''}privacy.html#account" target="_blank" rel="noopener">개인정보처리방침</a></p>
-  ${gd?`<button class="lgg" id="lgGuest" type="button"><b>${g?gdName(S.gday.gk)+' 결과 보기':'손님으로 '+gdName(gk)+' 하기'}</b><small>${g?'오늘은 이미 했어요. 내일 또 할 수 있어요':'순위표엔 안 올라가요. 그날 했으면 몇 등이었는지 알려 줘요'}</small></button>`:`<button class="link lgl" data-close type="button">${from==='first'?'나중에 할게요':'닫기'}</button>`}</div>`);
+  ${gd?`<button class="lgg" id="lgGuest" type="button"><b>${g?gdName(S.gday.gk)+' 결과 보기':'손님으로 '+gdName(gk)+' 하기'}</b><small>${g?'오늘은 이미 했어요. 내일 또 할 수 있어요':'순위표엔 안 올라가요. 그날 했으면 몇 등이었는지 알려 줘요'}</small></button>`:`<button class="link lgl" data-close type="button">${from==='first'||from==='friend'?'나중에 할게요':'닫기'}</button>`}</div>`);
  $('#sheet').querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>loginGo(b.dataset.lg,from));
  const gb=$('#lgGuest');if(gb)gb.onclick=()=>{closeModal();startRound('gday')}}
 function acctManage(){if(!ACCT){acctSheet({from:'menu'});return}if(ACCT.cf){cloudChoose();return}const p=ACCT.p;
@@ -2883,8 +2944,8 @@ async function tutOutro(res){if(!TUT.on)return;const L=OUTRO(res&&res.roi>0),las
  tutFinish(res,false)}
 function tutFinish(res,skipped){closeCoach();TUT.on=false;TUT.hold=false;const pay=!skipped&&!S.tutPaid;S.story=true;S.tut=true;if(pay){S.tutPaid=true;S.bal+=TUTBONUS}save();R=null;show('lobby');
  if(pay)setTimeout(()=>rewardFX(TUTBONUS,$('#antL'),{sub:'튜토리얼 졸업 축하금',big:'🎓',emoji:['💵','🪙','💵','🎓']}),350);
- setTimeout(()=>{if(acctAsk())acctSheet({from:'first'});else if(!attState().claimed&&!mOpen&&!attFirst())attModal()},pay?2600:350)}
-function tutAbort(){closeCoach();TUT.on=false;TUT.hold=false;S.story=true;S.tut=true;save();R=null;show('lobby');if(acctAsk())setTimeout(()=>{if(acctAsk())acctSheet({from:'first'})},400);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300)}
+ setTimeout(()=>{if(acctAsk())acctSheet({from:frHas()?'friend':'first'});else if(!attState().claimed&&!mOpen&&!attFirst())attModal()},pay?2600:350)}
+function tutAbort(){closeCoach();TUT.on=false;TUT.hold=false;S.story=true;S.tut=true;save();R=null;show('lobby');if(acctAsk())setTimeout(()=>{if(acctAsk())acctSheet({from:frHas()?'friend':'first'})},400);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300)}
 
 /* wiring */
 $('#bDaily').onclick=()=>startRound('daily');$('#bQuick').onclick=()=>startRound('quick');
@@ -2958,7 +3019,7 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  SCEN.splice(0,SCEN.length,...stScenList(SCEN,id=>SER[id]||null,id=>!!META[id],H));   // 시세가 있는 시나리오만 (서버도 같은 규칙, settle.js)
  for(const [k,id] of [['코스피','KOSPI'],['코스닥','KOSDAQ']]){const s=SER[id],L=MAN.cb&&MAN.cb[k];if(L)for(const d of L)CB[k].add(kNum(+d));else if(s)for(let i=1;i<s.n;i++)if(s.l[i]/s.c[i-1]-1<=-.08)CB[k].add(s.d[i])}   // 시세 파일에 확인된 날짜가 있으면 그것만(장중 -8%를 잠깐 넘고 안 걸린 날이 있어요)
  $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);authCfg();   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
- BOOT.ready(()=>{acctBoot();if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300)})}
+ BOOT.ready(()=>{acctBoot();if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}
 function start(hot){loadState(hot);applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();
  const man=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
  (DB?man(durl('manifest.json')).catch(()=>null).then(m=>m||man('manifest.json')):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}

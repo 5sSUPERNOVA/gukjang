@@ -13,6 +13,8 @@
                       POST /v1/auth/claim(코드 + 게임이 만든 확인값 → 토큰), /v1/auth/bonus(연결 보상 한 번), /v1/auth/delete(계정 지우기),
                       POST /v1/save · /v1/load(기록 서버 저장). 로그인이 하나라도 켜지면 오늘의 차트 순위표에는 계정으로 낸 결과만 올라가요(계정마다 하루 하나).
                       손님은 순위표가 닫힌 날의 차트를 해 보고 '했으면 몇 등'만 받아요(저장 안 함). 자세한 건 auth.js 맨 위
+   - POST /v1/friends 친구(12/20, 서버 5판). 계정끼리 친구 코드(8자리)로 서로 친구가 돼요. what: list(친구와 그날 결과), add(코드로 맺기), del(끊기), code(코드 새로 받기).
+                      오늘의 차트 결과는 내가 그 차트를 끝낸 뒤에만 숫자가 보여요(친구 결과를 보고 미리 고르지 못하게). 친구는 50명까지
    - GET  /health, /v1/selftest   배포 확인용
    오늘의 차트: 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정)을 게임과 같이 읽어요. 그날의 시나리오와 정산할 차트 구간이 들어 있어서
    서버는 요청마다 작은 파일 하나만 보고 확인·정산해요. 파일이 아직 없는 날만 예전처럼 시세 파일로 계산해요(게임도 같은 규칙으로 계산해요).
@@ -21,7 +23,8 @@
    직접 정한 닉네임(이름, 익명 기기 번호, 정한 때·마지막으로 쓴 때)은 35일 동안 안 쓰면 지워요. 운영자가 막은 이름은 막은 이름 목록에 남아요.
    시즌 점수(달, 기기 번호, 닉네임, 칭호, 점수, 참가 일수)는 다음 달 말까지 두고 지워요. 운영 통계는 날짜별 항목 합계만 400일 둬요.
    계정(12/20): 계정 번호(서비스 회원 번호의 HMAC), 어느 서비스인지, 만든 때·마지막으로 쓴 때, 자동 닉네임, 연결 보상을 받았는지, 서버에 맡긴 게임 기록.
-   400일 동안 안 쓰면 지워요. 계정을 지우면 그 계정의 결과·시즌 점수·닉네임·기록도 같이 지워요. 결과·시즌 점수의 '기기 번호' 칸에는 계정 번호가 들어가요. */
+   400일 동안 안 쓰면 지워요. 계정을 지우면 그 계정의 결과·시즌 점수·닉네임·기록도 같이 지워요. 결과·시즌 점수의 '기기 번호' 칸에는 계정 번호가 들어가요.
+   친구(12/20): 내 친구 코드와 친구 목록(서로의 계정 번호, 맺은 때). 계정을 지우거나 계정이 지워지면 같이 지워요. 친구에게는 계정 번호 대신 서버가 만든 다른 번호만 보내요. */
 import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
@@ -29,7 +32,7 @@ import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST } = settle;
-const VERSION = 4, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 5, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -43,6 +46,7 @@ const ACCRE = /^u[0-9a-f]{31}$/;   // 계정 번호(12/20). 기기 번호와 겹
 const whoOk = v => DEVRE.test(v) || ACCRE.test(v);
 const GRACE = 3 * 3600e3;   // 어제 오늘의 차트는 다음 날 새벽 3시(한국 시간)까지만 받아요(자정 넘겨 끝낸 판·늦게 보낸 판). 그 뒤로는 손님이 해 볼 수 있는 닫힌 날이에요
 const TOKMAX = 400 * DAY, TOKNEW = 30 * DAY, ACCKEEP = 400, SAVEMAX = 240000, GUESTIP = 300;
+const FMAX = 50, FTRY = 20, FCH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 친구는 50명까지, 틀린 친구 코드는 계정마다 하루 20번까지(코드를 마구 넣어 찾지 못하게), 코드 글자는 헷갈리는 0 O 1 I를 뺀 32자
 const NNDEV = 20, NNIP = 80;   // 닉네임 맡기 시도: 하루에 기기마다 20번, 같은 인터넷 연결 80번까지(서버 메모리에서만 세요)
 const nnIn = v => typeof v === 'string' ? v.normalize('NFC').trim().slice(0, 40) : '';   // 게임이 보낸 이름(검사는 stNnBad로)
 const TTL = new Set(TITLES);   // 칭호는 게임의 업적 목록(src/titles.json)에 있는 이름표만 받아요. 마음대로 쓴 글자는 저장하지 않아요
@@ -338,7 +342,7 @@ export default {
       try { const res = await nickPost(req, env); if (!chk) tick(env, ctx, 'u:nn:' + String(res.gj || res.status).slice(0, 12)); return res; }
       catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
     }
-    if (req.method === 'POST' && /^\/v1\/(auth\/(claim|bonus|delete)|save|load)$/.test(url.pathname)) {   // 계정: 게임·앱·내 컴퓨터 주소에서만
+    if (req.method === 'POST' && /^\/v1\/(auth\/(claim|bonus|delete)|save|load|friends)$/.test(url.pathname)) {   // 계정: 게임·앱·내 컴퓨터 주소에서만
       if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
       try {
         const res = url.pathname === '/v1/auth/claim' ? await authClaim(req, env) : await acctPost(req, env, url.pathname.split('/').pop());
@@ -446,7 +450,12 @@ export class Rank extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS acct (id TEXT PRIMARY KEY, p TEXT NOT NULL, c INTEGER NOT NULL, t INTEGER NOT NULL, tv INTEGER NOT NULL DEFAULT 1, auto TEXT, bonus INTEGER NOT NULL DEFAULT 0, svn INTEGER NOT NULL DEFAULT 0, svt INTEGER NOT NULL DEFAULT 0, sv TEXT, sum TEXT)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS acode (code TEXT PRIMARY KEY, acct TEXT NOT NULL, p TEXT NOT NULL, cs TEXT NOT NULL, t INTEGER NOT NULL)');   // 로그인에서 돌아올 때 게임에 건네는 한 번 쓰는 코드(10분)
     if (+(this.meta('schema') || 1) < 4) this.meta('schema', 4);
-    this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.ver = 0;
+    /* 5: 친구 (12/20). fcode: 계정마다 친구 코드 하나, friend: 서로 맺은 사이를 양쪽 방향으로 한 줄씩(a가 b를 친구로 봐요) */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS fcode (acct TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, t INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS friend (a TEXT NOT NULL, b TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (a, b))');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS friend_b ON friend (b)');
+    if (+(this.meta('schema') || 1) < 5) this.meta('schema', 5);
+    this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
     if (v === undefined) { const r = this.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray(); return r.length ? r[0].v : null; }
@@ -662,7 +671,9 @@ export class Rank extends DurableObject {
       this.ver++;
       this.clean();
     }
-    const o = board(g, row.dev); o.dup = dup; o.nick = nx.nick; o.nn = nx.nn; if (nx.nnx) o.nnx = nx.nnx; if (fresh) o.tok = fresh; return o;   // 같은 계정(기기)이 같은 날 두 번 올리면 처음 것만 남아요. nn: 서버가 아는 직접 정한 이름(게임이 맞춰요)
+    const o = board(g, row.dev); o.dup = dup; o.nick = nx.nick; o.nn = nx.nn; if (nx.nnx) o.nnx = nx.nnx; if (fresh) o.tok = fresh;
+    if (tok) o.fr = this.fcount(row.dev);   // 친구 수: 게임이 결과 화면에 '친구 중 몇 등'을 물어볼지 정해요
+    return o;   // 같은 계정(기기)이 같은 날 두 번 올리면 처음 것만 남아요. nn: 서버가 아는 직접 정한 이름(게임이 맞춰요)
   }
   async would(row, ip) {
     const day = kst(Date.now());
@@ -751,8 +762,60 @@ export class Rank extends DurableObject {
     this.ctx.storage.transactionSync(() => {
       this.sql.exec('DELETE FROM acct WHERE id = ?', id); this.sql.exec('DELETE FROM acode WHERE acct = ?', id);
       this.sql.exec('DELETE FROM sub WHERE dev = ?', id); this.sql.exec('DELETE FROM spts WHERE dev = ?', id); this.sql.exec('DELETE FROM nick WHERE dev = ?', id);
+      this.sql.exec('DELETE FROM fcode WHERE acct = ?', id); this.sql.exec('DELETE FROM friend WHERE a = ? OR b = ?', id, id);
     });
     this.forget(id);
+  }
+  /* ---------- 친구 (12/20) ---------- */
+  fcount(id) { return this.sql.exec('SELECT COUNT(*) AS n FROM friend WHERE a = ?', id).toArray()[0].n; }
+  fcodeOf(id, now, renew) {   // 내 친구 코드(처음 물을 때 만들어요). renew면 새 코드로 바꿔서 예전 코드는 더 못 써요
+    if (!renew) { const r = this.sql.exec('SELECT code FROM fcode WHERE acct = ?', id).toArray()[0]; if (r) return r.code; }
+    for (let i = 0; i < 8; i++) {
+      let c = ''; for (const x of crypto.getRandomValues(new Uint8Array(8))) c += FCH[x & 31];
+      try { this.sql.exec('INSERT INTO fcode (acct, code, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET code = excluded.code, t = excluded.t', id, c, now); return c; }
+      catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; }   // 다른 계정이 쓰는 코드와 겹치면(아주 드물어요) 다시 뽑아요
+    }
+    throw new Error('fcode');
+  }
+  async fid(id) { return (await this.sig('fid|' + id)).slice(0, 12); }   // 친구를 가리키는 번호(계정 번호는 보내지 않아요)
+  fNick(id) { const nk = this.nickOf(id); if (nk) return nk.nick; const r = this.sql.exec('SELECT auto FROM acct WHERE id = ?', id).toArray()[0]; return (r && r.auto) || stNick(id, 0); }
+  async friends(me, b, now) {
+    const what = String(b.what || 'list');
+    if (what === 'list') return this.flist(me, b, now);
+    if (what === 'code') { this.fcodeOf(me, now, true); return this.flist(me, b, now); }
+    if (what === 'del') {
+      const f = String(b.fid || '');
+      for (const r of this.sql.exec('SELECT b FROM friend WHERE a = ?', me).toArray()) if (sameStr(await this.fid(r.b), f)) { this.sql.exec('DELETE FROM friend WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', me, r.b, r.b, me); break; }   // 끊으면 양쪽에서 같이 빠져요
+      return this.flist(me, b, now);
+    }
+    if (what !== 'add') return { ok: false, err: 'what' };
+    const code = String(b.code || '').toUpperCase().replace(/[^0-9A-Z]/g, ''), day = kst(now);
+    if (!this.FL.has(day)) { this.FL.clear(); this.FL.set(day, new Map()); }
+    const fl = this.FL.get(day), miss = fl.get(me) || 0;
+    if (miss >= FTRY) return { ok: false, err: 'rate' };
+    const r = code.length === 8 ? this.sql.exec('SELECT acct FROM fcode WHERE code = ?', code).toArray()[0] : null;
+    if (!r) { fl.set(me, miss + 1); return { ok: false, err: 'code', left: FTRY - miss - 1 }; }
+    if (r.acct === me) return { ok: false, err: 'self' };
+    const has = this.sql.exec('SELECT 1 FROM friend WHERE a = ? AND b = ?', me, r.acct).toArray().length > 0;
+    if (!has) {
+      if (this.fcount(me) >= FMAX) return { ok: false, err: 'full' };
+      if (this.fcount(r.acct) >= FMAX) return { ok: false, err: 'full2' };
+      this.ctx.storage.transactionSync(() => {   // 코드를 받은 쪽도 바로 친구가 돼요(코드를 건넨 게 허락이라서요)
+        this.sql.exec('INSERT OR IGNORE INTO friend (a, b, t) VALUES (?, ?, ?)', me, r.acct, now);
+        this.sql.exec('INSERT OR IGNORE INTO friend (a, b, t) VALUES (?, ?, ?)', r.acct, me, now);
+      });
+    }
+    return Object.assign(await this.flist(me, b, now), { added: this.fNick(r.acct), already: has });
+  }
+  async flist(me, b, now) {   // 친구 목록과 그날 결과. 오늘 차트는 내가 끝낸 뒤에만 숫자를 보여 줘요(끝낸 친구가 누군지만 먼저 보여요)
+    const today = kst(now), day = +b.day, sc = SC.get(String(b.scen || '')), ok = sc && day >= kst(now - KEEP * DAY) && day <= today;
+    const g = ok ? this.group(day, sc.id) : null, mine = g ? g.devs.get(me) || null : null, open = !!g && (!!mine || day < today);
+    const res = x => (!x ? null : !open ? { done: 1 } : { dir: x.dir, lev: x.lev, roi: x.roi, roi1: x.roi1, liq: !!x.liq, rank: x.dir ? above(g.rois, x.roi) + 1 : 0, rank1: x.dir ? above(g.rois1, x.roi1) + 1 : 0 });
+    const L = this.sql.exec('SELECT b, t FROM friend WHERE a = ? ORDER BY t', me).toArray(), out = [];
+    for (const r of L) { const x = g ? g.devs.get(r.b) : null; out.push({ fid: await this.fid(r.b), nick: x ? x.nick : this.fNick(r.b), ttl: x ? x.ttl || '' : '', res: res(x) }); }
+    const o = { ok: true, code: this.fcodeOf(me, now), n: out.length, max: FMAX, friends: out, nick: this.fNick(me) };
+    if (g) { o.day = day; o.scen = sc.id; o.open = open; o.me = res(mine); o.ranked = g.rois.length; }
+    return o;
   }
   async acct(what, tok, b) {
     const now = Date.now(), w = await this.who(tok, now);
@@ -763,6 +826,7 @@ export class Rank extends DurableObject {
       return done({ ok: true, first });
     }
     if (what === 'delete') { this.acctDel(w.id); return { ok: true, gone: true }; }
+    if (what === 'friends') return done(await this.friends(w.id, b, now));
     if (what === 'load') {
       const o = { ok: true, svn: w.svn, svt: w.svt, sum: w.sum ? JSON.parse(w.sum) : null };
       if (b.want === 1 && w.svn) o.sv = this.sql.exec('SELECT sv FROM acct WHERE id = ?', w.id).toArray()[0].sv;

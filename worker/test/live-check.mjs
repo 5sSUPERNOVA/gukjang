@@ -99,6 +99,11 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
   const c1 = await pj('/v1/auth/claim', { code: '0'.repeat(36), v: 'A'.repeat(43) }), c2 = await pj('/v1/load', { tok: 't1.x.y' });
   console.log('account check', c1.s, JSON.stringify(c1.j), '/', c2.s, JSON.stringify(c2.j));
   if (!c1.j || c1.j.err !== 'code' || !c2.j || c2.j.err !== 'auth') { console.error('::error::계정 연동 길이 예상과 달라요'); process.exit(1); }
+  if (+t.j.v >= 5) {   // 서버 5판부터: 친구 길. 틀린 토큰만 보내서 아무것도 저장하지 않아요
+    const f = await pj('/v1/friends', { tok: 't1.x.y', what: 'list' });
+    console.log('friends check', f.s, JSON.stringify(f.j));
+    if (!f.j || f.j.err !== 'auth' || f.s !== 401) { console.error('::error::친구 길이 예상과 달라요'); process.exit(1); }
+  }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
     const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=' + encodeURIComponent('https://gukjang.net/') + '&cs=' + 'A'.repeat(43), { redirect: 'manual' });
