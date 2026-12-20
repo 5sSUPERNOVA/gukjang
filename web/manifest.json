@@ -1,8 +1,8 @@
 {
  "asof": "20261217",
- "version": "20261217|KOSPI:20261217|KOSDAQ:20261217|KPI200:20261217|GOLD:20261217|SILVER:20261217|OIL:20261217|COPPER:20261217|SOY:20261217|DCOILWTICO:20261215|cb:200319,20240805,20260304,20260608,20260728,20260729,20261015",
+ "version": "20261217|KOSPI:20261217|KOSDAQ:20261217|KPI200:20261217|GOLD:20261217|SILVER:20261217|OIL:20261217|COPPER:20261217|SOY:20261217|cb:200319,20240805,20260304,20260608,20260728,20260729,20261015|sc:23e53a1a",
  "licensed": true,
- "built": "2026-12-18T20:15+09:00",
+ "built": "2026-12-20T14:25+09:00",
  "rule": {
   "days": 20,
   "top": 200,
@@ -12,12 +12,12 @@
   "measure": "KRX 거래대금 하루 평균"
  },
  "counts": {
-  "stocks": 207,
-  "kospi": 113,
-  "kosdaq": 94,
-  "other": 9,
-  "scenOnly": 7,
-  "candles": 333954
+  "stocks": 224,
+  "kospi": 123,
+  "kosdaq": 101,
+  "other": 8,
+  "scenOnly": 24,
+  "candles": 359795
  },
  "asofBy": {
   "KOSPI": "20261217",
@@ -27,8 +27,7 @@
   "SILVER": "20261217",
   "OIL": "20261217",
   "COPPER": "20261217",
-  "SOY": "20261217",
-  "DCOILWTICO": "20261215"
+  "SOY": "20261217"
  },
  "sources": [
   {
@@ -48,22 +47,17 @@
    "label": "원자재 선물 ETF",
    "text": "금융위원회_증권상품시세정보 ETF 시세 (공공데이터포털, 원자료 한국거래소, 2026년 이용). 이용허락범위는 주식시세정보와 같아요",
    "url": "https://www.data.go.kr/data/15094806/openapi.do"
-  },
-  {
-   "id": "eia",
-   "label": "WTI 원유",
-   "text": "Source: U.S. Energy Information Administration (Dec 2026), Cushing WTI 현물",
-   "url": "https://www.eia.gov/petroleum/"
   }
  ],
  "missing": [
   "원/달러 환율 (이번 버전엔 넣지 않음)",
+  "WTI (EIA: HTTP Error 403: Forbidden)",
   "코인 (다음 업데이트 예정: 코인게코 약관에 맞춘 갱신 방식 준비 전)"
  ],
  "products": {
-  "stock": 207,
+  "stock": 224,
   "etf": 5,
-  "cmdty": 1,
+  "cmdty": 0,
   "index": 3,
   "crypto": 0,
   "fx": 0
@@ -104,7 +98,7 @@
  "schedule": "거래일 다음 날 오후 2시쯤(공공데이터포털이 오후 1시 뒤에 공개)",
  "license": {
   "type": "공공누리 제1유형 + 저작권 표시·동일조건 변경허락",
-  "checked": "20261218",
+  "checked": "20261220",
   "sa": true,
   "datasets": [
    "금융위원회_주식시세정보",
@@ -306,6 +300,23 @@
   "s/089890.json",
   "s/326030.json",
   "s/476830.json",
-  "s/009420.json"
+  "s/009420.json",
+  "s/008930.json",
+  "s/009410.json",
+  "s/010130.json",
+  "s/020560.json",
+  "s/028300.json",
+  "s/036460.json",
+  "s/036570.json",
+  "s/038500.json",
+  "s/039130.json",
+  "s/064260.json",
+  "s/065450.json",
+  "s/112040.json",
+  "s/249420.json",
+  "s/263750.json",
+  "s/285130.json",
+  "s/293490.json",
+  "s/302440.json"
  ]
 }
