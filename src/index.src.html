@@ -610,6 +610,28 @@ body.ingame #topStat{display:none}
 .lgme .pv.ap{background:#000}.lgme .pv.ap svg{fill:#fff}
 .lgme b{display:block;font-size:15px}.lgme small{display:block;font-size:13px;color:var(--ink2)}
 .lgk{margin-top:12px}
+.acard{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 2px;padding:12px 12px 12px 14px;border:1.5px solid var(--tintR2);border-radius:16px;background:var(--tintR);color:var(--ink);font:500 16px/1.3 var(--tx);text-align:left}
+.acard:active{filter:brightness(.97)}
+.acard .ai{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--red);color:#fff}
+.acard .ai svg{width:24px;height:24px}
+.acard .ai.kk{background:#FEE500}.acard .ai.kk svg{fill:#000}
+.acard .ai.gg{background:#fff;border:1px solid #747775}
+.acard .ai.ap{background:#000}.acard .ai.ap svg{fill:#fff}
+.acard .at{flex:1;min-width:0}
+.acard .at>b{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700}
+.acard .at>small{display:block;font-size:13px;color:var(--ink2);margin-top:2px;word-break:keep-all}
+.acard .ar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px}
+.acard .pm{display:grid;place-items:center;width:22px;height:22px;border-radius:50%}
+.acard .pm svg{width:12px;height:12px}
+.acard .pm.kk{background:#FEE500}.acard .pm.kk svg{fill:#000}
+.acard .pm.gg{background:#fff;border:1px solid #c4c7c5}
+.acard .pm.ap{background:#000}.acard .pm.ap svg{fill:#fff}
+.acard .bn{font-size:12px;font-weight:700;font-style:normal;color:var(--red2);background:var(--paper);border:1px solid var(--tintR2);padding:1px 8px;border-radius:999px}
+.acard .ok{font-size:11.5px;font-weight:700;font-style:normal;color:#0b8043;background:rgba(15,157,88,.12);padding:1px 7px;border-radius:999px}
+[data-sch=dark] .acard .ok{color:#6fdc9a;background:rgba(111,220,154,.14)}
+.acard.on{background:var(--soft);border-color:var(--line)}
+.acard.cf{border-color:var(--red)}.acard.cf .at>small{color:var(--red2)}
+.acard .ch{flex:none;font-size:24px;font-weight:400;color:var(--ink2)}
 .big.red{background:var(--red);color:#fff}
 .lgn .big:disabled{opacity:.4}
 .rkg{display:block;margin-top:4px;font-size:12.5px;color:var(--ink2)}
@@ -967,7 +989,7 @@ const UI0={top:'#e5323b',onTop:'#ffffff',chip:'#ffffff',paper:'#ffffff',soft:'#f
 let PREV=null;   // 상점에서 미리보기 중인 스킨
 function applySkin(){const k=SKINS[PREV]?PREV:SKINS[S.eq.skin]?S.eq.skin:'basic',u=SKINS[k].ui,r=document.documentElement,st=r.style;
  for(const n of UIKEYS){if(u[n])st.setProperty('--'+n,u[n]);else st.removeProperty('--'+n)}
- st.colorScheme=u.scheme||'';r.dataset.skin=k;const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=u.top||UI0.top}
+ st.colorScheme=u.scheme||'';r.dataset.skin=k;r.dataset.sch=u.scheme||'light';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=u.top||UI0.top}
 function onCol(c){const h=String(c).replace('#','');if(h.length!==6)return '#fff';const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]>.42?'#111':'#fff'}   // 밝은 바탕엔 검은 글씨
 function skinMock(x,h){const u=Object.assign({},UI0,x.ui),ups=[1,1,0,1,0,1,1,0],H=[14,10,12,16,9,13,18,11];let c='',y=46,pts=[];
  ups.forEach((up,i)=>{const cx=14+i*18,h=H[i],y1=up?y-h:y,col=up?x.up:x.dn;c+=`<path d="M${cx} ${y1-4}V${y1+h+4}" stroke="${col}" stroke-width="1.4"/><rect x="${cx-4}" y="${y1}" width="8" height="${h}" fill="${col}"/>`;pts.push(`${cx},${y1+h/2}`);y=up?y-h*.55:y+h*.45});
@@ -2199,12 +2221,13 @@ function dataBind(){dataRender();$('#dTabs').onclick=e=>{const b=e.target.closes
 function revOf(x){return (x.rw*ECPM.rw+x.it*ECPM.it+x.ig*ECPM.ig)/1000*KRW}
 const TWO_MQ='(min-width:640px) and (min-aspect-ratio:23/20) and (max-height:759px)';   // 게임 화면 두 칸 배치 조건(CSS와 같아요)
 function fitInfo(){const F=window.FIT;if(!F)return'';const t=Math.round(F.tz*100),two=matchMedia(TWO_MQ).matches;
- let m=`이 기기 화면 폭 ${fi(F.dw)}${t>104?` · 글자 ${t}%`:''}. `;
- if(F.how==='off')m+='꺼 두면 글자가 크거나 폭이 좁은 기기에선 칸이 밀릴 수 있어요.';
- else if(F.w&&!F.ok)m+='이 브라우저는 화면 맞추기를 따르지 않아 그대로 보여 줘요.';
- else if(F.how==='dn')m+=`폭 ${fi(F.w)}에 맞춰 ${Math.round(F.k*100)}% 크기로 줄여 보여 줘요.`;
- else if(F.how==='up')m+=`큰 화면이라 ${Math.round(F.k*100)}% 크기로 키워 보여 줘요.`;
- else m+='맞출 필요 없이 그대로 보여 줘요.';
+ const nb=x=>x.replace(/ /g,'\u00a0');let m=nb(`이 기기 화면 폭 ${fi(F.dw)}${t>104?` · 글자 ${t}%`:''}.`)+' ',e='';
+ if(F.how==='off')e='꺼 두면 글자가 크거나 폭이 좁은 기기에선 칸이 밀릴 수 있어요.';
+ else if(F.w&&!F.ok)e='이 브라우저는 화면 맞추기를 따르지 않아 그대로 보여 줘요.';
+ else if(F.how==='dn')e=`폭 ${fi(F.w)}에 맞춰 ${Math.round(F.k*100)}% 크기로 줄여 보여 줘요.`;
+ else if(F.how==='up')e=`큰 화면이라 ${Math.round(F.k*100)}% 크기로 키워 보여 줘요.`;
+ else e='맞출 필요 없이 그대로 보여 줘요.';
+ m+=e.length<=24?nb(e):e.replace(/ (\S+)$/,'\u00a0$1');
  if(two)m+=' 게임 화면은 왼쪽 차트, 오른쪽 조작 두 칸으로 보여 줘요.';
  return m}
 function fitOps(){const F=window.FIT;if(!F)return;ops('dv:w:'+Math.min(2000,Math.floor(F.dw/20)*20));if(F.tz>1.04)ops('dv:tz:'+Math.round(F.tz*100));ops('dv:fit:'+(F.how==='no'||F.how==='off'?F.how:F.ok?F.how:'na'))}
@@ -2215,7 +2238,7 @@ function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads
  const tg=(id,t,on,sub)=>`<button class="tg" id="${id}" role="switch" aria-checked="${on?'true':'false'}"><span>${t}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true"></i></button>`;
  const body=MTAB==='rule'?`<div class="sec"><h3>한 판 규칙</h3><ul class="rl"><li>실제 과거 국장 일봉이에요. 종목과 날짜는 판이 끝날 때까지 가려져요.</li><li>앞 ${H}일을 보고 방향과 걸 돈, 레버리지를 골라 들어가요. 롱은 오른다에, 숏은 내린다에 거는 거예요.</li><li>${P}일이 지나면 마지막 날 종가로 정리돼요. 중간에 '지금 정리'로 끝낼 수도 있어요.</li><li>판 중간에 창을 닫거나 새로고침하면 다음에 열 때 그날 종가로 정리돼요. 오늘의 차트도 끝낸 것으로 쳐요.</li><li>손실이 건 돈만큼 커지면 강제청산되고 건 돈을 잃어요. 레버리지가 높을수록 빨리 닿아요.</li><li>상한가·하한가, VI, 서킷브레이커, 거래정지는 그날 실제로 있었던 대로 나와요.</li><li>오늘의 차트는 모두 같은 차트예요. 가격은 들어가기 직전 종가를 100으로 놓고 보여 줘요. 가격 수준만 보고 종목을 알아보지 못하게 하려는 거예요. 결과 화면에서는 실제 가격이 나와요.</li><li>새 사건 차트는 오늘의 차트로 먼저 나와요.</li><li>공유하기의 네모 칸은 하루에 한 칸이고, 색은 주가가 아니라 그날 내 손익이에요. 빨간 칸은 번 날, 파란 칸은 잃은 날, 흰 칸은 들고 있었지만 그대로였던 날(보합·거래정지), 검은 칸은 강제청산된 날이에요. 숏은 주가가 내린 날이 빨간 칸이에요. 정리하거나 관망해서 포지션이 없던 날은 칸을 칠하지 않아요.</li></ul></div><div class="sec"><h3>경제 규칙</h3><dl class="ecol"><dt>시작 시드</dt><dd>${man(SEED)}</dd><dt>거래 수수료</dt><dd>포지션 규모의 0.1%</dd><dt>10배 초과 고배율 비용</dt><dd>증거금의 0.5%</dd><dt>출석 보상</dt><dd>순자산 등급별 하루 50만~20억, 7일차 6배, 연속 출석 최대 +50%</dd><dt>출석 보상 스킨</dt><dd>연속 출석 ${ATTSK.map(r=>r.at).join('·')}일에 1종씩. 상점에서는 못 사요</dd><dt>재기 지원금</dt><dd>잔고 100만 미만일 때 하루 1번 300만, 받은 뒤 ${REBN}판은 ${REBLEV}배까지</dd><dt>공모주 청약</dt><dd>무료 1번 + ${rwAd()?'광고 보고':'추가'} 2번, 지금 등급에서 ${man(ipoAmt(30000))}~${man(ipoAmt(1000000))}</dd><dt>오늘의 차트</dt><dd>손익은 잔고로, 완료하면 +${man(dailyAmt())}</dd><dt>보상 등급</dt><dd>출석·오늘의 차트·공모주 보상은 순자산 등급을 따라 커져요. 등급은 ${ATTG.map(x=>x.nm.replace(' 개미','')).join('·')} 순서예요</dd><dt>업적·칭호</dt><dd>${ACH.length}개이고 등급은 일반·희귀·영웅·전설이에요. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 줘요. 기록 > 업적에서 봐요</dd><dt>월 시즌</dt><dd>오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 앞선 비율로 0~40점 더. 달마다 새로 세고, 그 달에만 받는 시즌 칭호가 2개 있어요. 순위표 > 이달 시즌에서 봐요</dd><dt>추가 증거금</dt><dd>증거금의 20%, 판당 1번</dd><dt>전면 광고</dt><dd>5판마다 1번, 강제청산 직후엔 안 나와요</dd></dl></div><div class="sec"><h3>자주 쓰는 말</h3><p class="sm">게임 화면에서 점선 밑줄이 있는 낱말을 누르면 풀이가 떠요.</p><dl class="glos">${GLOS.filter(([t])=>GCORE.includes(t)).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>${(a=>a?`<p class="sm glall"><a href="${esc(a.href)}" target="_blank" rel="noopener">용어 사전 전체 보기 ›</a></p>`:'')(document.querySelector('#lobby .sitenav a[href*="glossary/"]'))}</div>`
   :MTAB==='data'?dataSec()
-  :`/*@dev*/<p class="devnote"><b>개발용 화면이에요.</b> 아래 운영자 화면과 테스트 도구는 이 Claude 페이지에만 있고, 공개 사이트와 앱에는 들어가지 않아요.</p>/*@/dev*/<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${acctRow()}${RKAPI?(guestDay()?'':tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick())))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 돌아갈 수 있어요':'순위표에 올라갈 이름을 2~8자로 정해요'}</small></span><b aria-hidden="true">›</b></button>`:''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
+  :`/*@dev*/<p class="devnote"><b>개발용 화면이에요.</b> 아래 운영자 화면과 테스트 도구는 이 Claude 페이지에만 있고, 공개 사이트와 앱에는 들어가지 않아요.</p>/*@/dev*/${acctRow()}<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러가요')}${tg('sX','극한 모드',S.set.x,'레버리지를 50배까지 고를 수 있어요')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?(guestDay()?'':tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick())))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 돌아갈 수 있어요':'순위표에 올라갈 이름을 2~8자로 정해요'}</small></span><b aria-hidden="true">›</b></button>`:''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div>
  /*@dev*/<div class="sec"><h3>운영자 화면: 광고 (개발용)</h3><div class="kv"><span>실행 환경</span><b>${env}</b><span>보상형</span><b>${provider('rw')}</b><span>전면</span><b>${provider('it')}</b><span>객장 TV, 전광판, 광고띠</span><b>하우스(직판) ${HOUSE.length}개 소재</b><span>로비 배너</span><b>${CAPN&&AD.app.banner&&AD.mode!=='house'?'AdMob 배너':!CAPN&&AD.mode!=='house'&&AD.web.displaySlot?'애드센스 디스플레이':!CAPN&&AD.mode!=='house'&&AD.web.adfitUnit?'카카오 애드핏':'없음'}</b><span>테스트 모드</span><b>${AD.test?'켜짐':'꺼짐'}</b></div>
  <table><tr><th>하우스 광고 소재</th><th>노출</th><th>클릭</th></tr>${logs}</table>
  <p style="font-size:14px;margin-top:12px">오늘 이 기기 광고 노출: 보상형 ${day.rw}회, 전면 ${day.it}회, 인게임 ${day.ig}회.</p><div class="kv"><span>오늘 추정 매출 (이 기기)</span><b>${fi(revOf(day))}원</b><span>누적 추정 매출 (이 기기)</span><b>${fi(revOf(a))}원</b><span>하루 이용자 1만 명이 오늘처럼 하면</span><b>월 ${man(revOf(day)*10000*30)}</b></div><p class="sm">가정: 1,000회 노출당 보상형 ${ECPM.rw}달러, 전면 ${ECPM.it}달러, 인게임 ${ECPM.ig}달러, 달러당 ${fi(KRW)}원. 실제 단가는 국가, 시기, 광고 네트워크에 따라 크게 달라요.</p><p class="sm">여기 숫자는 이 기기 것만이에요. 공개 사이트와 앱의 전체 이용자 합계는 운영자 구글 시트 대시보드에서 봐요. ${AD.report?`통계 보낼 곳이 설정돼 있어요. 대기 중 ${Object.keys(OP.c).length}개 항목, 기기 번호 ${OP.did}.`:'이 페이지에는 통계 보낼 곳(report)이 없어서 보내지 않아요.'}</p></div>
@@ -2303,7 +2326,8 @@ const LGI={kakao:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-
 const LGV=(()=>{const s='viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"';
  return {rank:`<svg ${s}><path d="M10 5h12v7a6 6 0 0 1-12 0z"/><path d="M10 8H6.5v1.5A4.5 4.5 0 0 0 10 14M22 8h3.5v1.5A4.5 4.5 0 0 1 22 14"/><path d="M16 18v5M11 27h10l-1.5-4h-7z"/></svg>`,
   cloud:`<svg ${s}><path d="M9.5 25h13a5.5 5.5 0 0 0 .9-10.93A7.5 7.5 0 0 0 9.1 13.6 5.7 5.7 0 0 0 9.5 25z"/><path d="M16 21v-7M13 17l3-3 3 3"/></svg>`,
-  gift:`<svg ${s}><path d="M5 12h22v5H5zM7 17h18v10H7zM16 12v15"/><path d="M16 12c-1.5-4-6.5-5.5-6.5-2.5S14 12 16 12zm0 0c1.5-4 6.5-5.5 6.5-2.5S18 12 16 12z"/></svg>`}})();
+  gift:`<svg ${s}><path d="M5 12h22v5H5zM7 17h18v10H7zM16 12v15"/><path d="M16 12c-1.5-4-6.5-5.5-6.5-2.5S14 12 16 12zm0 0c1.5-4 6.5-5.5 6.5-2.5S18 12 16 12z"/></svg>`,
+  user:`<svg ${s}><circle cx="16" cy="11" r="5"/><path d="M6.5 27c1.2-5.2 5-8 9.5-8s8.3 2.8 9.5 8"/></svg>`}})();
 const CLOUD_KEEP=['dev','set','rkq','off','ads','adlog','open'];   // 기기마다 따로인 칸: 서버에 안 맡기고, 서버 기록을 불러와도 이 기기 것을 그대로 둬요
 let AUTH=(()=>{try{const c=JSON.parse(localStorage.getItem(ACFG)||'null');return c&&Array.isArray(c.on)?c:{on:[],t:0}}catch(e){return {on:[],t:0}}})(),AUTHP=null;
 const AUTHRET=(()=>{try{const h=location.hash||'';if(!/^#gjauth/.test(h))return null;const q=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
@@ -2427,9 +2451,11 @@ function acctConfirm(del){
   if(del){let j=null;try{j=await acctPost('delete')}catch(e){}if(!ACCT){closeModal();return}if(!j||!j.ok){b.dataset.busy='';b.textContent='계정 지우기';toast('지우지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요','n');return}ops('ac:del')}
   else{if(cloudFP()!==ACCT.fp)await cloudPush();ops('ac:out')}
   acctGone();closeModal();toast(del?'계정을 지웠어요':'로그아웃했어요','n');if(!$('#lobby').hidden&&!R)lobby()}}
-function acctRow(){if(!ACCT&&!authOn())return '';
- return ACCT?`<button class="tg" id="sA" type="button"><span>계정 연동됨 · ${PVN[ACCT.p]||''}<small>${ACCT.cf?'이어 할 기록을 골라 주세요':ACCT.svt?'서버에 맡긴 기록 '+tmLbl(ACCT.svt):'기록을 서버에 맡기는 중이에요'}</small></span><b aria-hidden="true">›</b></button>`
-  :`<button class="tg" id="sA" type="button"><span>계정 연동하기<small>지금 기록 그대로 이어서 해요 · 연동하면 순위표에 올라가요</small></span><b aria-hidden="true">›</b></button>`}
+function acctRow(){if(!ACCT&&!authOn())return '';   // 메뉴 > 설정 맨 위 카드: 다른 설정 줄과 구분되게(12/20 사용자 요청)
+ if(ACCT){const p=ACCT.p,nb=x=>x.replace(/ /g,'\u00a0'),sub=ACCT.cf?'이어 할 기록을 골라 주세요':nb(`닉네임 ${esc(myNick())}`)+' · '+nb(ACCT.svt?'서버에 맡긴 기록 '+tmLbl(ACCT.svt):'기록을 서버에 맡기는 중이에요');   // 좁은 폰에서 ' · '에서만 끊겨요
+  return `<button class="acard on${ACCT.cf?' cf':''}" id="sA" type="button"><i class="ai ${LGC[p]||''}">${LGI[p]||LGV.user}</i><span class="at"><b>${PVN[p]?PVN[p]+' 계정':'계정'}<i class="ok">연동됨</i></b><small>${sub}</small></span><b class="ch" aria-hidden="true">›</b></button>`}
+ const pv=authProv(),B=Math.round(LINKBON*tierX());
+ return `<button class="acard" id="sA" type="button"><i class="ai">${LGV.user}</i><span class="at"><b>계정 연동하기</b><small>순위표에 오르고, 폰을\u00a0바꿔도\u00a0기록이\u00a0그대로예요</small><span class="ar">${pv.map(x=>`<i class="pm ${LGC[x]||''}">${LGI[x]||''}</i>`).join('')}<i class="bn">연동 보상 +${man(B)}</i></span></span><b class="ch" aria-hidden="true">›</b></button>`}
 function gdState(){const g=S.gday&&S.gday.day===todayKey()&&S.gday.res,nb=x=>x.replace(/ /g,'\u00a0');return (g?nb(`${gdName(S.gday.gk)} 완료: ${g.watch?'관망':g.liq?'강제청산':pct(g.roi)}`):nb('계정 연동하면 순위표 도전'))+' · '+(g?nb('계정 연동하면 순위표 도전'):nb('손님은 어제의 차트'))}   // 로비 카드 작은 글자: 좁은 폰에서 두 줄이 되면 ' · '에서만 끊겨요
 /* 손님 지난 차트의 '그날 했으면 몇 등'(서버가 저장하지 않고 계산만 해요) */
 function gdRank(res){const g=S.gday;return rkFetch(RKAPI+'/v1/daily',{method:'POST',body:JSON.stringify({v:1,day:res.day,scen:res.scen,dir:res.dir,lev:res.dir?res.lev:0,acts:res.acts||[],dev:devId(),nk:S.nk||0,roi:res.dir?res.roi:null,guest:1})})
