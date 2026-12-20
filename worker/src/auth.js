@@ -58,12 +58,13 @@ const jwtBody = t => { const p = String(t || '').split('.'); if (p.length !== 3)
 
 /* 2) 돌아온 코드를 그 서비스 서버와 직접 바꿔 회원 번호(sub)를 얻어요.
    id_token은 TLS로 그 서비스의 토큰 주소에서 바로 받은 것이라 서명 대신 발급처·대상·만료·nonce를 확인해요(OpenID Connect Core 3.1.3.7) */
-export async function exchange(env, p, code, redirect, nonce, now) {
+export async function exchange(env, p, code, redirect, nonce, now, full) {   // full: 회원 번호와 방금 받은 토큰을 같이(연결 끊기용, 저장하지 않아요)
+  const out = (sub, j) => (full ? { sub, at: (j && j.access_token) || '', rt: (j && j.refresh_token) || '' } : sub);
   if (p === 'google') {
     const id = ev(env, 'GOOGLE_CLIENT_ID'), j = await form('https://oauth2.googleapis.com/token', { code, client_id: id, client_secret: ev(env, 'GOOGLE_CLIENT_SECRET'), redirect_uri: redirect, grant_type: 'authorization_code' });
     const c = jwtBody(j.id_token);
     if (!['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || c.aud !== id || !(c.exp * 1000 > now) || c.nonce !== nonce || !c.sub) throw new Error('claims');
-    return String(c.sub);
+    return out(String(c.sub), j);
   }
   if (p === 'kakao') {
     const body = { grant_type: 'authorization_code', client_id: ev(env, 'KAKAO_REST_KEY'), redirect_uri: redirect, code };
@@ -73,15 +74,36 @@ export async function exchange(env, p, code, redirect, nonce, now) {
     const r = await fetch('https://kapi.kakao.com/v2/user/me', { headers: { authorization: 'Bearer ' + j.access_token } });
     const u = await r.json().catch(() => null);
     if (!r.ok || !u || u.id == null) throw new Error('kakao me ' + r.status);
-    return String(u.id);   // 동의항목이 없어서 회원 번호와 연결 시각만 와요
+    return out(String(u.id), j);   // 동의항목이 없어서 회원 번호와 연결 시각만 와요
   }
   if (p === 'apple') {
     const id = ev(env, 'APPLE_SERVICES_ID'), j = await form('https://appleid.apple.com/auth/token', { client_id: id, client_secret: await appleSecret(env, now), code, grant_type: 'authorization_code', redirect_uri: redirect });
     const c = jwtBody(j.id_token);
     if (c.iss !== 'https://appleid.apple.com' || c.aud !== id || !(c.exp * 1000 > now) || (c.nonce != null && c.nonce !== nonce) || !c.sub) throw new Error('claims');
-    return String(c.sub);
+    return out(String(c.sub), j);
   }
-  if (p === 'test') { if (!/^test-[a-z0-9]{1,24}$/.test(code)) throw new Error('code'); return code.slice(5); }
+  if (p === 'test') { if (!/^test-[a-z0-9]{1,24}$/.test(code)) throw new Error('code'); return out(code.slice(5), { access_token: 'test' }); }
+  throw new Error('prov');
+}
+
+/* 3) 그 서비스 쪽 연결 끊기(계정 초기화·지우기 때). 방금 로그인해서 받은 토큰으로만 해요(토큰은 저장하지 않아요).
+   카카오: 서비스 탈퇴 때 연결 끊기를 꼭 부르라고 정해 둬요(developers.kakao.com 카카오 로그인 > 이해하기 > 연결 해제). 성공하면 회원 번호(id)가 와요.
+   구글: OAuth 토큰 취소(로그인 허용을 거둬요). 애플: 계정을 지울 때 토큰을 취소해야 해요(앱 심사 지침 5.1.1(v)) */
+export async function unlink(env, p, x) {
+  const post = (u, h, b) => fetch(u, { method: 'POST', headers: h, body: b });
+  if (p === 'kakao') {
+    const r = await post('https://kapi.kakao.com/v1/user/unlink', { authorization: 'Bearer ' + x.at });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || j.id == null) throw new Error('kakao unlink ' + r.status + (j && j.code != null ? ' ' + j.code : ''));
+    return;
+  }
+  const fh = { 'content-type': 'application/x-www-form-urlencoded;charset=utf-8' };
+  if (p === 'google') { const r = await post('https://oauth2.googleapis.com/revoke', fh, new URLSearchParams({ token: x.at }).toString()); if (!r.ok) throw new Error('google revoke ' + r.status); return; }
+  if (p === 'apple') {
+    const b = { client_id: ev(env, 'APPLE_SERVICES_ID'), client_secret: await appleSecret(env, Date.now()), token: x.rt || x.at, token_type_hint: x.rt ? 'refresh_token' : 'access_token' };
+    const r = await post('https://appleid.apple.com/auth/revoke', fh, new URLSearchParams(b).toString()); if (!r.ok) throw new Error('apple revoke ' + r.status); return;
+  }
+  if (p === 'test') { if (/^ulx/.test(x.sub)) throw new Error('test unlink'); return; }   // 시험용: 'ulx'로 시작하는 시험 계정은 끊기가 실패한 것처럼
   throw new Error('prov');
 }
 

@@ -104,6 +104,14 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
     console.log('friends check', f.s, JSON.stringify(f.j));
     if (!f.j || f.j.err !== 'auth' || f.s !== 401) { console.error('::error::친구 길이 예상과 달라요'); process.exit(1); }
   }
+  if (+t.j.v >= 6) {   // 서버 6판부터: 계정 초기화 길. 틀린 기기 번호와 틀린 토큰만 보내서 아무것도 지우지 않아요
+    const r1 = await pj('/v1/reset', { dev: 'zz' }), r2 = await pj('/v1/reset', { tok: 't1.x.y' });
+    console.log('reset check', r1.s, JSON.stringify(r1.j), r2.s, JSON.stringify(r2.j));
+    if (!r1.j || r1.j.err !== 'dev' || r1.s !== 400 || !r2.j || r2.j.err !== 'auth' || r2.s !== 401) { console.error('::error::계정 초기화 길이 예상과 달라요'); process.exit(1); }
+    const u1 = await pj('/v1/auth/unlink', { tok: 't1.x.y', x: 'reset', ret: 'https://gukjang.net/' }), u2 = await pj('/v1/auth/unlink', { tok: 't1.x.y', x: 'boom', ret: 'https://gukjang.net/' });   // 서비스 쪽 연결 끊기 시작: 틀린 토큰·틀린 값만
+    console.log('unlink check', u1.s, JSON.stringify(u1.j), u2.s, JSON.stringify(u2.j));
+    if (!u1.j || u1.j.err !== 'auth' || u1.s !== 401 || !u2.j || u2.j.err !== 'arg' || u2.s !== 400) { console.error('::error::연결 끊기 길이 예상과 달라요'); process.exit(1); }
+  }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
     const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=' + encodeURIComponent('https://gukjang.net/') + '&cs=' + 'A'.repeat(43), { redirect: 'manual' });

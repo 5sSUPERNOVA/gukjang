@@ -13,6 +13,11 @@
                       POST /v1/auth/claim(코드 + 게임이 만든 확인값 → 토큰), /v1/auth/bonus(연결 보상 한 번), /v1/auth/delete(계정 지우기),
                       POST /v1/save · /v1/load(기록 서버 저장). 로그인이 하나라도 켜지면 오늘의 차트 순위표에는 계정으로 낸 결과만 올라가요(계정마다 하루 하나).
                       손님은 순위표가 닫힌 날의 차트를 해 보고 '했으면 몇 등'만 받아요(저장 안 함). 자세한 건 auth.js 맨 위
+   - POST /v1/reset 계정 초기화(12/20, 서버 6판) {dev, tok?}: 그 기기 번호의 결과·시즌 점수·닉네임과, 토큰이 맞으면 그 계정(맡긴 기록, 결과, 시즌 점수,
+                      닉네임, 친구)을 모두 지워요. 계정은 초기화한 날만 wipe에 2일 남겨서, 같은 계정으로 다시 연동해도 그날(과 전날) 오늘의 차트를 다시 못 올려요.
+   - POST /v1/auth/unlink 서비스 쪽 연결까지 끊는 초기화·계정 지우기 {tok, dev, x: reset|del, ret}: 그 계정의 서비스 로그인 주소를 줘요 → 로그인 →
+                      /v1/auth/cb/{서비스}에서 같은 계정인지 확인하고, 방금 받은 토큰으로 카카오 연결 끊기·구글/애플 토큰 취소를 한 뒤 지우고
+                      게임 주소#gjreset=ok(또는 #gjdel=ok)로 돌려보내요. 끊기가 안 되면 아무것도 지우지 않고 #gjreset_err=…
    - POST /v1/friends 친구(12/20, 서버 5판). 계정끼리 친구 코드(8자리)로 서로 친구가 돼요. what: list(친구와 그날 결과), add(코드로 맺기), del(끊기), code(코드 새로 받기).
                       오늘의 차트 결과는 내가 그 차트를 끝낸 뒤에만 숫자가 보여요(친구 결과를 보고 미리 고르지 못하게). 친구는 50명까지
    - GET  /health, /v1/selftest   배포 확인용
@@ -29,10 +34,10 @@ import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
-import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, authDiag } from './auth.js';
+import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST } = settle;
-const VERSION = 5, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 6, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -307,6 +312,21 @@ async function authClaim(req, env) {
   const out = await rank(env).authClaim(code, v, DEVRE.test(dev) ? dev : '', nk);
   const res = json(req, out, out.ok ? 200 : 400); res.gj = out.ok ? (out.first ? 'new' : 'again') : out.err; return res;
 }
+async function resetPost(req, env) {   // 계정 초기화 {dev, tok?}
+  const b = await readBody(req, 2048); if (!b) return bad(req, 'json');
+  const dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '', tok = tokIn(b);
+  if (!dev && !tok) return bad(req, 'dev');
+  const out = await rank(env).reset(dev, tok);
+  const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : 400); res.gj = out.ok ? (out.acct ? 'acct' : 'dev') : out.err; return res;
+}
+async function unlinkPost(req, env, url) {   // 서비스 쪽 연결까지 끊는 초기화·지우기 시작 {tok, dev, x, ret}
+  const b = await readBody(req, 2048); if (!b) return bad(req, 'json');
+  const x = b.x === 'reset' || b.x === 'del' ? b.x : '', ret = retOk(String(b.ret || '')), dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '';
+  if (!x || !ret) return bad(req, 'arg');
+  const tok = tokIn(b); if (!tok) return json(req, { ok: false, err: 'auth' }, 401);
+  const out = await rank(env).unlinkStart(tok, dev, x, ret, apiBase(env, url), typeof b.tu === 'string' ? b.tu : '');
+  const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : 400); res.gj = out.ok ? x : out.err; return res;
+}
 async function acctPost(req, env, what) {   // bonus · delete · save · load: 모두 토큰이 있어야 해요
   const b = await readBody(req, what === 'save' ? SAVEMAX + 8192 : 4096); if (!b) return bad(req, 'json');
   const tok = tokIn(b); if (!tok) return json(req, { ok: false, err: 'auth' }, 401);
@@ -340,6 +360,16 @@ export default {
     if (url.pathname === '/v1/nick' && req.method === 'POST') {   // 순위표 올리기와 같게, 게임·앱·내 컴퓨터 주소에서만 받아요
       if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
       try { const res = await nickPost(req, env); if (!chk) tick(env, ctx, 'u:nn:' + String(res.gj || res.status).slice(0, 12)); return res; }
+      catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
+    }
+    if (url.pathname === '/v1/reset' && req.method === 'POST') {   // 계정 초기화: 게임·앱·내 컴퓨터 주소에서만
+      if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
+      try { const res = await resetPost(req, env); if (!chk) tick(env, ctx, 'u:rs:' + String(res.gj || res.status).slice(0, 10)); return res; }
+      catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
+    }
+    if (url.pathname === '/v1/auth/unlink' && req.method === 'POST') {   // 서비스 쪽 연결까지 끊는 초기화·지우기: 게임·앱·내 컴퓨터 주소에서만
+      if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
+      try { const res = await unlinkPost(req, env, url); if (!chk) tick(env, ctx, 'u:ul:' + String(res.gj || res.status).slice(0, 10)); return res; }
       catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
     }
     if (req.method === 'POST' && /^\/v1\/(auth\/(claim|bonus|delete)|save|load|friends)$/.test(url.pathname)) {   // 계정: 게임·앱·내 컴퓨터 주소에서만
@@ -455,6 +485,9 @@ export class Rank extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS friend (a TEXT NOT NULL, b TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (a, b))');
     this.sql.exec('CREATE INDEX IF NOT EXISTS friend_b ON friend (b)');
     if (+(this.meta('schema') || 1) < 5) this.meta('schema', 5);
+    /* 6: 계정 초기화 (12/20). wipe: 초기화한 계정 번호와 그날(2일 뒤 지워요). 그날까지의 오늘의 차트는 그 계정으로 다시 받지 않아요(미리 보고 다시 하기 막기) */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS wipe (acct TEXT PRIMARY KEY, day INTEGER NOT NULL, t INTEGER NOT NULL)');
+    if (+(this.meta('schema') || 1) < 6) this.meta('schema', 6);
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -486,6 +519,7 @@ export class Rank extends DurableObject {
     this.sql.exec('DELETE FROM ops WHERE day < ?', kst(Date.now() - OPSKEEP * DAY));
     this.sql.exec('DELETE FROM nick WHERE t < ? AND dev NOT LIKE ?', Date.now() - KEEP * DAY, 'u%');   // 35일 동안 안 쓴 기기 이름은 풀어요(계정 이름은 계정이 있는 동안 둬요)
     this.sql.exec('DELETE FROM acode WHERE t < ?', Date.now() - 3600e3);
+    this.sql.exec('DELETE FROM wipe WHERE day < ?', kst(Date.now() - 2 * DAY));   // 초기화 표시는 2일만
     for (const r of this.sql.exec('SELECT id FROM acct WHERE t < ?', Date.now() - ACCKEEP * DAY).toArray()) this.acctDel(r.id);   // 400일 동안 안 쓴 계정
   }
   /* ---------- 월 시즌 ---------- */
@@ -657,6 +691,8 @@ export class Rank extends DurableObject {
     if (tok) {   // 계정으로 낸 결과: 기기 번호 대신 계정 번호로 저장해요(계정마다 하루 하나)
       const w = await this.who(tok, now); if (!w) return { ok: false, err: 'auth' };
       row.dev = w.id; row.nick = w.auto || row.nick || stNick(w.id, 0); fresh = w.fresh;
+      const wp = this.sql.exec('SELECT day FROM wipe WHERE acct = ?', w.id).toArray()[0];
+      if (wp && row.day <= wp.day) return { ok: false, err: 'wiped', day: wp.day };   // 초기화한 날(과 그 전날 늦게 낸 판)의 오늘의 차트는 다시 받지 않아요
     } else if (authOn(this.env)) return { ok: false, err: 'login' };   // 로그인이 켜지면 순위표는 계정만
     else if (!row.dev) return { ok: false, err: 'dev' };
     const nx = this.nickFor(row.dev, row.nn, row.nick, now); row.nick = nx.nick;
@@ -719,6 +755,7 @@ export class Rank extends DurableObject {
   async authCb(p, code, state, err, base) {
     const s = await this.readState(state), now = Date.now();
     if (!s || s.p !== p || !(now - s.t < 15 * 60e3) || !s.r) return {};
+    if (s.x) return this.unlinkCb(s, p, code, err, base, now);
     const back = h => ({ url: s.r + '#' + h });
     if (err || !code) return back('gjauth_err=' + (/cancel|access_denied|denied/i.test(err) ? 'cancel' : 'denied'));
     if (!provOn(this.env, p)) return back('gjauth_err=off');
@@ -726,7 +763,8 @@ export class Rank extends DurableObject {
     try { sub = await exchange(this.env, p, code, base + '/v1/auth/cb/' + p, s.n, now); }
     catch (e) { console.log('auth ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); return back('gjauth_err=token'); }
     const a = await this.acctId(p, sub);
-    this.sql.exec('INSERT INTO acct (id, p, c, t) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', a, p, now, now);
+    const tv = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 1) || 1;   // 새 계정의 토큰 판은 무작위: 지우거나 초기화한 뒤 같은 계정을 다시 만들면 예전 기기에 남은 토큰은 안 맞아요
+    this.sql.exec('INSERT INTO acct (id, p, c, t, tv) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', a, p, now, now, tv);
     const oc = hex(crypto.getRandomValues(new Uint8Array(18)));
     this.sql.exec('INSERT INTO acode (code, acct, p, cs, t) VALUES (?, ?, ?, ?, ?)', oc, a, p, s.c, now);
     return back('gjauth=' + oc + '&p=' + p);
@@ -757,6 +795,47 @@ export class Rank extends DurableObject {
     });
     if (dev) { this.forget(dev, A); const nm = this.nickOf(A); this.rename(A, nm ? nm.nick : r.auto); }
     return Object.assign({ ok: true, tok: await this.tokFor(A, r.tv, now), first }, this.acctInfo(r));
+  }
+  async reset(dev, tok) {   // 계정 초기화: 기기 번호의 서버 기록 + (토큰이 맞으면) 계정 전체. 토큰이 틀려도 기기 기록은 지워요(이미 지운 계정일 수 있어요)
+    const now = Date.now(), w = tok ? await this.who(tok, now) : null;
+    if (!dev && !w) return { ok: false, err: 'auth' };
+    this.wipeAll(dev, w ? w.id : '', now);
+    return { ok: true, acct: !!w };
+  }
+  wipeAll(dev, id, now) {   // 기기 번호의 결과·시즌 점수·닉네임, 계정 전체. 계정은 그날을 wipe에 남겨서 같은 계정으로 다시 와도 그날(과 전날) 오늘의 차트를 다시 못 올려요
+    if (dev) this.ctx.storage.transactionSync(() => {
+      this.sql.exec('DELETE FROM sub WHERE dev = ?', dev); this.sql.exec('DELETE FROM spts WHERE dev = ?', dev); this.sql.exec('DELETE FROM nick WHERE dev = ?', dev);
+    });
+    if (id) {
+      this.sql.exec('INSERT INTO wipe (acct, day, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET day = excluded.day, t = excluded.t', id, kst(now), now);
+      this.acctDel(id);
+    }
+    if (dev) this.forget(dev);   // 기억해 둔 순위·시즌을 버려서 다음 요청부터 지운 기록 없이 다시 세요
+  }
+  async unlinkStart(tok, dev, x, ret, base, tu) {   // 그 계정의 서비스로 한 번 더 로그인해서 같은 사람인지 확인하고 서비스 쪽 연결을 끊어요
+    const now = Date.now(), w = await this.who(tok, now);
+    if (!w) return { ok: false, err: 'auth' };
+    if (!provOn(this.env, w.p)) return { ok: false, err: 'off' };   // 그 로그인이 꺼졌으면 게임이 예전 방식(/v1/reset, /v1/auth/delete)으로 지워요
+    const n = hex(crypto.getRandomValues(new Uint8Array(12)));
+    const st = await this.signState({ p: w.p, r: ret, n, t: now, x, a: w.id, d: dev });
+    return { ok: true, p: w.p, url: authURL(this.env, w.p, base + '/v1/auth/cb/' + w.p, st, n, tu) };
+  }
+  async unlinkCb(s, p, code, err, base, now) {
+    const k = s.x === 'del' ? 'gjdel' : 'gjreset', back = h => ({ url: s.r + '#' + h });
+    if (err || !code) return back(k + '_err=' + (/cancel|access_denied|denied/i.test(err) ? 'cancel' : 'denied'));
+    if (!provOn(this.env, p)) return back(k + '_err=off');
+    let t;
+    try { t = await exchange(this.env, p, code, base + '/v1/auth/cb/' + p, s.n, now, true); }
+    catch (e) { console.log('unlink ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); return back(k + '_err=token'); }
+    const a = await this.acctId(p, t.sub);
+    if (!sameStr(a, s.a)) {   // 연동한 계정과 다른 계정으로 로그인했어요: 아무것도 안 지워요
+      if (!this.sql.exec('SELECT 1 FROM acct WHERE id = ?', a).toArray().length) await unlink(this.env, p, t).catch(() => {});   // 이 게임을 안 쓰던 계정이면 방금 생긴 연결만 끊어 둬요
+      return back(k + '_err=other');
+    }
+    try { await unlink(this.env, p, t); }
+    catch (e) { console.log('unlink ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); if (p !== 'google') return back(k + '_err=unlink'); }   // 카카오·애플은 꼭 끊어야 해서 실패하면 멈춰요. 구글은 openid만 써서 취소가 안 돼도 지워요
+    this.wipeAll(s.x === 'reset' ? s.d || '' : '', a, now);
+    return back(k + '=ok');
   }
   acctDel(id) {
     this.ctx.storage.transactionSync(() => {
@@ -825,7 +904,7 @@ export class Rank extends DurableObject {
       const first = !w.bonus; if (first) this.sql.exec('UPDATE acct SET bonus = 1 WHERE id = ?', w.id);
       return done({ ok: true, first });
     }
-    if (what === 'delete') { this.acctDel(w.id); return { ok: true, gone: true }; }
+    if (what === 'delete') { this.wipeAll('', w.id, now); return { ok: true, gone: true }; }   // 지운 날도 wipe에 남겨요(같은 계정으로 다시 와서 그날 차트를 또 올리지 못하게)
     if (what === 'friends') return done(await this.friends(w.id, b, now));
     if (what === 'load') {
       const o = { ok: true, svn: w.svn, svt: w.svt, sum: w.sum ? JSON.parse(w.sum) : null };
