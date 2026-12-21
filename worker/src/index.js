@@ -25,6 +25,9 @@
                       로그인(claim) 답에 drs를 붙여 게임이 '새로 시작 / 서버 기록'을 먼저 묻게 하고, 서버 기록 내주기(/v1/load want)는 플레이어가 고른 때(pick)만 해요.
                       게임 화면이 예전 버전이어도(배포 직후 브라우저가 들고 있던 화면) 초기화 전 기록을 말없이 되살리지 못해요. 고르거나(pick·fresh) 그 기기 기록을
                       맡기면(save) 지우고, 아니어도 400일 뒤 지워요
+   - 초기화한 기기의 계정 자동 처음부터(12/21, 서버 14판): 초기화할 때 그 기기에서 쓰던 계정(dday)을 dres.acs에 같이 적어 둬요. 그 기기에서 그 계정을 다시 연동하면
+                      묻지 않고 로그인(claim) 때 바로 /v1/auth/fresh처럼 계정 기록을 지우고 처음부터(답에 af). 그 기기에서 안 쓰던 계정에 맡긴 기록이 있을 때만 예전처럼 drs로 물어요.
+                      서버 기록을 고르면(pick) dres.ok에 적고, 맡기기(save)로는 지우지 않아요(초기화 전 화면이 맡긴 기록을 초기화 뒤 기록으로 잘못 보지 않게)
    - POST /v1/friends 친구(12/20, 서버 5판). 계정끼리 친구 코드(8자리)로 서로 친구가 돼요. what: list(친구와 그날 결과), add(코드로 맺기), del(끊기), code(코드 새로 받기).
                       오늘의 차트 결과는 내가 그 차트를 끝낸 뒤에만 숫자가 보여요(친구 결과를 보고 미리 고르지 못하게). 친구는 50명까지
    - 같은 기기 규칙(12/20, 서버 7판): 한 기기에서는 하루에 계정 하나만 오늘의 차트 순위표에 올라가요. 그날 같은 기기를 쓴 계정끼리는(로그인·결과 올리기·
@@ -62,7 +65,7 @@ import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
-const VERSION = 13, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 14, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -749,6 +752,13 @@ export class Rank extends DurableObject {
     /* 13: 기기 초기화 기록 (12/21). dres: 초기화한 기기 번호(익명, 초기화 전 것과 새 것)와 그 시각. 그 기기가 초기화 전부터 있던 계정을 연동하면 서버 기록을 말없이 내주지 않아요 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS dres (dev TEXT PRIMARY KEY, t INTEGER NOT NULL)');
     if (+(this.meta('schema') || 1) < 13) this.meta('schema', 13);
+    /* 14: 초기화한 기기에서 쓰던 계정 (12/21). dres.acs: 초기화할 때 그 기기에서 쓰던 계정들(JSON 배열). 다시 연동하면 묻지 않고 처음부터. dres.ok: 이미 처리한 계정들 */
+    if (+(this.meta('schema') || 1) < 14) {
+      const cols = new Set(this.sql.exec('PRAGMA table_info(dres)').toArray().map(r => r.name));
+      if (!cols.has('acs')) this.sql.exec("ALTER TABLE dres ADD COLUMN acs TEXT NOT NULL DEFAULT '[]'");
+      if (!cols.has('ok')) this.sql.exec("ALTER TABLE dres ADD COLUMN ok TEXT NOT NULL DEFAULT '[]'");
+      this.meta('schema', 14);
+    }
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -1199,7 +1209,8 @@ export class Rank extends DurableObject {
     if (!(now - c.t < 10 * 60e3) || !sameStr(await sha256u(v), c.cs)) return { ok: false, err: 'code' };   // 로그인을 시작한 그 게임만 바꿀 수 있어요(확인값)
     const r = this.sql.exec('SELECT * FROM acct WHERE id = ?', c.acct).toArray()[0];
     if (!r) return { ok: false, err: 'code' };
-    const A = r.id, first = r.auto == null;
+    const A = r.id, first = r.auto == null, af = !first && this.afOf(dev, r);   // 초기화한 기기가 초기화 전에 쓰던 계정(서버 14판)
+    if (af) { const f = await this.acctFresh(r, { dev, nk }, now); if (dev) this.dTouch(kst(now), dev, A, now); return Object.assign({ first }, f, { af: 1 }); }   // 묻지 않고 그 계정 기록도 지우고 처음부터('새로 시작'을 고른 것과 같아요). 이 기기 닉네임·결과는 acctFresh가 계정으로 옮겨요
     this.ctx.storage.transactionSync(() => {
       if (first) {   // 처음 연결: 이 기기의 자동 닉네임을 계정 닉네임으로 굳히고, 이 기기가 올린 결과·시즌 점수를 계정으로 옮겨요
         r.auto = dev ? stNick(dev, nk) : stNick(A, 0);
@@ -1210,17 +1221,34 @@ export class Rank extends DurableObject {
     });
     if (dev) { this.forget(dev, A); const nm = this.nickOf(A); this.rename(A, nm ? nm.nick : r.auto); this.dTouch(kst(now), dev, A, now); }   // 같은 기기 규칙: 오늘 이 기기를 이 계정이 썼어요
     const o = Object.assign({ ok: true, tok: await this.tokFor(A, r.tv, now), first }, this.acctInfo(r));
-    if (this.drsOf(dev, r)) o.drs = 1;   // 초기화한 기기가 그 전부터 있던 계정을 연동했어요: 게임이 서버 기록을 불러오기 전에 새로 시작할지 물어요(서버 13판)
+    if (this.drsOf(dev, r)) o.drs = 1;   // 초기화한 기기가 그 기기에서 안 쓰던, 그 전부터 있던 계정을 연동했어요: 게임이 서버 기록을 불러오기 전에 새로 시작할지 물어요(서버 13판)
+    else if (!(r.svn > 0)) this.dresOk(dev, A);   // 맡긴 기록이 없어요: 이제부터 맡기는 건 초기화 뒤 기록이라 물을 일이 없어요
     return o;
   }
   /* 기기 초기화 기록(서버 13판). 초기화한 기기(dres)가 초기화 전에 만든 계정을 연동했고 그 계정에 맡긴 기록이 있으면 초기화한 시각을, 아니면 0.
      같은 계정이라도 연동한 채 초기화했으면 계정을 지우고 새로 만들어서(c가 초기화 뒤) 해당이 없어요 */
-  drsOf(dev, a) {
-    if (!a || !(a.svn > 0) || !DEVRE.test(String(dev || ''))) return 0;
-    const r = this.sql.exec('SELECT t FROM dres WHERE dev = ?', String(dev)).toArray()[0];
-    return r && +a.c < r.t ? r.t : 0;
+  dresRow(dev) {   // 그 기기의 초기화 기록: { t, acs, ok } 또는 null
+    if (!DEVRE.test(String(dev || ''))) return null;
+    const r = this.sql.exec('SELECT t, acs, ok FROM dres WHERE dev = ?', String(dev)).toArray()[0];
+    if (!r) return null;
+    const arr = v => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x.filter(y => ACCRE.test(String(y))) : []; } catch (e) { return []; } };
+    return { t: r.t, acs: arr(r.acs), ok: arr(r.ok) };
   }
-  dresDone(dev) { if (DEVRE.test(String(dev || ''))) this.sql.exec('DELETE FROM dres WHERE dev = ?', String(dev)); }   // 그 기기가 고르거나 기록을 맡겼어요
+  rstOf(id) { const r = this.sql.exec('SELECT t FROM rst WHERE acct = ?', id).toArray()[0]; return r ? r.t : 0; }
+  afOf(dev, a) {   // 서버 14판: 초기화한 기기에서 초기화 전에 쓰던 계정이고, 그 뒤로 처음부터 한 적이 없어요
+    const d = a && this.dresRow(dev);
+    return !!(d && d.acs.includes(a.id) && !d.ok.includes(a.id) && +a.c < d.t && !(this.rstOf(a.id) >= d.t));
+  }
+  drsOf(dev, a) {   // 맡긴 기록이 있는, 초기화 전부터 있던 계정인데 아직 고르지 않았으면 초기화한 시각을, 아니면 0
+    if (!a || !(a.svn > 0)) return 0;
+    const d = this.dresRow(dev);
+    return d && +a.c < d.t && !d.ok.includes(a.id) && !(this.rstOf(a.id) >= d.t) ? d.t : 0;
+  }
+  dresOk(dev, id) {   // 그 기기에서 이 계정은 처리했어요(새로 시작·서버 기록 고름·맡긴 기록 없음). 그 기기의 다른 계정은 그대로
+    const d = this.dresRow(dev);
+    if (!d || !ACCRE.test(String(id || '')) || d.ok.includes(id)) return;
+    d.ok.push(id); this.sql.exec('UPDATE dres SET ok = ? WHERE dev = ?', JSON.stringify(d.ok.slice(-50)), String(dev));
+  }
   async reset(dev, tok, nd) {   // 계정 초기화: 기기 번호의 서버 기록 + (토큰이 맞으면) 계정 전체. 토큰이 틀려도 기기 기록은 지워요(이미 지운 계정일 수 있어요)
     const now = Date.now(), w = tok ? await this.who(tok, now) : null;
     if (!dev && !w) return { ok: false, err: 'auth' };
@@ -1231,7 +1259,12 @@ export class Rank extends DurableObject {
     if (dev) this.ctx.storage.transactionSync(() => {
       this.sql.exec('DELETE FROM sub WHERE dev = ?', dev); this.sql.exec('DELETE FROM spts WHERE dev = ?', dev); this.sql.exec('DELETE FROM nick WHERE dev = ?', dev);
       if (nd && nd !== dev) this.sql.exec('INSERT OR IGNORE INTO dday (day, dev, acct, s, t) SELECT day, ?, acct, s, t FROM dday WHERE dev = ? AND day >= ?', nd, dev, kst(now - DAY));   // 같은 기기 규칙: 새 기기 번호로 어제·오늘 기록을 옮겨요(초기화로 다른 계정이 그날 또 올리지 못하게)
-      if (rs) for (const d of [dev, nd]) if (DEVRE.test(String(d || ''))) this.sql.exec('INSERT INTO dres (dev, t) VALUES (?, ?) ON CONFLICT (dev) DO UPDATE SET t = excluded.t', String(d), now);   // 기기 초기화 기록(서버 13판): 이 기기로 초기화 전 계정을 연동하면 서버 기록을 말없이 내주지 않아요
+      if (rs) {   // 기기 초기화 기록(서버 13판): 이 기기로 초기화 전 계정을 연동하면 서버 기록을 말없이 내주지 않아요. 14판: 이 기기에서 쓰던 계정(dday, 지난 초기화에서 아직 처리 안 한 것)도 적어 둬요
+        const old = this.dresRow(dev), acs = new Set(old ? old.acs.filter(x => !old.ok.includes(x)) : []);
+        for (const r of this.sql.exec('SELECT DISTINCT acct FROM dday WHERE dev = ?', dev).toArray()) if (ACCRE.test(String(r.acct))) acs.add(String(r.acct));
+        const aj = JSON.stringify([...acs].slice(-50));
+        for (const d of [dev, nd]) if (DEVRE.test(String(d || ''))) this.sql.exec("INSERT INTO dres (dev, t, acs, ok) VALUES (?, ?, ?, '[]') ON CONFLICT (dev) DO UPDATE SET t = excluded.t, acs = excluded.acs, ok = '[]'", String(d), now, aj);
+      }
     });
     if (id) {
       this.sql.exec('INSERT INTO wipe (acct, day, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET day = excluded.day, t = excluded.t', id, kst(now), now);
@@ -1289,7 +1322,7 @@ export class Rank extends DurableObject {
       }
       this.sql.exec('INSERT INTO wipe (acct, day, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET day = excluded.day, t = excluded.t', id, kst(now), now);
       this.sql.exec('INSERT INTO rst (acct, t) VALUES (?, ?) ON CONFLICT (acct) DO UPDATE SET t = excluded.t', id, now);
-      if (dev) this.dresDone(dev);   // 새로 시작을 골랐어요
+      if (dev) this.dresOk(dev, id);   // 새로 시작했어요(그 기기의 다른 계정은 그대로 둬요)
     });
     if (dev) this.forget(dev, id); else this.forget(id);
     const nm = this.nickOf(id); this.rename(id, nm ? nm.nick : auto);
@@ -1382,7 +1415,7 @@ export class Rank extends DurableObject {
       if (b.want === 1 && w.svn) {
         if (this.drsOf(b.dev, w)) {   // 초기화한 기기에는 초기화 전 계정 기록을 플레이어가 고른 때만 내줘요(예전 게임 화면이 말없이 불러오던 길, 서버 13판)
           if (b.pick !== 1) return done(Object.assign(o, { ok: false, err: 'rs' }));
-          this.dresDone(b.dev);
+          this.dresOk(b.dev, w.id);
         }
         o.sv = this.sql.exec('SELECT sv FROM acct WHERE id = ?', w.id).toArray()[0].sv;
       }
@@ -1394,8 +1427,7 @@ export class Rank extends DurableObject {
       if (+b.base !== w.svn && b.force !== 1) return done({ ok: false, err: 'conflict', svn: w.svn, svt: w.svt, sum: w.sum ? JSON.parse(w.sum) : null });
       let sum = null; if (b.sum && typeof b.sum === 'object') { const x = {}; for (const k of ['w', 'b', 'r', 'a', 'd', 'n']) if (Number.isFinite(+b.sum[k])) x[k] = +b.sum[k]; sum = JSON.stringify(x); }   // 요약: 순자산·잔고·판 수·업적 수·출석 일수·저장 기기 수 같은 숫자만
       const svn = w.svn + 1;
-      this.sql.exec('UPDATE acct SET sv = ?, svn = ?, svt = ?, sum = ? WHERE id = ?', sv, svn, now, sum, w.id);
-      this.dresDone(b.dev);   // 이 기기 기록이 계정 기록이 됐어요: 초기화 전 기록을 물을 일이 없어요
+      this.sql.exec('UPDATE acct SET sv = ?, svn = ?, svt = ?, sum = ? WHERE id = ?', sv, svn, now, sum, w.id);   // 14판: 맡기기로는 기기 초기화 기록을 지우지 않아요(초기화 전에 열어 둔 화면도 맡길 수 있어서)
       return done({ ok: true, svn, svt: now });
     }
     return { ok: false, err: 'what' };

@@ -171,6 +171,11 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
     console.log('load/pick check', l2.s, JSON.stringify(l2.j));
     if (!l2.j || l2.j.err !== 'auth' || l2.s !== 401) { console.error('::error::맡긴 기록 받기 길이 예상과 달라요'); process.exit(1); }
   }
+  if (+t.j.v >= 14) {   // 서버 14판부터: 초기화한 기기에서 쓰던 계정은 다시 연동하면 바로 처음부터(claim의 af). 없는 코드만 보내서 아무것도 읽거나 지우지 않아요
+    const c1 = await pj('/v1/auth/claim', { code: '0'.repeat(36), v: 'A'.repeat(43), dev: 'f'.repeat(32), nk: 0 });
+    console.log('claim check', c1.s, JSON.stringify(c1.j));
+    if (!c1.j || c1.j.err !== 'code' || c1.s !== 400) { console.error('::error::로그인 마무리 길이 예상과 달라요'); process.exit(1); }
+  }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
     const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=' + encodeURIComponent('https://gukjang.net/') + '&cs=' + 'A'.repeat(43), { redirect: 'manual' });
