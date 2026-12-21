@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+ <channel>
+  <title>국장생존기 국장 교실</title>
+  <link>https://gukjang.net/learn/</link>
+  <atom:link href="https://gukjang.net/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>캔들, 레버리지, 상한가, 서킷브레이커까지 국장 차트와 시장 제도를 쉽게 푼 글</description>
+  <language>ko</language>
+  <lastBuildDate>Mon, 21 Dec 2026 09:00:00 +0900</lastBuildDate>
+  <item>
+   <title>반도체 주식 읽기: 메모리 사이클과 수출 지표</title>
+   <link>https://gukjang.net/learn/semiconductor/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/semiconductor/</guid>
+   <pubDate>Mon, 21 Dec 2026 09:00:00 +0900</pubDate>
+   <description>한국 반도체 주식이 왜 크게 오르내리는지 메모리 사이클로 정리했다. D램 고정거래가격과 관세청·산업통상부 수출 지표를 보는 법, AI 서버에 들어가는 HBM, 호황이 꺾일 수 있는 변수, 삼성전자·SK하이닉스가 코스피에서 차지하는 비중까지 다룬다.</description>
+  </item>
+  <item>
+   <title>공모주 청약과 상장 첫날: 따따블은 어떻게 가능할까</title>
+   <link>https://gukjang.net/learn/ipo/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/ipo/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>회사가 상장하며 새 주식을 파는 공모의 순서(증권신고서, 수요예측, 청약, 배정, 상장), 균등배정과 비례배정, 중복청약 금지, 상장 첫날 공모가의 60~400% 가격 범위와 따상에서 따따블로 바뀐 과정을 정리했다.</description>
+  </item>
+  <item>
+   <title>ETF와 레버리지·인버스: 원자재 선물 ETF까지</title>
+   <link>https://gukjang.net/learn/etf/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/etf/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>지수를 주식처럼 사고파는 ETF의 구조와 종류, 레버리지·인버스 ETF가 하루 수익률 기준이라 오래 들고 있으면 결과가 달라지는 이유, 원자재 선물 ETF의 롤오버와 이름 끝 (H) 환헤지 표시를 정리했다.</description>
+  </item>
+  <item>
+   <title>코스피·코스닥·코스피200: 지수는 어떻게 계산할까</title>
+   <link>https://gukjang.net/learn/stock-index/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/stock-index/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>코스피, 코스닥, 코스피200 지수가 무엇을 재는지, 시가총액으로 어떻게 계산하는지, 세 지수의 기준 시점과 코스피200 종목을 고르고 바꾸는 방법, 지수가 개별 종목보다 덜 움직이는 이유를 정리했다.</description>
+  </item>
+  <item>
+   <title>장 운영 시간과 동시호가: 시가와 종가는 이렇게 정해진다</title>
+   <link>https://gukjang.net/learn/market-hours/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/market-hours/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>아침 8시 30분 동시호가부터 저녁 8시 애프터마켓까지 한국거래소의 하루 시간표, 시가와 종가를 정하는 단일가 매매, 대체거래소 넥스트레이드, 사고 이틀 뒤에 결제되는 T+2를 2026년 12월 기준으로 정리했다.</description>
+  </item>
+  <item>
+   <title>공매도와 숏 포지션: 내린다에 거는 방법</title>
+   <link>https://gukjang.net/learn/short-selling/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/short-selling/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>주가 하락에 거는 숏 포지션과 공매도의 구조, 숏 손실이 이론상 끝이 없는 이유와 숏 스퀴즈, 2020년 금지부터 2025년 3월 전면 재개까지 국내 공매도 규제의 흐름을 정리했다.</description>
+  </item>
+  <item>
+   <title>서킷브레이커와 사이드카: 시장 전체가 멈추는 날</title>
+   <link>https://gukjang.net/learn/circuit-breaker/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/circuit-breaker/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>코스피·코스닥 지수가 급락할 때 시장 전체를 멈추는 서킷브레이커의 단계별 기준과 사이드카와의 차이, 2000년부터 실제로 발동한 날과 그 배경을 정리했다.</description>
+  </item>
+  <item>
+   <title>VI(변동성 완화장치): 2분 동안 숨 고르기</title>
+   <link>https://gukjang.net/learn/vi/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/vi/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>한 종목이 갑자기 크게 움직일 때 걸리는 VI(변동성 완화장치)의 동적·정적 기준과 2분 단일가 매매, 상한가·서킷브레이커와 다른 점을 설명한다.</description>
+  </item>
+  <item>
+   <title>상한가·하한가와 가격제한폭: 하루 30%의 벽</title>
+   <link>https://gukjang.net/learn/price-limit/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/price-limit/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>국내 주식의 하루 가격제한폭 ±30%가 어떻게 정해지는지, 점상한가·점하한가에서 왜 사고팔기 어려운지, 신규상장 첫날 공모가의 60~400% 범위와 따따블까지 정리했다.</description>
+  </item>
+  <item>
+   <title>신용거래와 반대매매: 실제 시장의 강제청산</title>
+   <link>https://gukjang.net/learn/margin-call/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/margin-call/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>빌린 돈으로 주식을 사는 미수거래와 신용거래의 차이, 담보유지비율을 숫자로 계산하는 법, 반대매매가 나가는 날과 방식, 손실이 내 돈보다 커질 수 있는 이유와 미수동결계좌를 정리했다.</description>
+  </item>
+  <item>
+   <title>손절·익절과 물타기: 잃은 만큼 되찾기가 더 어려운 이유</title>
+   <link>https://gukjang.net/learn/stop-loss/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/stop-loss/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>-50%를 회복하려면 +100%가 필요한 이유를 표로 보여 주고, 손절·익절 기준과 손익비, 물타기가 평균 단가와 청산가를 어떻게 바꾸는지 계산 예시로 설명한다.</description>
+  </item>
+  <item>
+   <title>레버리지와 강제청산: 몇 % 움직이면 끝날까</title>
+   <link>https://gukjang.net/learn/leverage/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/leverage/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>레버리지가 손익을 몇 배로 키우는지, 레버리지별로 몇 % 반대로 가면 강제청산되는지 표로 정리하고, 갭 위험과 신용거래·반대매매, 레버리지 ETF가 제자리걸음에서 잃는 이유까지 설명한다.</description>
+  </item>
+  <item>
+   <title>지지선과 저항선: 사람들이 기억하는 가격</title>
+   <link>https://gukjang.net/learn/support-resistance/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/support-resistance/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>차트에서 가격이 자꾸 멈추는 지지선과 저항선이 왜 생기는지, 본전 심리와 둥근 숫자, 이동평균선이 어떻게 기준이 되는지, 뚫린 뒤 역할이 바뀌는 원리와 볼 때 조심할 점을 정리했다.</description>
+  </item>
+  <item>
+   <title>갭 상승과 갭 하락: 밤사이 생긴 차트의 빈칸</title>
+   <link>https://gukjang.net/learn/gap/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/gap/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>전날 종가와 다음 날 시가가 벌어지는 갭이 왜 생기는지, 손절·익절 주문이 갭에서 정한 가격과 다르게 체결되는 원리, 레버리지에서 갭이 위험한 이유와 &#x27;갭을 메운다&#x27;는 말의 뜻을 정리했다.</description>
+  </item>
+  <item>
+   <title>거래량과 거래대금: 차트 아래 막대가 말해 주는 것</title>
+   <link>https://gukjang.net/learn/volume/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/volume/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>차트 아래 거래량 막대가 무엇을 세는지, 거래대금과 무엇이 다른지, 가격과 거래량을 함께 읽는 네 가지 경우와 거래량이 갑자기 늘거나 0이 되는 날의 뜻을 정리했다.</description>
+  </item>
+  <item>
+   <title>이동평균선 보는 법: 5일선, 20일선과 골든크로스</title>
+   <link>https://gukjang.net/learn/moving-average/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/moving-average/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>이동평균선을 직접 계산하는 예시와 함께 5일선·20일선의 뜻, 정배열과 역배열, 골든크로스와 데드크로스, 이동평균선이 늦게 반응하는 이유를 설명한다.</description>
+  </item>
+  <item>
+   <title>일봉 캔들 읽는 법: 빨간 봉, 파란 봉, 꼬리의 뜻</title>
+   <link>https://gukjang.net/learn/candle/</link>
+   <guid isPermaLink="true">https://gukjang.net/learn/candle/</guid>
+   <pubDate>Fri, 18 Dec 2026 09:00:00 +0900</pubDate>
+   <description>캔들 하나에 담긴 시가·고가·저가·종가, 국내 차트의 빨강(양봉)과 파랑(음봉), 윗꼬리·아랫꼬리와 갭을 예시와 그림으로 설명한다.</description>
+  </item>
+ </channel>
+</rss>

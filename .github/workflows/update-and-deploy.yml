@@ -32,6 +32,7 @@ jobs:
     outputs:
       ready: ${{ steps.fsc.outputs.ready }}
       deploy: ${{ steps.fsc.outputs.deploy }}
+      changed: ${{ steps.urls.outputs.changed }}
     steps:
       - uses: actions/checkout@v5
       - name: 가장 최근 저장 상태로 맞추기 (앞 작업이 끝나길 기다린 작업도 앞 작업이 저장한 시세부터 이어 받아요)
@@ -117,6 +118,10 @@ jobs:
       - name: 오늘의 차트 공개 파일 확인 (web/daily/날짜.json은 2026-12-24까지만. 12/25부터는 순위표 서버가 그날 정해서 그날만 내줘요. 40일 지난 파일은 지워요)
         if: steps.fsc.outputs.deploy == 'true'
         run: node tools/daily.mjs --out web
+      - name: 새로 생기거나 고친 글 주소 뽑기 (배포 뒤 검색엔진에 알려 줘요. 지금 사이트의 사이트맵과 비교해요)
+        id: urls
+        if: steps.fsc.outputs.deploy == 'true'
+        run: echo "changed=$(node tools/indexnow.mjs diff)" >> "$GITHUB_OUTPUT"
       - name: 바뀐 내용 저장 (받는 사이 저장소에 다른 변경이 올라왔으면 그 위에 이번 시세를 다시 얹어 올려요)
         run: |
           git config user.name "gukjang-bot"
@@ -168,6 +173,22 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # 배포 뒤: 새로 생기거나 고친 날이 바뀐 글 주소를 검색엔진(네이버, 빙 등)에 알려요(tools/indexnow.mjs). 못 알려도 배포는 그대로예요.
+  search:
+    needs: [build, deploy]
+    if: needs.build.outputs.changed != '' && needs.build.outputs.changed != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: 바뀐 글 주소를 검색엔진에 알리기 (IndexNow)
+        env:
+          URLS: ${{ needs.build.outputs.changed }}
+        run: node tools/indexnow.mjs send
 
   # 배포 뒤 확인: 순위표 서버가 방금 올린 사이트의 오늘 고정 일정을 읽어서 그 차트로 확인·정산하는지 봐요.
   # 실패해도 사이트는 이미 배포됐어요(게임과 서버는 같은 규칙으로 계산해서 순위표는 돌아가요). 실패 알림으로 알려 주는 용도예요.

@@ -2,7 +2,8 @@
 """국장생존기 글 페이지 만들기 (파이썬만 있으면 돼요)
 
 src/pages/*.html 조각에 사이트 머리(메뉴)·꼬리를 씌워 web/ 아래에 글 페이지를 만들어요.
-같이 만드는 것: web/site.css(src/pages/site.css 복사), web/sitemap.xml, web/robots.txt
+같이 만드는 것: web/site.css(src/pages/site.css 복사), web/sitemap.xml, web/robots.txt, web/feed.xml(국장 교실 새 글 목록, 네이버 RSS 제출용),
+              web/<INDEXNOW_KEY>.txt(배포 뒤 검색엔진에 바뀐 주소를 알릴 때 쓰는 확인 파일, tools/indexnow.mjs)
 
   python3 src/pages.py              → web/
   python3 src/pages.py --out DIR    → DIR/ (시험용)
@@ -14,7 +15,8 @@ build.py가 공개용 게임(web/index.html)을 만들 때 이것도 같이 불�
   title        페이지 제목(h1, 브라우저 탭)
   description  검색 결과에 나오는 한두 문장
   section      위 메뉴에서 불이 켜질 칸: guide, learn, glossary, faq, about (없으면 안 켜짐)
-  updated      마지막으로 고친 날 YYYY-MM-DD (sitemap.xml에도 들어가요)
+  updated      마지막으로 고친 날 YYYY-MM-DD (sitemap.xml에도 들어가요. 글을 고쳤으면 꼭 바꿔요: 배포 뒤 이 날짜가 바뀐 글만 검색엔진에 알려요)
+  published    처음 올린 날 YYYY-MM-DD (없으면 updated를 써요)
   order        국장 교실 글 순서(숫자). 있으면 국장 교실 목록, 이전·다음 글에 들어가요
   short        국장 교실 목록과 이전·다음 글에 쓰는 짧은 제목
   summary      국장 교실 목록 카드에 나오는 한 줄 소개
@@ -22,10 +24,13 @@ build.py가 공개용 게임(web/index.html)을 만들 때 이것도 같이 불�
 본문 속 {{learn_cards}}는 국장 교실 글 카드 목록으로 바뀌어요.
 링크는 상대 주소로 써요(예: ../glossary/#vi). 만든 뒤 깨진 링크와 없는 #이름이 있으면 멈춰요.
 """
-import argparse, datetime as dt, html, json, os, re, shutil, sys
+import argparse, datetime as dt, email.utils, html, json, os, re, shutil, sys
 
 SITE = "https://gukjang.net/"
 PUB_ID = "ca-pub-8639659848381173"   # 애드센스 게시자 ID (app-config.js web.client와 같은 값, 공개 값)
+HOME_UPDATED = "2026-12-22"   # 게임 첫 화면의 제목·소개 글(src/index.src.html의 bt-intro)을 마지막으로 고친 날. 게임 규칙만 바뀐 날은 그대로 둬요
+INDEXNOW_KEY = "07d17a2a0f72fdbe599bd0859212d19b"   # 검색엔진에 바뀐 주소를 알릴 때 이 사이트가 맞는지 확인하는 값(비밀 아님, 사이트에 파일로 공개)
+STATIC = ("favicon.ico", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "og.png")   # tools/brand.mjs로 만든 아이콘과 공유 그림. web/에 그대로 둬요
 NAV = [("guide/", "게임 방법", "guide"), ("learn/", "국장 교실", "learn"), ("glossary/", "용어 사전", "glossary"),
        ("faq/", "자주 묻는 질문", "faq"), ("about/", "소개", "about")]
 # 국장 교실 갈래: 목록에 이 순서로 나오고, 같은 갈래 글은 order 순서대로 모여요. (이름, 목록의 #주소)
@@ -114,7 +119,7 @@ def render(p, learn):
     if is_learn:
         ld.append({"@context": "https://schema.org", "@type": "Article", "headline": p["title"], "description": p["description"],
                    "inLanguage": "ko", "datePublished": p.get("published", p["updated"]), "dateModified": p["updated"],
-                   "mainEntityOfPage": url, "author": {"@type": "Organization", "name": "국장생존기", "url": SITE},
+                   "mainEntityOfPage": url, "image": SITE + "og.png", "author": {"@type": "Organization", "name": "국장생존기", "url": SITE},
                    "publisher": {"@type": "Organization", "name": "국장생존기", "url": SITE}})
     pn = ""
     if is_learn:
@@ -141,6 +146,14 @@ def render(p, learn):
 <meta property="og:title" content="{esc(p["title"])}">
 <meta property="og:description" content="{esc(p["description"])}">
 <meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{rel}favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="{rel}icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="{rel}apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="국장생존기 국장 교실" href="{rel}feed.xml">
 <meta name="theme-color" content="#e5323b">
 <meta name="google-adsense-account" content="{PUB_ID}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
@@ -171,6 +184,32 @@ def render(p, learn):
 </div></footer>
 </body>
 </html>
+"""
+
+
+def feed(learn):
+    """국장 교실 새 글 목록(RSS). 네이버 서치어드바이저 요청 > RSS 제출에 넣는 주소예요"""
+    day = lambda s: email.utils.format_datetime(dt.datetime.fromisoformat(s + "T09:00:00+09:00"))
+    items = sorted(learn, key=lambda p: (p.get("published", p["updated"]), float(p["order"])), reverse=True)
+    body = "".join(f"""  <item>
+   <title>{esc(p["title"])}</title>
+   <link>{SITE}{p["path"]}</link>
+   <guid isPermaLink="true">{SITE}{p["path"]}</guid>
+   <pubDate>{day(p.get("published", p["updated"]))}</pubDate>
+   <description>{esc(p["description"])}</description>
+  </item>
+""" for p in items)
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+ <channel>
+  <title>국장생존기 국장 교실</title>
+  <link>{SITE}learn/</link>
+  <atom:link href="{SITE}feed.xml" rel="self" type="application/rss+xml"/>
+  <description>캔들, 레버리지, 상한가, 서킷브레이커까지 국장 차트와 시장 제도를 쉽게 푼 글</description>
+  <language>ko</language>
+  <lastBuildDate>{day(max(p["updated"] for p in learn))}</lastBuildDate>
+{body} </channel>
+</rss>
 """
 
 
@@ -225,6 +264,12 @@ def build(out):
         sys.exit("국장 교실 order가 갈래 순서와 달라요: 같은 갈래 글끼리 번호가 이어지게 써 주세요")
     os.makedirs(out, exist_ok=True)
     shutil.copyfile(os.path.join(SRC, "site.css"), os.path.join(out, "site.css"))
+    web = os.path.normpath(os.path.join(here, "..", "web"))
+    for f in STATIC:   # 시험용 폴더로 만들 때만 복사해요(공개용은 이미 web/에 있어요)
+        if not os.path.isfile(os.path.join(web, f)):
+            sys.exit(f"web/{f}가 없어요. tools/brand.mjs로 다시 만들어 주세요")
+        if os.path.normpath(out) != web:
+            shutil.copyfile(os.path.join(web, f), os.path.join(out, f))
     written = []
     for p in pages:
         fn = out_file(out, p["path"])
@@ -232,7 +277,8 @@ def build(out):
         open(fn, "w", encoding="utf-8").write(render(p, learn))
         written.append((p["path"], fn))
     # 사이트맵: 게임 첫 화면 + 글 페이지 (개발용 숨은 주소, stats.html은 넣지 않아요)
-    urls = [f"  <url><loc>{SITE}</loc></url>"]
+    dt.date.fromisoformat(HOME_UPDATED)
+    urls = [f"  <url><loc>{SITE}</loc><lastmod>{HOME_UPDATED}</lastmod></url>"]
     for p in sorted(pages, key=lambda p: (p["path"] != "guide/", p.get("order") is not None, p["path"])):
         urls.append(f"  <url><loc>{SITE}{p['path']}</loc><lastmod>{p['updated']}</lastmod></url>")
     open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8").write(
@@ -241,6 +287,8 @@ def build(out):
         "# 국장생존기: 검색 로봇과 광고 심사 로봇 모두 들어와도 됨. 운영자용 통계 화면만 뺌.\n"
         "User-agent: *\nAllow: /\nDisallow: /stats.html\n\n"
         f"Sitemap: {SITE}sitemap.xml\n")
+    open(os.path.join(out, "feed.xml"), "w", encoding="utf-8").write(feed(learn))
+    open(os.path.join(out, INDEXNOW_KEY + ".txt"), "w", encoding="utf-8").write(INDEXNOW_KEY)
     game = os.path.join(out, "index.html")   # 게임 첫 화면 아래 소개 글과 로비의 링크도 같이 확인해요
     bad = check_links(out, written + ([("게임 첫 화면 index.html", game)] if os.path.isfile(game) else []))
     if bad:

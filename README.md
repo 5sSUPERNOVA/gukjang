@@ -23,7 +23,8 @@ gukjang-release/
 │  ├─ (daily/날짜.json)            ← 2026-12-24까지 공개한 오늘의 차트 일정. 12/25부터는 순위표 서버가 그날 정해요(9단계)
 │  ├─ ads.txt                     ← 애드센스 승인 뒤 내 ID로 채움
 │  ├─ guide/, learn/, glossary/, faq/, about/, privacy.html  ← 글 페이지 (src/pages에서 자동으로 만들어져요, 직접 고치지 않기)
-│  ├─ site.css, sitemap.xml, robots.txt  ← 글 페이지 디자인, 검색·광고 심사 로봇이 읽는 목록 (자동)
+│  ├─ site.css, sitemap.xml, robots.txt, feed.xml, (32자).txt  ← 글 페이지 디자인, 검색·광고 심사 로봇이 읽는 목록, 새 글 목록(RSS), IndexNow 확인 파일 (자동)
+│  ├─ favicon.ico, icon-*.png, apple-touch-icon.png, og.png  ← 탭·검색 결과 아이콘, 주소를 붙였을 때 나오는 공유 그림 (tools/brand.mjs로 만들어 둔 것)
 │  ├─ stats.html                  ← 나만 보는 운영 통계 화면 (7단계, 열쇠 STATS_KEY가 있어야 열려요)
 │  └─ sponsors/                   ← 직판 광고 이미지 넣는 곳
 ├─ src/                           ← 게임 원본 (Claude가 고칠 때 쓰는 곳)
@@ -37,6 +38,8 @@ gukjang-release/
 ├─ store/fsc/                     ← 받은 국내 시세 저장소 (자동으로 생겨요, 출처는 store/fsc/README.txt)
 ├─ tools/update_data.py           ← 정식 데이터로만 시세 만들기 (국내 주식 + 지수 + 원자재 선물 ETF + 미국 EIA)
 ├─ tools/daily.mjs                ← 12/24까지 공개한 일정 파일 확인·40일 지난 파일 지우기 (배포 때 자동으로 돌아요)
+├─ tools/brand.mjs                ← 아이콘과 공유 그림 다시 만들기 (그림을 바꿀 때만)
+├─ tools/indexnow.mjs             ← 배포 뒤 새로 생기거나 고친 글 주소를 네이버·빙에 알리기 (배포 때 자동으로 돌아요)
 ├─ tools/preview.py               ← 내 컴퓨터에서 미리 보기 (시세 받기 → 만들기 → http://127.0.0.1:8000 으로 열기)
 ├─ data_in/krx/, tools/krx_import.py  ← (선택) 한국거래소에서 따로 산 파일을 쓸 때만. 지금은 안 써도 돼요
 ├─ .github/workflows/update-and-deploy.yml   ← 공개용 빌드 + 평일 14:10 시세 갱신 + 자동 배포
@@ -218,6 +221,13 @@ gukjang-release/
 >
 > 다시 심사받기: 고친 판이 배포되면 애드센스 > 사이트 > gukjang.net에서 '검토 요청'(또는 '문제를 해결했습니다' 확인 뒤 검토 요청)을 눌러요. [구글 서치 콘솔](https://search.google.com/search-console)에 gukjang.net을 등록하고 `https://gukjang.net/sitemap.xml`을 제출하면 글 페이지가 더 빨리 읽혀요(선택). 12/18 밤에 서치 콘솔에 사이트맵을 내고 검토 요청도 했어요. 결과가 나오기 전에는 검토 요청을 다시 누르지 않아요.
 
+### 검색엔진 등록 (구글 서치 콘솔, 네이버 서치어드바이저)
+
+- 구글: 서치 콘솔에 도메인 속성으로 등록하고 `https://gukjang.net/sitemap.xml`을 냈어요(12/18). 제목이나 소개를 바꾼 날은 'URL 검사'에 첫 화면 주소를 넣고 '색인 생성 요청'을 누르면 빨라요.
+- 네이버: [서치어드바이저](https://searchadvisor.naver.com) > 웹마스터 도구에 `https://gukjang.net`을 넣고, 소유확인은 'HTML 태그'를 골라 `content` 값을 Claude에게 알려 주세요. Claude가 첫 화면에 넣고 배포하면 '소유확인'을 눌러요. 그다음 요청 > 사이트맵 제출에 `sitemap.xml`, 요청 > RSS 제출에 `https://gukjang.net/feed.xml`을 내요.
+- 새 글이나 고친 글은 배포가 끝나면 `tools/indexnow.mjs`가 네이버(안 되면 IndexNow 공용 주소)에 저절로 알려요. 구글은 이 방식을 안 받아서 사이트맵으로 찾아가요.
+- 첫 화면 제목·소개 글(`src/index.src.html`의 `<title>`, `bt-intro`)을 고치면 `src/pages.py`의 `HOME_UPDATED`도 그날로 바꿔요.
+
 ---
 
 ## 4단계. H5 게임 광고 신청 (게임 안 보상형·전면)
@@ -300,7 +310,7 @@ gukjang-release/
 3. 통과하면 `main`에 올려요(push). 올라가면 '시세 갱신과 배포'가 자동으로 돌아 몇 분 뒤 사이트에 반영돼요. Run workflow는 안 눌러도 돼요.
    - 게임만 바뀐 푸시는 시세를 다시 받지 않고 이용허락범위만 짧게 확인한 뒤 지금 시세 그대로 배포해요. 그래서 공공데이터포털이 응답하지 않는 새벽에도 바로 올라가요.
    - 시세 파일(`store/`)이나 시세를 만드는 도구(`tools/update_data.py`)가 바뀐 푸시는 시세부터 받고 배포해요.
-   - 새 글 넣기: `src/pages/`에 html 조각을 만들고 맨 위 머리말(`path`, `title`, `description`, `section`, `updated`, 국장 교실 글이면 `order`, `short`, `summary`, `group`)을 적어요. `python3 src/build.py`가 틀에 넣어 `web/`에 만들고, 국장 교실 목록·sitemap.xml에도 넣고, 링크가 깨졌으면 멈춰요. 글을 고치면 `updated`도 바꿔요. 국장 교실 갈래는 `src/pages.py`의 `GROUPS`예요. '시즌 주제' 갈래에는 달마다 주제 글을 한 편씩 넣고(1월 반도체의 달은 `learn-semiconductor.html`), 게임 시즌 탭에서 그 글로 가는 링크는 `src/index.src.html`의 `THART`에 주제 키(`chip` 등)로 한 줄 더해요.
+   - 새 글 넣기: `src/pages/`에 html 조각을 만들고 맨 위 머리말(`path`, `title`, `description`, `section`, `updated`, 국장 교실 글이면 `order`, `short`, `summary`, `group`)을 적어요. `python3 src/build.py`가 틀에 넣어 `web/`에 만들고, 국장 교실 목록·sitemap.xml에도 넣고, 링크가 깨졌으면 멈춰요. 글을 고치면 `updated`도 바꿔요(배포 뒤 이 날짜가 바뀐 글만 검색엔진에 알려요). 국장 교실 글은 처음 올린 날을 `published`에 적어요. 국장 교실 갈래는 `src/pages.py`의 `GROUPS`예요. '시즌 주제' 갈래에는 달마다 주제 글을 한 편씩 넣고(1월 반도체의 달은 `learn-semiconductor.html`), 게임 시즌 탭에서 그 글로 가는 링크는 `src/index.src.html`의 `THART`에 주제 키(`chip` 등)로 한 줄 더해요.
    - 새 사건 차트 넣기: `src/scenarios.json`에 항목을 넣고 `add`에 그 차트가 오늘의 차트 후보가 되는 날짜(YYYYMMDD)를 적어요. 12/25부터는 순위표 서버가 그날 비밀 값으로 오늘의 차트를 골라서, 후보가 된 새 차트 중 아직 안 나온 것이 먼저 나오지만 어느 날 나올지는 미리 정해지지 않아요(로비와 작전 화면의 '새 차트'는 서버가 알려 줘요). 날짜를 차트마다 하루씩 적으면 공개 저장소에서 처음 나오는 날이 보이니, 여러 개를 같은 날짜로 묶어 넣어요(12/20에 넣은 102개는 모두 `20261225`). 처음 나오기 전엔 빠른 매매와 로비 시세판에 안 나와요(둘 다 지난 53일 안에 나온 오늘의 차트만 써요). 주제 묶음(`src/settle.js`의 `stThemeIdx`)도 정해야 주제 날에 나와요. 이야기(`st`)와 배울 점(`ls`)은 '~다'로 쓰고, 괄호 속 설명은 따로 한 문장으로 써요.
    - 이야기 속 숫자는 게임 화면과 같게 맞춰요. 한 판은 `e`일부터 20거래일(e일~19거래일 뒤)이고, '진입가'는 `e`일의 시가예요. 그날 소식(`nw`) 날짜도 이 20일 안에 있어야 판 중간에 '그날:' 알림이 떠요. 판이 끝난 뒤 이야기는 '그 뒤'처럼 따로 밝혀요.
    - 사건 차트 종목: `tools/update_data.py`가 `src/scenarios.json`에 나온 6자리 종목을 모두 시세에 넣어요. 거래대금 순위 200위 밖 종목은 `web/s/종목번호.json` 파일로만 들어가 사건 차트에만 쓰이고(빠른 매매 무작위 구간엔 안 나와요), 결과 화면에 보일 업종은 `SCEN_HINT`에 한 줄 적어요. 종목 목록이 바뀌면 시세 버전이 바뀌어 다음 시세 갱신 때 새로 받아요(`tools/update_data.py`를 고친 푸시는 바로 받아요).
