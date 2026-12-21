@@ -53,16 +53,17 @@ function stBlocked(s, i, dir) {
 
 /* 매매 기록 다시 계산. acts: [{k, t, a, v}] (k: 몇째 캔들, t: 캔들 안 시간 0~1, k=-1은 첫 캔들 전)
    a: 'x' 지금 정리, 'h' 절반 정리, 'g' 증거금 더 넣기, 'm' 추가 증거금(광고), 'sl'·'tp' 손절·익절 선(v: 수익률, null이면 끔)
-   돌려주는 값: {roi, liq, exK, exP, auto} */
-function stSim(s, e, dir, lev, acts) {
-  var P = ST.P, m0 = 1, N0 = m0 * lev;
+   돌려주는 값: {roi, liq, exK, exP, auto}
+   K: 앞 K개 캔들만 계산(12/21, 판 하루치씩). 그때까지 포지션이 열려 있으면 {open: true, pend}만 돌려줘요(K 뒤 캔들은 안 봐요) */
+function stSim(s, e, dir, lev, acts, K) {
+  var P = ST.P, KK = K == null ? P : Math.max(0, Math.min(P, K)), m0 = 1, N0 = m0 * lev;
   var R = { dir: dir, m0: m0, mAdd: 0, ex: 0, fees: N0 * ST.FEE + (lev > 10 ? m0 * ST.FUND : 0), mcut: 0, cash: 0, fills: [{ p: s.o[e], n: N0 }], sl: null, tp: null, out: false, liq: false, pend: false, exK: null, exP: null, auto: null, used: {} };
   var open = function () { return !R.out && !R.liq; };
   var A = (acts || []).filter(function (x) { return x && x.k >= -1 && x.k < P && x.t >= 0 && x.t <= 1; }).sort(function (a, b) { return a.k - b.k || a.t - b.t; });
   var ai = 0, k, blocked = false;
   var setLine = function (x) { if (x.a === 'sl') R.sl = x.v == null ? null : +x.v; else if (x.a === 'tp') R.tp = x.v == null ? null : +x.v; };
   while (ai < A.length && A[ai].k < 0) { setLine(A[ai]); ai++; }
-  for (k = 0; k < P; k++) {
+  for (k = 0; k < KK; k++) {
     var i = e + k, q = stCpts(s, i), t = 0, p = s.o[i];
     blocked = open() && stBlocked(s, i, dir);
     if (open()) { var lq0 = stLiq(R); if ((dir > 0 && p <= lq0) || (dir < 0 && p >= lq0)) { R.liq = true; R.exK = k; R.exP = p; } }
@@ -85,6 +86,7 @@ function stSim(s, e, dir, lev, acts) {
       else if (nx.a === 'sl' || nx.a === 'tp') setLine(nx);
     }
   }
+  if (KK < P && open()) return { open: true, pend: R.pend };
   if (open()) { R.exK = P - 1; R.exP = s.c[e + P - 1]; }
   var base = R.m0 + R.mAdd, eqv = R.cash + (R.liq ? 0 : stEq(R, R.exP));
   return { roi: (eqv - base) / base, liq: R.liq, exK: R.exK, exP: R.exP, auto: R.auto, half: !!R.used.h };

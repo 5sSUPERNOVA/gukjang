@@ -30,6 +30,11 @@
                       진입(방향·배율, 관망은 0)을 여기 먼저 적어야 진짜 차트를 줘요. 계정마다 그날 처음 적은 것만 남고(again), get: 1이면 적은 진입과 차트만 다시 줘요.
                       결과는 적은 진입과 같아야 받고(entry), 같은 기기 계정끼리는 먼저 진입한 계정이 순위표에 올라가요. 열린 날 순위표 보기·친구 결과는 진입을 적은 계정만,
                       이름은 서버가 그날 차트로 넣어요(이름을 맞혀 보는 길을 막아요). 진입 기록(날짜, 계정 번호, 방향·배율, 시각)은 사흘 뒤 지워요(초기화·지우기 뒤에도 남아요)
+   - POST /v1/step               판 하루치씩(12/21, 서버 11판, 12/25부터 순위표가 열린 날): 진입해도 진짜 차트와 판 20일을 한꺼번에 주지 않아요. 진입하면 가린 차트에
+                      진입한 날 캔들 하나만 더 주고, 게임이 캔들 하나를 끝낼 때마다 그동안의 매매 기록을 보내면 서버가 적고(앞서 받은 기록은 못 바꿔요, 새 기록은
+                      방금 준 캔들 것만) 포지션이 아직 열려 있으면 다음 캔들 하나를 줘요. 정리·청산·자동 정리로 끝나거나 20일이 다 지나면(fin) 서버가 가린 차트로
+                      정산한 결과와 남은 캔들, 진짜 차트(정체, 그 뒤)를 줘요. end: 1이면 마지막으로 준 캔들의 종가에 정리하고 끝내요(판 중간에 나갔다 온 경우).
+                      순위표 결과는 이 정산 그대로 받고, 열린 날 순위표 보기는 판을 끝낸 계정만. 판 기록(받은 캔들 수, 매매 기록, 정산)은 진입 기록과 같이 사흘 뒤 지워요
    오늘의 차트(12/21, 서버 8판): 2026-12-24까지는 사이트의 daily/YYYYMMDD.json(tools/daily.mjs가 미리 고정해 공개한 파일)으로 확인·정산해요.
    12/25부터는 서버가 정해요. 규칙은 공개된 settle.js stPlan이지만 날마다 쓰는 난수가 서버만 아는 비밀 값(pkey, 순위 저장소 안에서 만들어 밖으로 안 나가요)에서 나와서,
    공개된 코드와 시세만으로는 앞날 차트를 알 수 없어요. 서버도 그날이 와야 그날 차트를 정하고(그 전 날들도 차례로), 정한 차트와 구간은 저장해 두고 그날부터 내줘요.
@@ -50,7 +55,7 @@ import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
-const VERSION = 10, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 11, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -132,22 +137,35 @@ const pinOpen = day => day <= kst(Date.now() + PIN_EARLY);
    GET /v1/pin은 가린 차트(진입 앞 100일만, 날짜·이름 없이, 진입 직전 종가 100)만 주고, POST /v1/entry로 방향·배율을 먼저 적으면 그때 진짜 차트 전체를 줘요 */
 const LIVE = day => day > ST_FRZ && day >= kst(Date.now() - GRACE);
 const MD0 = 20000103;   // 가린 차트의 가짜 첫날(날짜는 하루씩 늘려요. 휴장일 간격도 안 보여요)
-function pinMask(ent) {
+function maskK(ent, upto) {   // 가린 차트의 앞 upto개 캔들(진입 앞 ke개 + 판 캔들). 판 하루치씩(서버 11판)도 같은 값으로 이어 붙여요
   const r = ent.k, I = unpackInts(r), e = ent.ke, C0 = I.C[e - 1];
-  if (!(e >= 61 && C0 > 0)) throw new Error('mask ' + ent.day);
+  if (!(e >= 61 && C0 > 0 && upto >= e && upto <= e + P && upto <= r.n)) throw new Error('mask ' + ent.day);
   const sc = Math.max(10000, 10 ** Math.ceil(Math.log10(C0 / 100))), f = 100 * sc / C0, q = x => Math.round(x * f);   // 진입 직전 종가가 100이 되게. 단위를 넉넉히 잡아 서로 다른 값이 같아지지 않게 해요
   const pos = I.vq.slice(0, e).filter(x => x > 0).sort((a, b) => a - b), vs = pos.length ? 96 - pos[pos.length >> 1] : 0;   // 거래량: 가운데 값이 100만이 되게 옮겨요(날마다 비율은 그대로)
   const out = [], put = x => { if (!Number.isSafeInteger(x) || x < 0) throw new Error('mask pack ' + x); while (x >= 128) { out.push((x % 128) | 128); x = Math.floor(x / 128); } out.push(x); };
   const zz = v => v >= 0 ? 2 * v : -2 * v - 1;
   let pc = 0;
-  for (let i = 0; i < e; i++) {
+  for (let i = 0; i < upto; i++) {
     const C = q(I.C[i]), O = q(I.O[i]), mx = Math.max(O, C), mn = Math.min(O, C);
     put(i ? 1 : 0); put(zz(i ? C - pc : C)); put(zz(O - C)); put(Math.max(0, q(I.Hi[i]) - mx)); put(Math.max(0, mn - q(I.Lo[i]))); put(I.vq[i] > 0 ? Math.max(1, I.vq[i] + vs) : 0); pc = C;
   }
   let bin = ''; for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
   const hint = r.kind === 'stock' ? '' : String(r.hint || '');   // 주식은 업종을 결과 화면에서만(게임 화면과 같아요)
-  return { v: 1, day: ent.day, mask: 1, ke: e, nw: ent.nw ? 1 : 0, cy: Math.floor(keyOf(I.day[e]) / 1e4), k: { kind: r.kind, mkt: r.mkt || '', unit: r.unit || '', hint, lim: r.lim || 0, co: r.co || 0, scale: sc, d0: String(MD0), n: e, b: btoa(bin) } };   // cy: 시작한 해(분석기가 그해 전에 끝난 과거 차트만 써요)
+  return { kind: r.kind, mkt: r.mkt || '', unit: r.unit || '', hint, lim: r.lim || 0, co: r.co || 0, scale: sc, d0: String(MD0), n: upto, b: btoa(bin), cy: Math.floor(keyOf(I.day[e]) / 1e4) };
 }
+function pinMask(ent) {
+  const { cy, ...k } = maskK(ent, ent.ke);
+  return { v: 1, day: ent.day, mask: 1, ke: ent.ke, nw: ent.nw ? 1 : 0, cy, k };   // cy: 시작한 해(분석기가 그해 전에 끝난 과거 차트만 써요)
+}
+/* 판 하루치씩(12/21, 서버 11판): 서버는 게임이 본 것과 같은 가린 차트로 정산해요(진짜 차트와는 반올림만큼, 100만분의 1쯤 달라요) */
+const MASKS = new Map();
+function maskSeries(ent) {
+  const key = ent.day + '|' + ent.id, hit = MASKS.get(key); if (hit) return hit;
+  const s = decode(Object.assign(maskK(ent, ent.ke + P), { id: 'M' + ent.day }));
+  MASKS.set(key, s); while (MASKS.size > 8) MASKS.delete(MASKS.keys().next().value);
+  return s;
+}
+const runOut = (ent, k) => { const { cy, ...m } = maskK(ent, ent.ke + Math.max(0, Math.min(P, k))); return { n: m.n, b: m.b }; };   // 게임에 줄 가린 차트(앞 ke + k개)
 async function pinFor(env, day) {
   if (!Number.isInteger(day) || day < ST.DAY0 || !pinOpen(day)) return null;
   const now = Date.now(), hit = MEM.days.get(day);
@@ -353,7 +371,7 @@ async function submit(req, env) {
   const row = { day, scen: sc.id, dev: DEVRE.test(dev) ? dev : '', hw: DEVRE.test(dev) ? dev : '', nick: DEVRE.test(dev) ? stNick(dev, nk) : '', nn: nnIn(b.nn), ttl: ttlOf(b.ttl), dir, lev: dir ? lev : 0, roi: r ? r.roi : null, liq: r ? r.liq : false, half: r ? r.half : false, auto: r ? r.auto : null };   // hw: 계정으로 내도 남겨 두는 기기 번호(같은 기기 규칙)
   if (miss) row.miss = 1;
   const out = await rank(env).submit(row, req.headers.get('cf-connecting-ip') || '', tok, guest);
-  if (out.ok && r && b.roi != null && Math.abs(+b.roi - r.roi) > 1e-6) out.diff = true;   // 게임 화면과 서버 계산이 다르면 알려 줘요(고칠 곳 찾기용). 받은 판만: 거절한 판에 알려 주면 수익률을 맞혀 보는 길이 돼요
+  if (!lv && out.ok && r && b.roi != null && Math.abs(+b.roi - r.roi) > 1e-6) out.diff = true;   // 열린 날(12/25부터)은 서버가 하루치씩 적은 판으로 정산해서 비교할 게 없어요   // 게임 화면과 서버 계산이 다르면 알려 줘요(고칠 곳 찾기용). 받은 판만: 거절한 판에 알려 주면 수익률을 맞혀 보는 길이 돼요
   const st = out.ok ? 200 : out.err === 'limit' ? 429 : out.err === 'auth' || out.err === 'login' ? 401 : 400;
   const res = json(req, out, st); res.gj = out.ok ? (out.guest ? 'guest' : out.xdev ? 'xdev' : out.dup ? 'dup' : 'ok') : String(out.err || 'x'); return res;
 }
@@ -362,7 +380,7 @@ async function view(req, env, url) {
   let sc = SC.get(url.searchParams.get('scen') || '');
   if (Number.isInteger(day) && LIVE(day)) {   // 열린 날(12/25부터): 진입을 적은 계정만, 차트는 서버가 정한 그날 차트로(이름을 맞혀 보는 길·남의 선택을 미리 보는 길을 막아요)
     const ent = await pinFor(env, day); if (!ent) return json(req, { ok: false, err: 'none' }, 404);
-    if (!whoOk(dev) || !(await rank(env).entered(day, dev))) return json(req, { ok: false, err: 'entry' }, 403, { 'cache-control': 'no-store' });
+    if (!whoOk(dev) || !(await rank(env).finished(day, dev))) return json(req, { ok: false, err: 'entry' }, 403, { 'cache-control': 'no-store' });   // 판을 끝낸 계정만(서버 11판: 판 중간에 남의 결과로 앞날을 짐작하지 못하게)
     sc = SC.get(ent.id);
   }
   if (!sc || !(day > 20200101 && day < 21000101)) return bad(req, 'query');
@@ -478,9 +496,31 @@ async function entryPost(req, env) {
   const dw = dayWhy(day, now, false); if (dw) return bad(req, dw);
   if (!get) { if (![1, 0, -1].includes(dir)) return bad(req, 'dir'); if (dir && !(day >= DLEV_FROM ? DLEVS : LEVS).includes(lev)) return bad(req, 'lev'); }
   const ent = await pinFor(env, day); if (!ent) return json(req, { ok: false, err: 'none' }, 404);
-  const out = await rank(env).entry(day, tok, dev, get, dir, dir ? lev : 0, now);
-  if (out.ok) { const { ch, ...pub } = ent; out.pin = pub; }
+  const init = get ? [] : cleanActs(b.acts).filter(x => x.k === -1 && (x.a === 'sl' || x.a === 'tp')).slice(0, 4);   // 판 앞 손절·익절 선(첫 캔들을 보기 전에만 걸 수 있어요)
+  const out = await rank(env).entry(day, tok, dev, get, dir, dir ? lev : 0, now, day > ST_FRZ ? init : null);
+  if (out.ok) runAttach(out, ent);
   const res = json(req, out, out.ok ? 200 : out.err === 'auth' || out.err === 'login' ? 401 : out.err === 'noent' ? 404 : 400); res.gj = out.ok ? (out.again ? 'again' : 'new') : out.err; return res;
+}
+/* 판 하루치씩(12/21, 서버 11판): 12/25부터(ST_FRZ 뒤) 진입한 판은 끝날 때까지 진짜 차트를 안 주고, 가린 차트를 받은 캔들 수(k)만큼만 줘요 */
+function runAttach(out, ent) {
+  const { ch, ...pub } = ent;
+  if (!out.run) { out.pin = pub; return out; }   // 12/24까지(공개 일정) 진입: 예전처럼 진짜 차트
+  Object.assign(out.run, runOut(ent, out.run.k));
+  if (out.run.fin) out.pin = pub;   // 끝난 판(관망 포함): 정체와 '그 뒤'까지
+  return out;
+}
+async function stepPost(req, env) {
+  const b = await readBody(req, 16384); if (!b) return bad(req, 'json');
+  const now = Date.now(), day = +b.day, dev = DEVRE.test(String(b.dev || '')) ? String(b.dev) : '', tok = tokIn(b), kc = +b.k, end = b.end === 1;
+  if (!Number.isInteger(day) || day <= ST_FRZ) return bad(req, 'day');
+  if (dayWhy(day, now, false) === 'day') return bad(req, 'day');   // 앞날만 막아요(새벽 3시에 순위표가 닫혀도 하던 판은 끝내서 결과를 볼 수 있게)
+  if (!Number.isInteger(kc) || kc < 0 || kc > P) return bad(req, 'k');
+  const ent = await pinFor(env, day); if (!ent) return json(req, { ok: false, err: 'none' }, 404);
+  const { ch, ...pub } = ent;
+  const out = await rank(env).step(day, tok, dev, kc, cleanActs(b.acts), end, now, pub);
+  if (out.ok) runAttach(out, ent);
+  const st = out.ok ? 200 : out.err === 'auth' || out.err === 'login' ? 401 : out.err === 'noent' ? 404 : out.err === 'acts' ? 409 : 400;
+  const res = json(req, out, st, { 'cache-control': 'no-store' }); res.gj = out.ok ? (out.run && out.run.fin ? 'fin' : 'ok') : String(out.err || 'x'); return res;
 }
 /* GET /v1/pin: 그날의 오늘의 차트(지난 날·오늘만). 한 번 정한 날은 바뀌지 않아서 Cloudflare 캐시에도 넣어 둬요 */
 async function pinView(req, env, url) {
@@ -535,6 +575,11 @@ export default {
     if (url.pathname === '/v1/entry' && req.method === 'POST') {   // 오늘의 차트 진입: 게임·앱·내 컴퓨터 주소에서만
       if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
       try { const res = await entryPost(req, env); if (!chk) tick(env, ctx, 'u:en:' + String(res.gj || res.status).slice(0, 10)); return res; }
+      catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
+    }
+    if (url.pathname === '/v1/step' && req.method === 'POST') {   // 판 하루치씩: 게임·앱·내 컴퓨터 주소에서만
+      if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
+      try { const res = await stepPost(req, env); if (!chk && res.gj !== 'ok') tick(env, ctx, 'u:sp:' + String(res.gj || res.status).slice(0, 10)); return res; }   // 캔들마다 세지 않고 끝난 판·오류만
       catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
     }
     if (url.pathname === '/v1/reset' && req.method === 'POST') {   // 계정 초기화: 게임·앱·내 컴퓨터 주소에서만
@@ -679,6 +724,15 @@ export class Rank extends DurableObject {
     /* 10: 오늘의 차트 진입 (12/21). ent: 그날 계정(로그인이 꺼졌으면 기기)이 처음 적은 방향·배율과 시각. 결과는 이것과 같아야 받고, 같은 기기 규칙은 먼저 진입한 계정으로 정해요. 초기화·지우기를 해도 사흘 남겨요(같은 날 다시 하기 막기) */
     this.sql.exec('CREATE TABLE IF NOT EXISTS ent (day INTEGER NOT NULL, who TEXT NOT NULL, dir INTEGER NOT NULL, lev INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (day, who))');
     if (+(this.meta('schema') || 1) < 10) this.meta('schema', 10);
+    /* 11: 판 하루치씩 (12/21). ent에 받은 캔들 수(k), 매매 기록(acts), 끝났는지(fin), 서버 정산(res)을 더해요. 진입 기록과 같이 사흘 뒤 지워요 */
+    if (+(this.meta('schema') || 1) < 11) {
+      const cols = new Set(this.sql.exec('PRAGMA table_info(ent)').toArray().map(r => r.name));
+      if (!cols.has('k')) this.sql.exec('ALTER TABLE ent ADD COLUMN k INTEGER NOT NULL DEFAULT 0');
+      if (!cols.has('acts')) this.sql.exec("ALTER TABLE ent ADD COLUMN acts TEXT NOT NULL DEFAULT '[]'");
+      if (!cols.has('fin')) this.sql.exec('ALTER TABLE ent ADD COLUMN fin INTEGER NOT NULL DEFAULT 0');
+      if (!cols.has('res')) this.sql.exec('ALTER TABLE ent ADD COLUMN res TEXT');
+      this.meta('schema', 11);
+    }
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -932,7 +986,7 @@ export class Rank extends DurableObject {
     return this.sql.exec(`SELECT 1 AS x FROM ent e WHERE e.day = ? AND e.who <> ? AND e.t < ? AND e.who IN (
         SELECT x.acct FROM dday x WHERE x.day IN (?, ?) AND x.dev IN (SELECT y.dev FROM dday y WHERE y.day IN (?, ?) AND y.acct = ? UNION SELECT ?)) LIMIT 1`, day, acct, t, day, d1, day, d1, acct, dev || '-').toArray().length > 0;
   }
-  async entry(day, tok, dev, get, dir, lev, now) {   // 오늘의 차트 진입 적기(12/21). 계정마다 하루 하나, 처음 적은 것만 남아요. 다시 물으면 처음 것을 돌려줘요(again)
+  async entry(day, tok, dev, get, dir, lev, now, init) {   // 오늘의 차트 진입 적기(12/21). 계정마다 하루 하나, 처음 적은 것만 남아요. 다시 물으면 처음 것을 돌려줘요(again)
     let who = '', fresh = null;
     if (tok) { const w = await this.who(tok, now); if (!w) return { ok: false, err: 'auth' }; who = w.id; fresh = w.fresh; }
     else if (authOn(this.env)) return { ok: false, err: 'login' };
@@ -940,14 +994,62 @@ export class Rank extends DurableObject {
     else return { ok: false, err: 'dev' };
     const done = o => (fresh ? Object.assign(o, { tok: fresh }) : o);
     if (tok && dev) this.dTouch(day, dev, who, now);   // 같은 기기 규칙: 그날 이 기기를 이 계정이 썼어요
-    const r = this.sql.exec('SELECT dir, lev FROM ent WHERE day = ? AND who = ?', day, who).toArray()[0];
-    if (r) return done({ ok: true, dir: r.dir, lev: r.lev, again: true });
+    const r = this.entRow(day, who);
+    if (r) return done(Object.assign({ ok: true, dir: r.dir, lev: r.lev, again: true }, init ? { run: this.runOf(r) } : {}));
     if (get) return done({ ok: false, err: 'noent' });
-    this.sql.exec('INSERT INTO ent (day, who, dir, lev, t) VALUES (?, ?, ?, ?, ?)', day, who, dir, lev, now);
+    const run = !!init, fin = run && !dir ? 1 : 0, k = !run ? 0 : dir ? 1 : P;   // 판 하루치씩(12/25부터): 진입한 날 캔들 하나부터. 관망은 고를 게 없어서 바로 끝난 판
+    this.sql.exec('INSERT INTO ent (day, who, dir, lev, t, k, acts, fin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', day, who, dir, lev, now, k, JSON.stringify(dir && init ? init : []), fin);
     this.clean();
-    return done({ ok: true, dir, lev, again: false });
+    const o = { ok: true, dir, lev, again: false };
+    if (run) o.run = this.runOf(this.entRow(day, who));
+    return done(o);
   }
-  entered(day, who) { return this.sql.exec('SELECT 1 AS x FROM ent WHERE day = ? AND who = ?', day, who).toArray().length > 0; }   // 그날 오늘의 차트 진입을 적었는지(열린 날 순위표 보기)
+  entRow(day, who) { return this.sql.exec('SELECT dir, lev, t, k, acts, fin, res FROM ent WHERE day = ? AND who = ?', day, who).toArray()[0] || null; }
+  runOf(r) {   // 관망은 고를 게 없어서 늘 끝난 판이에요
+    let acts = [], res = null; try { acts = JSON.parse(r.acts || '[]'); } catch (e) {} try { res = r.res ? JSON.parse(r.res) : null; } catch (e) {}
+    const fin = r.fin || !r.dir ? 1 : 0;
+    return { k: fin ? P : Math.max(1, r.k | 0), fin, acts, res };
+  }
+  finished(day, who) { const r = this.sql.exec('SELECT dir, fin FROM ent WHERE day = ? AND who = ?', day, who).toArray()[0]; return !!(r && (r.fin || !r.dir)); }   // 그날 오늘의 차트 판을 끝냈는지(열린 날 순위표 보기)
+  /* 판 하루치씩(12/21, 서버 11판): 게임이 받은 캔들 수 kc와 매매 기록 전체를 보내요. 서버에 적힌 기록은 바꿀 수 없고, 새 기록은 마지막으로 준 캔들(k-1) 것만 받아요.
+     포지션이 그 캔들까지 열려 있으면 다음 캔들을 하나 더 주고, 끝났으면(정리·청산·자동 정리, 20일 끝, end) 가린 차트로 정산해서 fin.
+     end: 마지막으로 준 캔들의 종가에 정리(판 중간에 나갔다 온 경우, 다른 기기). 같은 요청을 다시 보내도(답을 못 받았을 때) 같은 답이에요 */
+  async step(day, tok, dev, kc, acts, end, now, ent) {
+    let who = '', fresh = null;
+    if (tok) { const w = await this.who(tok, now); if (!w) return { ok: false, err: 'auth' }; who = w.id; fresh = w.fresh; }
+    else if (authOn(this.env)) return { ok: false, err: 'login' };
+    else if (dev) who = dev;
+    else return { ok: false, err: 'dev' };
+    const done = o => (fresh ? Object.assign(o, { tok: fresh }) : o);
+    const r = this.entRow(day, who); if (!r) return done({ ok: false, err: 'noent' });
+    const run = this.runOf(r);
+    if (run.fin) return done({ ok: true, dir: r.dir, lev: r.lev, run });   // 이미 끝난 판: 같은 답
+    if (!end && kc > run.k) return done({ ok: false, err: 'k', run });
+    const same = (a, b) => a.k === b.k && a.t === b.t && a.a === b.a && (a.v ?? null) === (b.v ?? null);
+    let A = run.acts.slice();
+    const pre = acts.length >= A.length && A.every((x, i) => same(x, acts[i]));
+    if (!pre && !end) return done({ ok: false, err: 'acts', run });   // 서버 기록과 다름: 게임이 서버 기록으로 맞춰요
+    const nu = pre ? acts.slice(A.length) : [], last = run.k - 1;
+    if (nu.length) {
+      if (nu.some(x => x.k !== last) || kc !== run.k) { if (!end) return done({ ok: false, err: 'acts', run }); }   // 지난 캔들에 새 기록을 넣으려고 함(앞날을 본 뒤 고치는 길)
+      else A = A.concat(nu.filter(x => x.k >= 0)).slice(0, 400);
+    }
+    const s = maskSeries(ent), e = ent.ke;
+    let k = run.k, fin = 0, res = null;
+    if (end) {
+      const o = stSim(s, e, r.dir, r.lev, A, k);
+      if (o.open && !o.pend) A.push({ k: last, t: 1, a: 'x' });   // 마지막으로 본 캔들의 종가에 정리(거래가 막혀 있으면 이미 건 예약 정리가 풀리는 순간)
+      else if (o.open && o.pend) { /* 예약 정리가 걸려 있어요: 남은 캔들에서 풀리는 순간 정리돼요 */ }
+      fin = 1;
+    } else if (kc === run.k) {
+      const o = stSim(s, e, r.dir, r.lev, A, k);
+      if (!o.open || k >= P) fin = 1;
+      else k++;   // 다음 캔들 하나
+    }
+    if (fin) { res = stSim(s, e, r.dir, r.lev, A); k = P; }
+    this.sql.exec('UPDATE ent SET k = ?, acts = ?, fin = ?, res = ? WHERE day = ? AND who = ?', k, JSON.stringify(A), fin, res ? JSON.stringify(res) : null, day, who);
+    return done({ ok: true, dir: r.dir, lev: r.lev, run: { k, fin, acts: A, res } });
+  }
   dxOf(day, acct) { return this.sql.exec('SELECT 1 AS x FROM dx WHERE day = ? AND acct = ?', day, acct).toArray().length > 0; }
   dOut(row, g, fresh, acct) {   // 같은 기기 규칙으로 뺀 결과: 저장하지 않고 '했으면 몇 등'만(손님 계산과 같아요)
     const o = board(g, ''), roi1 = roiOne(row);
@@ -970,8 +1072,10 @@ export class Rank extends DurableObject {
     else if (!row.dev) return { ok: false, err: 'dev' };
     let et = null;
     if (row.day > ST_FRZ) {   // 12/25부터: 진입을 먼저 적은 판만, 적은 방향·배율 그대로
-      const en = this.sql.exec('SELECT dir, lev, t FROM ent WHERE day = ? AND who = ?', row.day, row.dev).toArray()[0];
+      const en = this.entRow(row.day, row.dev);
       if (!en || en.dir !== row.dir || en.lev !== row.lev) return { ok: false, err: 'entry' };
+      if (!en.fin && en.dir) return { ok: false, err: 'run' };   // 판 하루치씩(서버 11판): 서버에서 끝난 판만
+      if (en.dir) { const x = this.runOf(en).res; if (!x || !Number.isFinite(x.roi)) return { ok: false, err: 'run' }; Object.assign(row, { roi: x.roi, liq: !!x.liq, half: !!x.half, auto: x.auto || null }); row.sroi = x.roi; }   // 게임이 보낸 매매 기록 대신 서버가 하루치씩 적은 기록의 정산
       et = en.t;
     }
     if (row.miss) return { ok: false, err: 'not daily' };   // 진입을 적은 사람에게만(이미 정체를 받았어요)
@@ -1187,7 +1291,7 @@ export class Rank extends DurableObject {
   }
   async flist(me, b, now) {   // 친구 목록과 그날 결과. 오늘 차트는 내가 끝낸 뒤에만 숫자를 보여 줘요(끝낸 친구가 누군지만 먼저 보여요)
     const today = kst(now), day = +b.day, sc = SC.get(String(b.scen || '')), ok = sc && day >= kst(now - KEEP * DAY) && day <= today;
-    const g = ok ? this.group(day, sc.id) : null, mine = g ? g.devs.get(me) || null : null, open = !!g && (!!mine || day < today || this.dxOf(day, me));   // 같은 기기 규칙으로 빠졌어도 차트는 끝낸 거라 열어요
+    const g = ok ? this.group(day, sc.id) : null, mine = g ? g.devs.get(me) || null : null, open = !!g && (!!mine || (day < today && !LIVE(day)) || this.dxOf(day, me));   // 같은 기기 규칙으로 빠졌어도 차트는 끝낸 거라 열어요
     const res = x => (!x ? null : !open ? { done: 1 } : { dir: x.dir, lev: x.lev, roi: x.roi, roi1: x.roi1, liq: !!x.liq, rank: x.dir ? above(g.rois, x.roi) + 1 : 0, rank1: x.dir ? above(g.rois1, x.roi1) + 1 : 0 });
     const L0 = this.sql.exec('SELECT b, t FROM friend WHERE a = ? ORDER BY t', me).toArray(), out = [];
     for (const r of L0) { const x = g ? g.devs.get(r.b) : null; out.push({ fid: await this.fid(r.b), nick: x ? x.nick : this.fNick(r.b), ttl: x ? x.ttl || '' : '', res: x ? res(x) : g && this.dxOf(day, r.b) ? { done: 1, xd: 1 } : null }); }   // 같은 기기 규칙으로 빠진 친구는 결과 숫자 없이 '끝냄'만 보여요(아직 안 한 것처럼 보이지 않게)

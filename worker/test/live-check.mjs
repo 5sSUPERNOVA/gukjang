@@ -121,6 +121,13 @@ if (+t.j.v >= 2) {   // 서버 2판부터: 점검용 기기 번호(dry-check)로
   console.log('다른 사이트에서 보내기', fo.status, fo.headers.get('access-control-allow-origin') || '(허용 안 함)');
   if (fo.status !== 403) { console.error('::error::다른 사이트 주소에서 보낸 결과를 막지 않아요'); process.exit(1); }
 }
+if (+t.j.v >= 11) {   // 서버 11판부터: 판 하루치씩(/v1/step). 토큰 없이·앞날·12/24까지 날만 보내서 아무것도 안 적어요
+  const sp = async b => { const r = await fetch(base + '/v1/step?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify(b) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j, acao: r.headers.get('access-control-allow-origin') }; };
+  const s1 = await sp({ day: today, k: 1, acts: [] }), s2 = await sp({ day: addDay(today, 1), k: 1, acts: [] }), s3 = await sp({ day: st.ST_FRZ, k: 1, acts: [] });
+  console.log('step check', s1.s, JSON.stringify(s1.j), '/', s2.s, JSON.stringify(s2.j), '/', s3.s, JSON.stringify(s3.j), 'cors', s1.acao);
+  const ok1 = masked ? s1.j && ['login', 'dev'].includes(s1.j.err) && !s1.j.run : s1.j && s1.j.err === 'day';   // 12/24까지는 오늘도 'day'(공개 일정이라 하루치씩이 없어요)
+  if (!ok1 || !s2.j || s2.j.err !== 'day' || !s3.j || s3.j.err !== 'day' || s1.acao !== 'https://gukjang.net') { console.error('::error::판 하루치씩 길(/v1/step)이 예상과 달라요'); process.exit(1); }
+}
 if (+t.j.v >= 3) {   // 서버 3판부터: 닉네임 맡기 길. 틀린 기기 번호와 쓸 수 없는 이름만 보내서 아무것도 저장하지 않아요
   const nb = async b => { const r = await fetch(base + '/v1/nick?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify(b) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j, acao: r.headers.get('access-control-allow-origin') }; };
   const n1 = await nb({ dev: 'not-a-device', nn: '개미왕', nk: 0 }), n2 = await nb({ dev: 'f'.repeat(32), nn: '관리자', nk: 0 });
