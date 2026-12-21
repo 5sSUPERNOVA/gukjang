@@ -161,6 +161,11 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
     console.log('league/ndev check', l1.s, JSON.stringify(l1.j), r3.s, JSON.stringify(r3.j));
     if (!l1.j || l1.j.err !== 'auth' || l1.s !== 401 || !r3.j || r3.j.err !== 'dev' || r3.s !== 400) { console.error('::error::친구 리그·초기화 길이 예상과 달라요'); process.exit(1); }
   }
+  if (+t.j.v >= 12) {   // 서버 12판부터: 계정 기록만 처음부터(fresh)와 토큰 확인(why의 live). 틀린 토큰만 보내서 아무것도 지우지 않아요
+    const w1 = await pj('/v1/auth/why', { tok: 't1.x.y' }), f1 = await pj('/v1/auth/fresh', { tok: 't1.x.y', dev: 'zz' });
+    console.log('fresh/why check', w1.s, JSON.stringify(w1.j), f1.s, JSON.stringify(f1.j));
+    if (!w1.j || !w1.j.ok || w1.j.reset !== false || w1.j.live !== false || !f1.j || f1.j.err !== 'auth' || f1.s !== 401) { console.error('::error::계정 새로 시작·토큰 확인 길이 예상과 달라요'); process.exit(1); }
+  }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
     const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=' + encodeURIComponent('https://gukjang.net/') + '&cs=' + 'A'.repeat(43), { redirect: 'manual' });

@@ -1144,7 +1144,8 @@ const KEY=/*@dev*/'gukjang-dev-v1'||/*@/dev*/'gukjang-v1';   // 개발용은 저
 const fresh=()=>({v:1,bal:SEED,off:0,att:{last:0,streak:0,ins:0,g:0},ipo:{day:0,free:1,ad:0},grant:{day:0,n:0},an:{t:3,day:0,ad:0},daily:{day:0,res:null},rkq:[],rkc:[],ads:{rw:0,it:0,ig:0,d:{}},rounds:{n:0,since:0,liq:false},st:{played:0,win:0,liq:0,best:null,worst:null,pnl:0,maxBal:SEED,rh:0,rt:0,watch:0,surv:0,survMax:0,contra:0,dailyN:0,bestR:null,granted:false},ach:{},bh:[],hist:[],own:{skin:['basic'],acc:[],char:['basic']},eq:{skin:'basic',acc:[],char:'basic',title:'',tman:false},set:{snd:true,spd:1,x:false,rank:true},last:{size:.25,lev:3},recent:[],tut:false,dev:'',nk:0,nn:'',intro:{d0:0,ann:{}},achQ:[],sea:{m:0,n:0,pend:0,md:{},mg:{}},sttl:{},seah:{},fr:{n:0}});   // fr: 친구 수(서버가 알려 줘요. 있으면 결과 화면에 '친구 중 몇 등')   // sea.md: 이달 오늘의 차트 결과(시즌 미션용), sea.mg: 받은 미션, seah: 끝난 시즌 기록   // intro.d0: 처음 온 날(예전부터 하던 사람은 0이라 다 열려 있어요)
 let S=fresh(),NOSAVE=0;   // NOSAVE: 서버 기록을 불러와 새로 여는 동안은 저장하지 않아요
 const AKEY=/*@dev*/'gukjang-acct-dev'||/*@/dev*/'gukjang-acct';   // 계정 연동 토큰(이 기기에만)
-const AXK=AKEY+'-x',WIPEK=()=>[KEY,AKEY,AKEY+'-v',AXK,'gukjang-authcfg','gukjang-ops','gukjang-fit','gukjang-fr'];   // 계정 초기화 때 지우는 저장 칸: 게임 기록, 계정 토큰, 로그인 확인값, 연결 끊기 표시, 로그인 설정, 통계, 화면 맞춤, 친구 초대
+const AXK=AKEY+'-x',WIPEK=()=>[KEY,AKEY,AKEY+'-v',AXK,'gukjang-authcfg','gukjang-ops','gukjang-fit','gukjang-fr','gukjang-sd'];   // 계정 초기화 때 지우는 저장 칸: 게임 기록, 계정 토큰, 로그인 확인값, 연결 끊기 표시, 로그인 설정, 통계, 화면 맞춤, 친구 초대, 공유받은 차트
+const RSK=KEY+'-rs',rsGet=()=>{try{return !!localStorage.getItem(RSK)}catch(e){return false}},rsMark=()=>{try{localStorage.setItem(RSK,String(Date.now()))}catch(e){}},rsClear=()=>{try{localStorage.removeItem(RSK)}catch(e){}};   // 이 기기를 직접 초기화한 표시(12/21): 그 뒤 연동한 계정에 서버 기록이 있으면 말없이 불러오지 않고 새로 시작할지 물어요(로그아웃한 채 초기화한 뒤 같은 계정으로 다시 연동하면 초기화 전 기록이 되살아나던 문제)
 const EPK=KEY+'-ep',epGet=()=>{try{return localStorage.getItem(EPK)||''}catch(e){return ''}},epNew=()=>{let v='';try{const u=new Uint8Array(8);crypto.getRandomValues(u);v=[...u].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){v=Date.now().toString(36)+Math.random().toString(36).slice(2)}try{localStorage.setItem(EPK,v)}catch(e){}return v};   // 초기화 표시(12/21): 초기화할 때마다 새 값. 초기화 전에 열어 둔 다른 탭·뒤로 가기로 돌아온 옛 화면은 값이 달라서 옛 기록을 다시 저장하지 못하고 새로 열어요
 /* 계정 초기화·지우기(12/20): 연동한 계정은 그 서비스 로그인을 한 번 거쳐 서버가 서비스 쪽 연결까지 끊고 지운 뒤 #gjreset=ok(#gjdel=ok)로 돌려보내요.
    이 기기에서 시작한 것(AXK 표시, 20분)만 받아요. 남이 만든 주소로는 아무것도 안 지워요. 초기화는 저장 기록을 읽기 전에 여기서 지워요 */
@@ -1152,16 +1153,16 @@ const UNRET=(()=>{try{const h=location.hash||'';if(!/^#gj(reset|del)/.test(h))re
  const x=/^#gjreset/.test(h)?'reset':'del',ok=q.get('gj'+x)==='ok',err=String(q.get('gj'+x+'_err')||'').replace(/[^a-z]/g,'').slice(0,10)||'denied';
  let pd=null;try{pd=JSON.parse(localStorage.getItem(AXK)||'null');localStorage.removeItem(AXK)}catch(e){}
  if(!pd||pd.x!==x||!(Date.now()-(pd.t||0)<20*60e3))return null;
- if(ok&&x==='reset'){for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}epNew();try{sessionStorage.setItem('gukjang-reset','2')}catch(e){}try{if(window.FIT&&FIT.apply)FIT.apply()}catch(e){}}
+ if(ok&&x==='reset'){epNew();for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}rsMark();try{sessionStorage.setItem('gukjang-reset','2')}catch(e){}try{if(window.FIT&&FIT.apply)FIT.apply()}catch(e){}}
  return {x,ok,err:ok?'':err,a:String(pd.a||''),p:String(pd.p||'')}}catch(e){return null}})();
 let EP0=epGet(),EPR=0;   // 이 화면을 열 때의 초기화 표시
 function epStale(){NOSAVE=2;clearTimeout(saveT);saveT=0;if(EPR||document.visibilityState==='hidden')return;EPR=1;try{sessionStorage.setItem('gukjang-stale','1')}catch(e){}location.reload()}   // 다른 탭에서 초기화함: 아무것도 저장하지 않고 새로 열어요(숨은 탭은 다시 볼 때)
 function epOk(){if(epGet()===EP0)return true;epStale();return false}
 addEventListener('storage',e=>{if((e.key===EPK||e.key===null)&&epGet()!==EP0)epStale()});
-addEventListener('pageshow',e=>{if(e.persisted&&epGet()!==EP0)epStale()});   // 뒤로 가기로 돌아온 옛 화면(브라우저가 통째로 기억해 둔 화면)
+addEventListener('pageshow',e=>{if(!e.persisted)return;if(epGet()!==EP0)epStale();else{PRB=0;acctProbe()}});   // 뒤로 가기로 돌아온 옛 화면(브라우저가 통째로 기억해 둔 화면)
 let ACCT=(()=>{try{const a=JSON.parse(localStorage.getItem(AKEY)||'null');return a&&typeof a.tok==='string'&&/^u[0-9a-f]{31}$/.test(a.a||'')?a:null}catch(e){return null}})();
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a}
-function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(DEV&&!EP0&&localStorage.getItem('gukjang-v1'))||'null')}catch(e){}if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
+function loadState(hot){let o=null;try{const L=localStorage.getItem(KEY);o=JSON.parse(L||(DEV&&!EP0&&localStorage.getItem('gukjang-v1'))||'null');if(L&&o&&typeof o.ep==='string'&&o.ep!==EP0){o=null;ARV.push('ac:epx')}}catch(e){}/* ep: 그 기록을 쓴 화면의 초기화 표시(12/21). 표시가 다르면 초기화 전 화면이 쓴 옛 기록이라 안 읽어요 */if(hot&&hot.v===1)o=hot;if(o&&o.v===1)S=merge(fresh(),o);else S.intro.d0=todayKey();
  {const F=fresh();for(const k in F){const f=F[k],v=S[k];if(Array.isArray(f)?!Array.isArray(v):f&&typeof f==='object'&&(!v||typeof v!=='object'||Array.isArray(v)))S[k]=f}for(const k of ['skin','acc','char'])if(!Array.isArray(S.own[k]))S.own[k]=F.own[k].slice();if(!Array.isArray(S.eq.acc))S.eq.acc=[];
   if(typeof S.nn!=='string'||S.nn.length>16)S.nn='';   // 직접 정한 닉네임(서버가 맡아 준 이름만 들어가요)
   const b=+S.bal;S.bal=Number.isFinite(b)?Math.max(0,b):SEED;const k=+S.att.streak;S.att.streak=Number.isFinite(k)&&k>0?Math.floor(k):0}   // 깨진 값(모양이 다른 칸, 글자, 음수)은 정리해요
@@ -1172,7 +1173,7 @@ function loadState(hot){let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||(
   S.att.tot=Math.max(+S.att.tot||0,S.att.streak||0)}
  if(!Array.isArray(S.rkq))S.rkq=[];if(S.daily&&S.daily.sub){if(!S.rkq.some(x=>x.day===S.daily.day))S.rkq.push({day:S.daily.day,b:S.daily.sub,n:0,at:0});delete S.daily.sub}}   // 예전 판(S.daily.sub)은 보낼 목록으로 옮겨요
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,150)}
-function saveNow(){clearTimeout(saveT);saveT=0;if(NOSAVE||!epOk())return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(ACCT&&cloudFP()!==ACCT.fp)cloudSoon()}   // 계정을 연동했으면 잠시 뒤 서버에도 맡겨요
+function saveNow(){clearTimeout(saveT);saveT=0;if(NOSAVE||!epOk())return;S.ep=EP0;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(ACCT&&cloudFP()!==ACCT.fp)cloudSoon()}   // 계정을 연동했으면 잠시 뒤 서버에도 맡겨요
 addEventListener('pagehide',()=>{if(saveT)saveNow()});
 const kstNow=()=>new Date(Date.now()+9*3600e3+(DEV?(S.off||0)*864e5:0));   // 한국 시간(기기 시간대와 상관없이): 오늘의 차트·순위표 서버가 한국 날짜로 세서 게임도 같게 세요(12/20)
 function todayKey(){const d=kstNow();return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
@@ -1348,7 +1349,7 @@ function opFlush(){if(!AD.report||OP.off||!OP.day)return;const keys=Object.keys(
  OP.c={};OP.first=0;opSave()}
 function opSet(on){OP.off=!on;if(!on){OP.c={};OP.first=0}opSave()}
 const dayCheck=()=>{if(LDAY&&LDAY!==todayKey()&&!R&&!mOpen&&!$('#lobby').hidden)lobby()};setInterval(dayCheck,30000);   // 로비를 켜 둔 채 자정을 넘기면 새 날로 다시 그려요
-document.addEventListener('visibilitychange',()=>{if(!epOk())return;if(document.visibilityState==='hidden'){opFlush();if(saveT)saveNow();if(ACCT&&cloudFP()!==ACCT.fp)cloudPush(false,false,true)}else{if(SL.length)rkFlush();dayCheck()}});
+document.addEventListener('visibilitychange',()=>{if(!epOk())return;if(document.visibilityState==='hidden'){opFlush();if(saveT)saveNow();if(ACCT&&cloudFP()!==ACCT.fp)cloudPush(false,false,true)}else{if(SL.length)rkFlush();dayCheck();acctProbe()}});
 window.addEventListener('online',()=>{if(SL.length)rkFlush(1)});   // 인터넷이 다시 연결되면 순위표 보낼 목록부터 보내요
 addEventListener('pagehide',opFlush);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.keys(OP.c).length)opFlush()},180000);
@@ -1634,6 +1635,8 @@ async function pickRound(){if(Math.random()<.35){const ok=safeScen(),seen=S.st.s
 async function startRound(mode,force,opt){opt=opt||{};if(S.open&&!R&&mode!=='tut'&&await settleOpen())return;   // 마치지 않은 지난 판을 먼저 정리해요
  roll();if(mode==='quick'&&S.bal<MINM){broke();return}
  const dk=todayKey();   // 시작한 날. 오늘의 차트는 자정을 넘겨 끝내도 시작한 날의 차트로 순위표에 올라가요
+ if(mode==='daily'&&ACCT&&RKAPI){if(PRG)return;PRG=1;let pr='ok';try{pr=await Promise.race([acctProbe(3e3),new Promise(r=>setTimeout(()=>r('ok'),2500))])}finally{PRG=0}   // 다른 기기에서 계정을 초기화했으면 이 기기의 옛 결과를 보여 주지 않아요
+  if(pr!=='ok')return;if(ACCT&&ACCT.cf&&ACCT.cf.rs){rsChoose();return}}
  if(mode==='daily'&&S.daily.day===dk&&S.daily.res){const r0=S.daily.res;ensureSeries(r0.sid).then(()=>shareModal(r0)).catch(()=>toast('차트 불러오기 실패. 인터넷 연결을 확인하고 다시 시도','n'));return}
  if(mode==='daily'&&!force&&RKAPI&&!linked()){if(!AUTH.t||Date.now()-AUTH.t>10*60e3)await authCfg(2500);if(authOn()){acctSheet({from:'daily'});return}}   // 로그인이 켜져 있으면 오늘의 차트는 계정을 연동한 사람만(손님은 지난 차트)
  const gk=mode==='gday'?(opt.gk||gDay()):0,sh=mode==='gday'&&!!opt.sh;if(sh){const pl=sdPlayed(gk);if(pl){if(pl.sid)ensureSeries(pl.sid).then(()=>shareModal(pl)).catch(()=>{});else toast(`${dayLbl(gk)} 차트는 이미 해 봄`,'n');return}}   // 공유받은 지난 차트도 날마다 한 번
@@ -2869,7 +2872,7 @@ const LGV=(()=>{const s='viewBox="0 0 32 32" fill="none" stroke="currentColor" s
   cloud:`<svg ${s}><path d="M9.5 25h13a5.5 5.5 0 0 0 .9-10.93A7.5 7.5 0 0 0 9.1 13.6 5.7 5.7 0 0 0 9.5 25z"/><path d="M16 21v-7M13 17l3-3 3 3"/></svg>`,
   gift:`<svg ${s}><path d="M5 12h22v5H5zM7 17h18v10H7zM16 12v15"/><path d="M16 12c-1.5-4-6.5-5.5-6.5-2.5S14 12 16 12zm0 0c1.5-4 6.5-5.5 6.5-2.5S18 12 16 12z"/></svg>`,
   user:`<svg ${s}><circle cx="16" cy="11" r="5"/><path d="M6.5 27c1.2-5.2 5-8 9.5-8s8.3 2.8 9.5 8"/></svg>`}})();
-const CLOUD_KEEP=['dev','set','rkq','off','ads','adlog','open'];   // 기기마다 따로인 칸: 서버에 안 맡기고, 서버 기록을 불러와도 이 기기 것을 그대로 둬요
+const CLOUD_KEEP=['dev','set','rkq','off','ads','adlog','open','ep'];   // 기기마다 따로인 칸: 서버에 안 맡기고, 서버 기록을 불러와도 이 기기 것을 그대로 둬요
 let AUTH=(()=>{try{const c=JSON.parse(localStorage.getItem(ACFG)||'null');return c&&Array.isArray(c.on)?c:{on:[],t:0}}catch(e){return {on:[],t:0}}})(),AUTHP=null;
 const AUTHRET=(()=>{try{const h=location.hash||'';if(!/^#gjauth/.test(h))return null;const q=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
  const c=q.get('gjauth')||'';return /^[0-9a-f]{36}$/.test(c)?{code:c,p:q.get('p')||''}:{err:String(q.get('gjauth_err')||'').replace(/[^a-z]/g,'').slice(0,10)||'denied'}}catch(e){return null}})();   // 로그인에서 돌아온 주소(#gjauth=…)는 바로 지워요(새로고침·공유에 안 남게)
@@ -2893,9 +2896,9 @@ async function rstWhy(tk){if(!RKAPI||!tk)return false;let j=null;const c=new Abo
 let RSTP=0;function rstApply(){if(!RSTP||R)return false;if(!epOk())return true;
  try{const pd=JSON.parse(localStorage.getItem(AXK)||'null');if(pd&&pd.x==='reset'&&Date.now()-(pd.t||0)<20*60e3){RSTP=0;return false}}catch(e){}   // 이 브라우저의 다른 탭이 초기화하러 로그인 화면에 가 있으면 돌아온 그 탭이 지워요
  RSTP=0;opFlush();OP.c={};OP.first=0;NOSAVE=1;clearTimeout(saveT);saveT=0;clearTimeout(CLT);CLT=0;const d=S.dev;
- for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}
+ epNew();for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}
  try{if(/^[0-9a-f]{32}$/.test(d||''))localStorage.setItem(NDEVK,JSON.stringify({d,t:Date.now()}))}catch(e){}   // 기기 번호는 그대로(같은 기기 규칙이 이어져요)
- epNew();try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','3')}catch(e){}
+ try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','3')}catch(e){}
  location.replace(location.pathname+location.search);return true}
 function authCfg(wait){if(!RKAPI)return Promise.resolve(AUTH);
  const p=AUTHP||(AUTHP=rkFetch(RKAPI+'/v1/auth/cfg').then(j=>{const on=(Array.isArray(j.on)?j.on:[]).filter(x=>typeof x==='string'&&/^[a-z]{3,10}$/.test(x)),ch=on.join()!==AUTH.on.join();
@@ -2916,8 +2919,8 @@ async function authFinish(){const r=AUTHRET;if(!r||!RKAPI)return;let pd=null;try
  if(!/^u[0-9a-f]{31}$/.test(j.a||'')||typeof j.tok!=='string')return;
  ACCT={a:j.a,p:j.p,tok:j.tok,auto:typeof j.auto==='string'?j.auto.slice(0,24):'',svn:0,svt:0,fp:'',bq:j.bonus?0:1,t:Date.now()};acctSave();ops('ac:ok:'+j.p);if(j.first)ops('ac:new');
  S.nn=typeof j.nn==='string'?j.nn.slice(0,16):'';SEAJ={};if(S.daily)delete S.daily.rk;save();   // 이름·순위는 계정 것으로 새로 받아요
- if(j.svn>0){if(devFresh()){if(await cloudLoad('new'))return}else{ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum};acctSave()}}   // 서버에 기록이 있어요: 이 기기가 거의 새것이면 서버 기록으로, 아니면 고르게
- else await cloudPush(true);   // 처음 맡기기
+ if(j.svn>0){if(rsGet()){ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum,rs:1};acctSave();ops('ac:rsq')}else if(devFresh()){if(await cloudLoad('new'))return}else{ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum};acctSave()}}   // 서버에 기록이 있어요: 이 기기를 초기화했으면 새로 시작할지 묻고(rs), 거의 새것이면 서버 기록으로, 아니면 고르게
+ else{await cloudPush(true);rsClear()}   // 처음 맡기기
  toast(`${pvn(ACCT.p)}계정 연동 완료`,'r');rkFlush();if(!$('#lobby').hidden&&!R&&!mOpen)lobby();else acctLobby()}
 let CFSEEN=0,LBP=0;
 function acctLobby(){if(!ACCT||!$('#boot').hidden)return;if(ACCT.cf){if(!CFSEEN)setTimeout(()=>{if(ACCT&&ACCT.cf&&!CFSEEN&&!mOpen&&!R&&!$('#lobby').hidden)cloudChoose()},600);return}if(ACCT.bq)setTimeout(linkBonus,900);else if(cloudFP()!==ACCT.fp)cloudSoon(20e3)}
@@ -2948,6 +2951,7 @@ function cloudPush(first,force,ka){if(!ACCT||!RKAPI||NOSAVE||!epOk())return Prom
   ()=>{cloudSoon(120e3);return null}).finally(()=>{CLP=null});
  return CLP}
 async function cloudCheck(){if(!ACCT||!RKAPI)return;let j;try{j=await acctPost('load',{})}catch(e){return}if(!ACCT||!j||!j.ok)return;
+ if(ACCT.cf&&ACCT.cf.rs){if(!j.svn){delete ACCT.cf;ACCT.svn=0;acctSave();rsClear();cloudPush(true).then(()=>linkBonus())}return}   // 새로 시작할지 고르는 중(서버 기록이 없어졌으면 물을 것도 없어요)
  if(j.svn===(ACCT.svn||0)){if(cloudFP()!==ACCT.fp)cloudSoon(15e3);return}
  if(!j.svn){ACCT.svn=0;acctSave();cloudPush(true);return}   // 서버에 기록이 없어요: 이 기기 기록을 맡겨요
  let k;try{k=await acctPost('load',{want:1})}catch(e){return}if(!ACCT||!k.ok||!k.sv)return;
@@ -2959,11 +2963,11 @@ async function cloudLoad(msg){let k;try{k=await acctPost('load',{want:1})}catch(
  if(!ACCT||!k.ok||!k.sv)return false;let o=null;try{o=JSON.parse(k.sv)}catch(e){}if(!o||o.v!==1){ops('ac:ld:bad');return false}
  return cloudApply(o,k,msg)}
 function cloudApply(o,k,msg){if(R&&R.phase==='play')return false;   // 판 중간엔 안 바꿔요
- for(const x of CLOUD_KEEP){if(S[x]!==undefined)o[x]=S[x];else delete o[x]}
+ for(const x of CLOUD_KEEP){if(S[x]!==undefined)o[x]=S[x];else delete o[x]}o.ep=EP0;
  if(!epOk())return false;NOSAVE=1;clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){NOSAVE=0;return false}
  ACCT.svn=k.svn;ACCT.svt=k.svt;ACCT.fp=cloudFP(o);delete ACCT.cf;acctSave();try{sessionStorage.setItem(AMSG,msg||'load')}catch(e){}
  ops('ac:ld:'+(msg||'load'));location.reload();return true}   // 새로 열어서 불러온 기록으로 처음부터 그려요
-function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;CFSEEN=1;const sv=cf.sum||{},me=cloudSum(),
+function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;if(cf.rs){rsChoose();return}CFSEEN=1;const sv=cf.sum||{},me=cloudSum(),
   card=(id,ti,sub,x)=>`<label class="lgcb" data-cf="${id}"><input type="radio" name="cfp" value="${id}"><b>${ti}</b><small>${sub}</small><span>순자산 ${x.w!=null?man(x.w):'알 수 없음'}</span><span>${fi(x.r||0)}판 · 업적 ${fi(x.a||0)}개</span></label>`;
  modal(`<div class="lgn"><h2>어느 기록으로 할까요?</h2><p class="sm">이 기기와 서버의 기록이 서로 다름. 고른 기록으로 두 곳을 맞추고, 고르지 않은 기록은 지워짐.</p>
   <div class="lgc">${card('s','서버 기록',cf.svt?tmLbl(cf.svt)+'에 맡김':'다른 기기에서 맡김',sv)}${card('l','이 기기 기록','지금 이 기기',me)}</div>
@@ -2973,6 +2977,37 @@ function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;CFSEEN=1;const sv=cf
  go.onclick=async()=>{if(!pk||go.dataset.busy)return;go.dataset.busy=1;go.textContent='맞추는 중…';const back=()=>{go.dataset.busy='';go.textContent='고른 기록으로 이어 하기'};
   if(pk==='s'){if(!(await cloudLoad('load')))back();return}
   const j=await cloudPush(false,true);if(j){closeModal();toast('이 기기 기록을 서버에 맡김','r');linkBonus()}else{back();toast('서버에 맡기지 못함. 인터넷 연결을 확인하고 다시 시도','n')}}}
+/* 초기화한 기기가 서버 기록이 있는 계정을 연동했을 때(12/21): 새로 시작하면 서버가 그 계정 기록(맡긴 기록, 순위표 결과, 시즌 점수, 닉네임, 친구)을 지우고 연동은 그대로 둬요(/v1/auth/fresh).
+   같은 계정으로 연동한 다른 기기도 화면을 다시 볼 때 처음부터 시작해요. 고르기 전에는 서버에 맡기지 않고, 오늘의 차트도 고른 뒤에 해요 */
+function rsChoose(){const cf=ACCT&&ACCT.cf;if(!cf||!cf.rs)return;CFSEEN=1;const sv=cf.sum||{},me=cloudSum(),
+  card=(id,ti,sub,x)=>`<label class="lgcb" data-cf="${id}"><input type="radio" name="cfp" value="${id}"><b>${ti}</b><small>${sub}</small><span>순자산 ${x.w!=null?man(x.w):'알 수 없음'}</span><span>${fi(x.r||0)}판 · 업적 ${fi(x.a||0)}개</span></label>`;
+ modal(`<div class="lgn"><h2>어느 기록으로 할까요?</h2><p class="sm">이 기기는 초기화했지만 이 계정의 서버 기록은 남아 있음. 새로 시작하면 서버 기록과 이 계정의 순위표 결과, 시즌 점수, 닉네임, 친구를 지우고 되돌릴 수 없음.</p>
+  <div class="lgc">${card('n','새로 시작','초기화한 지금 기록으로',me)}${card('s','서버 기록',cf.svt?tmLbl(cf.svt)+'에 맡김':'다른 기기에서 맡김',sv)}</div>
+  <div class="mrow"><button class="big" id="cfGo" type="button" disabled>고른 기록으로 하기</button><button class="link lgl" data-close type="button">나중에 고르기</button></div></div>`);
+ const go=$('#cfGo'),L=$('#sheet').querySelectorAll('[data-cf]');let pk='';
+ L.forEach(l=>l.onclick=()=>{pk=l.dataset.cf;L.forEach(x=>x.classList.toggle('on',x===l));go.disabled=false});
+ go.onclick=async()=>{if(!pk||go.dataset.busy)return;go.dataset.busy=1;go.textContent=pk==='s'?'불러오는 중…':'지우는 중…';const back=()=>{go.dataset.busy='';go.textContent='고른 기록으로 하기'};
+  if(pk==='s'){rsClear();ops('ac:rsold');if(!(await cloudLoad('load'))){rsMark();back()}return}
+  let j=null;try{j=await acctPost('fresh',{nk:S.nk||0})}catch(e){}
+  if(!ACCT){closeModal();return}   // 로그인이 풀렸어요(acctPost가 손님으로 바꿔요)
+  if(!j||!j.ok){back();toast('서버 기록을 지우지 못함. 인터넷 연결을 확인하고 다시 시도','n');return}
+  closeModal();rsFresh(j)}}
+function rsFresh(j){if(!ACCT)return;if(typeof j.auto==='string'&&j.auto)ACCT.auto=j.auto.slice(0,24);ACCT.svn=0;ACCT.svt=0;ACCT.fp='';ACCT.bq=1;delete ACCT.cf;acctSave();rsClear();   // 새 토큰은 acctPost가 바꿔 끼웠어요
+ S.nn=typeof j.nn==='string'?j.nn.slice(0,16):'';SEAJ={};if(S.daily)delete S.daily.rk;if(S.fr)S.fr.n=0;save();ops('ac:rsnew');
+ toast('새로 시작함. 이 계정의 예전 서버 기록을 지움','n');cloudPush(true).then(()=>linkBonus());if(!$('#lobby').hidden&&!R&&!mOpen)lobby()}
+/* 계정 확인(12/21, 서버 12판): 화면에 돌아올 때와 오늘의 차트를 누를 때 이 기기 토큰이 지금도 쓰이는지 서버에 물어요(20초에 한 번).
+   다른 기기에서 같은 계정을 초기화했으면 이 기기도 바로 처음부터, 그 밖의 까닭으로 풀렸으면 손님으로. 서버에 못 닿으면 그대로 놀아요. age: 이만큼 안에 물었으면 다시 안 물어요(오늘의 차트는 3초) */
+let PRB=0,PRBP=null,PRG=0;
+function acctProbe(age){if(!ACCT||!RKAPI||NOSAVE)return Promise.resolve('ok');if(PRBP)return PRBP;if(Date.now()-PRB<(age==null?20e3:age))return Promise.resolve('ok');
+ PRB=Date.now();const tk=ACCT.tok;
+ PRBP=(async()=>{let j=null;const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);
+  try{const r=await fetch(RKAPI+'/v1/auth/why',{method:'POST',body:JSON.stringify({tok:tk}),signal:c.signal});j=await r.json().catch(()=>null)}catch(e){}finally{clearTimeout(tm)}
+  if(!j||!j.ok||!ACCT||ACCT.tok!==tk)return 'ok';
+  if(j.reset===true){ops('ac:rst');RSTP=1;rstApply();return 'reset'}
+  if(j.live===false){acctGone();ops('ac:lost');toast('로그인이 풀림. 메뉴 > 설정에서 다시 연동','n');if(!$('#lobby').hidden&&!R&&!mOpen)lobby();return 'lost'}
+  return 'ok'})().finally(()=>{PRBP=null});
+ return PRBP}
+addEventListener('focus',()=>{if(document.visibilityState!=='hidden')acctProbe()});
 /* 화면: 로그인 창, 계정 관리, 메뉴 > 설정 줄 */
 function acctAsk(){return !!(TUT.first&&!(S.intro.ann||{}).acct&&guestDay()&&authProv().length&&!mOpen)}   // 처음 튜토리얼을 마친 뒤 첫 로비에서 한 번만
 function acctSheet(o){o=o||{};const from=o.from||'menu',P=authProv(),lock=from==='first'||from==='friend'||(from==='share'&&!!TUT.first);   // lock: 12/20 사용자 "외부 터치만으로 넘어가지 말고 X를 눌러야 꺼지게"
@@ -3001,7 +3036,7 @@ function acctManage(){if(!ACCT){acctSheet({from:'menu'});return}if(ACCT.cf){clou
 function resetAsk(){const a=ACCT,pn=a?(PVN[a.p]?PVN[a.p]+' 계정':'로그인한 계정'):'',pv=a?PVN[a.p]||'로그인한 서비스':'',ul=a&&AUTH.on.includes(a.p);
  modal(`<div class="lgn"><h2>계정을 초기화할까요?</h2><p>처음 온 사람처럼 튜토리얼부터 다시 시작. 지운 기록은 되돌릴 수 없음.</p>
   <ul class="rsl"><li><b>이 기기</b><span>잔고, 출석, 업적과 칭호, 산 물건과 꾸미기, 판 기록, 설정</span></li>${RKAPI?`<li><b>순위표</b><span>오늘의 차트 결과, 월 시즌 점수, 닉네임${a?', 친구':''}</span></li>`:''}${a?`<li><b>계정 연동</b><span>${esc(pn)} 연동과 서버에 맡긴 기록${ul?`, ${esc(pv)} 쪽 연결`:''}</span></li><li><b>다른 기기</b><span>이 계정으로 연동한 다른 기기도 다음에 열 때 처음부터</span></li>`:''}</ul>
-  ${a?`<p class="rsn">${ul?`<b>누르면 ${esc(pv)} 로그인 화면을 한 번 거침.</b> 같은 계정인지 확인하고 ${esc(pv)} 쪽 연결까지 끊음. `:''}<b>초기화한 날의 오늘의 차트는</b> 같은 계정으로 다시 연동해도 순위표에 안 올라감. 다음 날 차트부터 다시 승부.${ul?'':` ${esc(pv)} 쪽 '연결된 앱' 목록은 그 서비스 설정에서 따로 끊을 수 있음.`}</p>`:authOn()?'<p class="rsn">로그아웃한 계정이 있다면 그 계정 기록은 남음. 지우려면 메뉴 &gt; 설정에서 다시 로그인한 뒤 초기화.</p>':''}
+  ${a?`<p class="rsn">${ul?`<b>누르면 ${esc(pv)} 로그인 화면을 한 번 거침.</b> 같은 계정인지 확인하고 ${esc(pv)} 쪽 연결까지 끊음. `:''}<b>초기화한 날의 오늘의 차트는</b> 같은 계정으로 다시 연동해도 순위표에 안 올라감. 다음 날 차트부터 다시 승부.${ul?'':` ${esc(pv)} 쪽 '연결된 앱' 목록은 그 서비스 설정에서 따로 끊을 수 있음.`}</p>`:authOn()?'<p class="rsn">로그아웃한 계정이 있으면 그 계정 기록은 서버에 남음. 나중에 그 계정으로 다시 연동하면 서버 기록도 지우고 새로 시작할지 물어봄.</p>':''}
   <div class="mrow"><button class="big red" id="rsGo" type="button">모두 지우고 처음부터</button><button class="link lgl" id="rsNo" type="button">취소</button></div></div>`);
  $('#rsNo').onclick=()=>setModal('set');$('#rsGo').onclick=()=>resetGo($('#rsGo'))}
 async function unlinkGo(x){   // 서버가 그 계정의 로그인 주소를 주면 표시(AXK)를 남기고 떠나요. 'go' 떠남, 'off' 그 로그인이 꺼짐(예전 방식으로), 'auth' 로그인이 풀림, 'err' 못 닿음
@@ -3024,7 +3059,7 @@ async function resetGo(b){if(b.dataset.busy)return;b.dataset.busy=1;b.textConten
   if(!j||!j.ok){b.dataset.busy='';b.textContent='모두 지우고 처음부터';toast('서버 기록을 지우지 못해서 아무것도 지우지 않음. 인터넷 연결을 확인하고 다시 시도','n');return}}
  ops('ac:reset');opFlush();OP.c={};OP.first=0;   // 초기화 수만 세고 보내요(재방문 통계에서 뺄 수 있게)
  NOSAVE=1;clearTimeout(saveT);saveT=0;clearTimeout(CLT);CLT=0;
- for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}epNew();
+ epNew();for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}rsMark();
  try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','1')}catch(e){}
  location.replace(location.pathname+location.search)}
 function acctConfirm(del){const pv=ACCT?PVN[ACCT.p]||'로그인한 서비스':'',ul=ACCT&&AUTH.on.includes(ACCT.p);
@@ -3037,7 +3072,7 @@ function acctConfirm(del){const pv=ACCT?PVN[ACCT.p]||'로그인한 서비스':''
   else{if(cloudFP()!==ACCT.fp)await cloudPush();ops('ac:out')}
   acctGone();closeModal();toast(del?'계정 삭제 완료':'로그아웃 완료','n');if(!$('#lobby').hidden&&!R)lobby()}}
 function acctRow(){if(!ACCT&&!authOn())return '';   // 메뉴 > 설정 맨 위 카드: 다른 설정 줄과 구분되게(12/20 사용자 요청)
- if(ACCT){const p=ACCT.p,nb=x=>x.replace(/ /g,'\u00a0'),sub=ACCT.cf?'이어 할 기록 고르기':nb(`닉네임 ${esc(myNick())}`)+' · '+nb(ACCT.svt?'서버에 맡긴 기록 '+tmLbl(ACCT.svt):'기록을 서버에 맡기는 중');   // 좁은 폰에서 ' · '에서만 끊겨요
+ if(ACCT){const p=ACCT.p,nb=x=>x.replace(/ /g,'\u00a0'),sub=ACCT.cf?(ACCT.cf.rs?'새로 시작할지 고르기':'이어 할 기록 고르기'):nb(`닉네임 ${esc(myNick())}`)+' · '+nb(ACCT.svt?'서버에 맡긴 기록 '+tmLbl(ACCT.svt):'기록을 서버에 맡기는 중');   // 좁은 폰에서 ' · '에서만 끊겨요
   return `<button class="acard on${ACCT.cf?' cf':''}" id="sA" type="button"><i class="ai ${LGC[p]||''}">${LGI[p]||LGV.user}</i><span class="at"><b>${PVN[p]?PVN[p]+' 계정':'계정'}<i class="ok">연동됨</i></b><small>${sub}</small></span><b class="ch" aria-hidden="true">›</b></button>`}
  const pv=authProv(),B=Math.round(LINKBON*tierX());
  return `<button class="acard" id="sA" type="button"><i class="ai">${LGV.user}</i><span class="at"><b>계정 연동하기</b><small>순위표 도전, 폰을\u00a0바꿔도\u00a0기록\u00a0그대로</small><span class="ar">${pv.map(x=>`<i class="pm ${LGC[x]||''}">${LGI[x]||''}</i>`).join('')}<i class="bn">연동 보상 +${man(B)}</i></span></span><b class="ch" aria-hidden="true">›</b></button>`}
