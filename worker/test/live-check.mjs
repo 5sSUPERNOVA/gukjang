@@ -188,12 +188,12 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
 console.log('submit check', p1.s, JSON.stringify(p1.j), '/', p2.s, JSON.stringify(p2.j), 'cors', p1.acao);
 if (!p1.j || p1.j.err !== 'dev' || !p2.j || p2.j.err !== (masked ? 'dev' : 'not daily') || p1.acao !== 'https://gukjang.net') { console.error('::error::결과 올리기 길이 예상과 달라요(오늘의 차트를 확인하는 단계에서 막혔을 수 있어요)', p1.t, p2.t); process.exit(1); }
 const v = await get('/v1/daily?day=' + today + '&scen=' + daily);
-console.log('board', v.s, JSON.stringify(v.j && Object.assign({}, v.j, { scen: v.j.scen ? '(가림)' : v.j.scen })).slice(0, 400));
+console.log('board', v.s, v.j ? JSON.stringify({ ok: v.j.ok, err: v.j.err }) : '-');   // 공개 기록이라 닉네임·참가 수·분포는 안 찍어요
 if (masked ? !(v.s === 403 && v.j && v.j.err === 'entry') : (!v.j || !v.j.ok)) { console.error('::error::오늘 순위표 보기가 예상과 달라요' + (masked ? '(가린 날은 진입을 적은 계정만 봐요)' : '')); process.exit(1); }
 // 막 올린 뒤 몇십 초는 순위 저장소(Durable Object)가 예전 코드로 남아 있을 수 있어서 새 기능은 몇 번 다시 물어봐요
 const m = Math.floor(today / 100); let sv = null;
 for (let i = 0; i < 12; i++) { sv = await get('/v1/season?m=' + m); if (sv.j && sv.j.ok) break; console.log('season 기다리는 중', sv.s, sv.t.slice(0, 160)); await sleep(10000); }   // 월 시즌 순위
-console.log('season', sv.s, JSON.stringify(sv.j).slice(0, 300));
+console.log('season', sv.s, sv.j ? JSON.stringify({ ok: sv.j.ok, m: sv.j.m, final: sv.j.final, days: sv.j.days }) : '-');   // 닉네임·인원은 안 찍어요
 if (!sv.j || !sv.j.ok || sv.j.m !== m) { console.error('::error::월 시즌 순위를 못 읽었어요'); process.exit(1); }
 let op = null, oj = null;
 for (let i = 0; i < 6; i++) {   // 빈 보고(숫자를 더하지 않아요)
@@ -202,4 +202,4 @@ for (let i = 0; i < 6; i++) {   // 빈 보고(숫자를 더하지 않아요)
 }
 console.log('ops', op.status, JSON.stringify(oj));
 if (!oj || !oj.ok) { console.error('::error::운영 통계 받는 곳이 응답하지 않아요'); process.exit(1); }
-console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트가 게임과 같아요(${t.j.plan === 'server' ? '서버가 비밀 값으로 정한 날' : t.j.plan === 'site' ? '공개 고정 일정' : '계산'}${masked ? ', 진입 전엔 가린 차트' : ''}). 오늘 참가 ${masked ? '(가림)' : v.j.n + '명'}, 이달 시즌 ${sv.j.n}명`);
+console.log(`OK: 서버가 열렸고, 정산과 오늘의 차트가 게임과 같아요(${t.j.plan === 'server' ? '서버가 비밀 값으로 정한 날' : t.j.plan === 'site' ? '공개 고정 일정' : '계산'}${masked ? ', 진입 전엔 가린 차트' : ''}). 오늘 순위표·이달 시즌 응답도 정상`);
