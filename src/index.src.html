@@ -986,7 +986,7 @@ body.noscroll{overflow:hidden}
 <script>
 {
 'use strict';
-const DEV=__DEV__;
+const DEV=__DEV__,BUILD='__BUILD__',T0=Date.now();   // BUILD: 빌드마다 바뀌는 값(build.py가 넣어요). 사이트의 build.json과 다르면 새 버전이 나온 거예요
 const DVX=(()=>{try{return JSON.parse(localStorage.getItem('gukjang-dev')||'{}')||{}}catch(e){return {}}})();
 const SCEN=__SCEN__,SCALL=SCEN.slice();   // SCALL: 시나리오 전체(시세가 늦게 들어와도 새 차트 날짜를 똑같이 세려고)
 const relScen=x=>!x.add||(+x.add<=ST_FRZ&&todayKey()>=+x.add)||RC.seen.has(x.id)||!!(S.st.seen&&S.st.seen[x.id]),newScen=t=>{const sc=dailyScen(t);return !!(sc&&sc.add&&+sc.add===(t||todayKey()))};   // 새 차트는 오늘의 차트로 처음 나온 날부터 다른 곳에도 나와요
@@ -1349,7 +1349,19 @@ function opFlush(){if(!AD.report||OP.off||!OP.day)return;const keys=Object.keys(
  OP.c={};OP.first=0;opSave()}
 function opSet(on){OP.off=!on;if(!on){OP.c={};OP.first=0}opSave()}
 const dayCheck=()=>{if(LDAY&&LDAY!==todayKey()&&!R&&!mOpen&&!$('#lobby').hidden)lobby()};setInterval(dayCheck,30000);   // 로비를 켜 둔 채 자정을 넘기면 새 날로 다시 그려요
-document.addEventListener('visibilitychange',()=>{if(!epOk())return;if(document.visibilityState==='hidden'){opFlush();if(saveT)saveNow();if(ACCT&&cloudFP()!==ACCT.fp)cloudPush(false,false,true)}else{if(SL.length)rkFlush();dayCheck();acctProbe()}});
+document.addEventListener('visibilitychange',()=>{if(!epOk())return;if(document.visibilityState==='hidden'){UPH=Date.now();opFlush();if(saveT)saveNow();if(ACCT&&cloudFP()!==ACCT.fp)cloudPush(false,false,true)}else{if(SL.length)rkFlush();dayCheck();acctProbe();updCheck(UPH&&Date.now()-UPH>=30e3)}});
+/* 새 버전 알아채기(12/21): 배포한 뒤에도 브라우저가 들고 있던 예전 화면(열어 둔 창, 10분 동안 쓰는 캐시)이 그대로 돌아서 고친 것이 바로 안 닿던 문제.
+   사이트의 build.json(빌드마다 바뀌는 값)을 캐시 없이 물어서 이 화면과 다르면, 브라우저에 남은 페이지를 새것으로 바꿔 두고 안전할 때 새로 열어요:
+   처음 화면(눌러서 시작하기 전), 또는 다른 앱·창에 30초 넘게 갔다가 로비로 돌아왔을 때. 판·창·튜토리얼 중이거나 로그인에서 막 돌아온 1분 동안은 안 해요 */
+let UPD='',UPT=0,UPH=0,UPGO=0;   // UPGO: 새 버전으로 다시 열어서 처음 화면을 누르지 않고 들어왔어요
+async function updCheck(back){if(DEV||!/^[0-9a-f]{10}$/.test(BUILD)||!/^https?:$/.test(location.protocol))return;
+ if(!UPD&&Date.now()-UPT>=60e3){UPT=Date.now();let j=null;try{const r=await fetch('build.json?_='+Date.now(),{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
+  const b=j&&typeof j.b==='string'?j.b:'';let seen='';try{seen=sessionStorage.getItem('gukjang-upd')||''}catch(e){}
+  if(/^[0-9a-f]{10}$/.test(b)&&b!==BUILD&&b!==seen){UPD=b;ops('g:upd');try{await fetch(location.pathname,{cache:'reload'})}catch(e){}}}   // seen: 이 창에서 이미 한 번 새로 열었는데 또 예전 것이면(배포가 아직 다 안 퍼짐) 그대로 둬요
+ updGo(back)}
+function updGo(back){if(!UPD||EPR||NOSAVE===2)return;if((AUTHRET||UNRET)&&Date.now()-T0<60e3)return;const boot=!$('#boot').hidden;
+ if(!boot&&!(back&&!R&&!mOpen&&!TUT.on&&!BUSY&&!PRG&&!LBP&&!CLP&&!$('#lobby').hidden&&$('#coach').hidden&&$('#story').hidden))return;
+ try{sessionStorage.setItem('gukjang-upd',UPD);if(!boot)sessionStorage.setItem('gukjang-upd-go','1')}catch(e){}if(saveT)saveNow();opFlush();location.reload()}
 window.addEventListener('online',()=>{if(SL.length)rkFlush(1)});   // 인터넷이 다시 연결되면 순위표 보낼 목록부터 보내요
 addEventListener('pagehide',opFlush);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.keys(OP.c).length)opFlush()},180000);
@@ -2919,7 +2931,7 @@ async function authFinish(){const r=AUTHRET;if(!r||!RKAPI)return;let pd=null;try
  if(!/^u[0-9a-f]{31}$/.test(j.a||'')||typeof j.tok!=='string')return;
  ACCT={a:j.a,p:j.p,tok:j.tok,auto:typeof j.auto==='string'?j.auto.slice(0,24):'',svn:0,svt:0,fp:'',bq:j.bonus?0:1,t:Date.now()};acctSave();ops('ac:ok:'+j.p);if(j.first)ops('ac:new');
  S.nn=typeof j.nn==='string'?j.nn.slice(0,16):'';SEAJ={};if(S.daily)delete S.daily.rk;save();   // 이름·순위는 계정 것으로 새로 받아요
- if(j.svn>0){if(rsGet()){ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum,rs:1};acctSave();ops('ac:rsq')}else if(devFresh()){if(await cloudLoad('new'))return}else{ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum};acctSave()}}   // 서버에 기록이 있어요: 이 기기를 초기화했으면 새로 시작할지 묻고(rs), 거의 새것이면 서버 기록으로, 아니면 고르게
+ if(j.svn>0){if(rsGet()||j.drs){ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum,rs:1};acctSave();ops(rsGet()?'ac:rsq':'ac:rsq:s')}else if(devFresh()){if(await cloudLoad('new'))return}else{ACCT.cf={svn:j.svn,svt:j.svt,sum:j.sum};acctSave()}}   // 서버에 기록이 있어요: 이 기기를 초기화했으면(이 기기 표시 rs, 또는 서버가 아는 기기 초기화 drs) 새로 시작할지 묻고, 거의 새것이면 서버 기록으로, 아니면 고르게
  else{await cloudPush(true);rsClear()}   // 처음 맡기기
  toast(`${pvn(ACCT.p)}계정 연동 완료`,'r');rkFlush();if(!$('#lobby').hidden&&!R&&!mOpen)lobby();else acctLobby()}
 let CFSEEN=0,LBP=0;
@@ -2945,7 +2957,7 @@ function cloudPush(first,force,ka){if(!ACCT||!RKAPI||NOSAVE||!epOk())return Prom
  const o=cloudObj(),sv=JSON.stringify(o),fp=cloudFP(o);if(!first&&!force&&fp===ACCT.fp)return Promise.resolve(null);
  if(sv.length>230000){ops('ac:big');return Promise.resolve(null)}
  const A=ACCT;CLP=acctPost('save',{base:A.svn||0,sv,sum:cloudSum(),force:force?1:0},ka&&sv.length<60000).then(j=>{if(ACCT!==A)return null;
-   if(j.ok){A.svn=j.svn;A.svt=j.svt;A.fp=fp;delete A.cf;acctSave();return j}
+   if(j.ok){A.svn=j.svn;A.svt=j.svt;A.fp=fp;delete A.cf;acctSave();rsClear();return j}   // 이 기기 기록이 계정 기록이 됐어요(초기화 표시는 이제 쓸 일이 없어요)
    if(j.err==='conflict'){A.cf={svn:j.svn,svt:j.svt,sum:j.sum};acctSave();ops('ac:cf');return null}
    ops('ac:sv:'+String(j.err||'x').replace(/[^a-z]/g,'').slice(0,8));return null},
   ()=>{cloudSoon(120e3);return null}).finally(()=>{CLP=null});
@@ -2954,18 +2966,19 @@ async function cloudCheck(){if(!ACCT||!RKAPI)return;let j;try{j=await acctPost('
  if(ACCT.cf&&ACCT.cf.rs){if(!j.svn){delete ACCT.cf;ACCT.svn=0;acctSave();rsClear();cloudPush(true).then(()=>linkBonus())}return}   // 새로 시작할지 고르는 중(서버 기록이 없어졌으면 물을 것도 없어요)
  if(j.svn===(ACCT.svn||0)){if(cloudFP()!==ACCT.fp)cloudSoon(15e3);return}
  if(!j.svn){ACCT.svn=0;acctSave();cloudPush(true);return}   // 서버에 기록이 없어요: 이 기기 기록을 맡겨요
- let k;try{k=await acctPost('load',{want:1})}catch(e){return}if(!ACCT||!k.ok||!k.sv)return;
+ let k;try{k=await acctPost('load',{want:1})}catch(e){return}if(ACCT&&k&&!k.ok&&k.err==='rs'){rsAsk(k);if(!mOpen&&!R&&!$('#lobby').hidden)cloudChoose();return}if(!ACCT||!k.ok||!k.sv)return;
  let o=null;try{o=JSON.parse(k.sv)}catch(e){}if(!o||o.v!==1)return;
  const sf=cloudFP(o);if(sf===cloudFP()){ACCT.svn=k.svn;ACCT.svt=k.svt;ACCT.fp=sf;delete ACCT.cf;acctSave();return}   // 이 기기가 창을 닫으며 맡긴 것과 같아요
  if(cloudFP()===ACCT.fp){cloudApply(o,k,'other');return}   // 이 기기엔 새로 한 게 없어요: 다른 기기에서 한 기록으로 이어 해요
  ACCT.cf={svn:k.svn,svt:k.svt,sum:k.sum};acctSave();ops('ac:cf');if(!mOpen&&!R&&!$('#lobby').hidden)cloudChoose()}
-async function cloudLoad(msg){let k;try{k=await acctPost('load',{want:1})}catch(e){toast('서버 기록 불러오기 실패. 인터넷 연결을 확인하고 다시 시도','n');return false}
+async function cloudLoad(msg){let k;try{k=await acctPost('load',msg==='load'?{want:1,pick:1}:{want:1})}catch(e){toast('서버 기록 불러오기 실패. 인터넷 연결을 확인하고 다시 시도','n');return false}   // pick: 플레이어가 서버 기록을 골랐어요(초기화한 기기에는 서버가 이때만 내줘요, 서버 13판)
+ if(ACCT&&k&&!k.ok&&k.err==='rs'){rsAsk(k);return false}
  if(!ACCT||!k.ok||!k.sv)return false;let o=null;try{o=JSON.parse(k.sv)}catch(e){}if(!o||o.v!==1){ops('ac:ld:bad');return false}
  return cloudApply(o,k,msg)}
 function cloudApply(o,k,msg){if(R&&R.phase==='play')return false;   // 판 중간엔 안 바꿔요
  for(const x of CLOUD_KEEP){if(S[x]!==undefined)o[x]=S[x];else delete o[x]}o.ep=EP0;
  if(!epOk())return false;NOSAVE=1;clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){NOSAVE=0;return false}
- ACCT.svn=k.svn;ACCT.svt=k.svt;ACCT.fp=cloudFP(o);delete ACCT.cf;acctSave();try{sessionStorage.setItem(AMSG,msg||'load')}catch(e){}
+ ACCT.svn=k.svn;ACCT.svt=k.svt;ACCT.fp=cloudFP(o);delete ACCT.cf;acctSave();rsClear();try{sessionStorage.setItem(AMSG,msg||'load')}catch(e){}
  ops('ac:ld:'+(msg||'load'));location.reload();return true}   // 새로 열어서 불러온 기록으로 처음부터 그려요
 function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;if(cf.rs){rsChoose();return}CFSEEN=1;const sv=cf.sum||{},me=cloudSum(),
   card=(id,ti,sub,x)=>`<label class="lgcb" data-cf="${id}"><input type="radio" name="cfp" value="${id}"><b>${ti}</b><small>${sub}</small><span>순자산 ${x.w!=null?man(x.w):'알 수 없음'}</span><span>${fi(x.r||0)}판 · 업적 ${fi(x.a||0)}개</span></label>`;
@@ -2979,6 +2992,7 @@ function cloudChoose(){const cf=ACCT&&ACCT.cf;if(!cf)return;if(cf.rs){rsChoose()
   const j=await cloudPush(false,true);if(j){closeModal();toast('이 기기 기록을 서버에 맡김','r');linkBonus()}else{back();toast('서버에 맡기지 못함. 인터넷 연결을 확인하고 다시 시도','n')}}}
 /* 초기화한 기기가 서버 기록이 있는 계정을 연동했을 때(12/21): 새로 시작하면 서버가 그 계정 기록(맡긴 기록, 순위표 결과, 시즌 점수, 닉네임, 친구)을 지우고 연동은 그대로 둬요(/v1/auth/fresh).
    같은 계정으로 연동한 다른 기기도 화면을 다시 볼 때 처음부터 시작해요. 고르기 전에는 서버에 맡기지 않고, 오늘의 차트도 고른 뒤에 해요 */
+function rsAsk(k){if(!ACCT)return;ACCT.cf={svn:k.svn,svt:k.svt,sum:k.sum,rs:1};acctSave();ops('ac:rsq:s')}   // 서버가 '이 기기는 초기화했음'이라며 기록을 안 내줬어요: 새로 시작할지 물어요
 function rsChoose(){const cf=ACCT&&ACCT.cf;if(!cf||!cf.rs)return;CFSEEN=1;const sv=cf.sum||{},me=cloudSum(),
   card=(id,ti,sub,x)=>`<label class="lgcb" data-cf="${id}"><input type="radio" name="cfp" value="${id}"><b>${ti}</b><small>${sub}</small><span>순자산 ${x.w!=null?man(x.w):'알 수 없음'}</span><span>${fi(x.r||0)}판 · 업적 ${fi(x.a||0)}개</span></label>`;
  modal(`<div class="lgn"><h2>어느 기록으로 할까요?</h2><p class="sm">이 기기는 초기화했지만 이 계정의 서버 기록은 남아 있음. 새로 시작하면 서버 기록과 이 계정의 순위표 결과, 시즌 점수, 닉네임, 친구를 지우고 되돌릴 수 없음.</p>
@@ -3253,7 +3267,7 @@ const BOOT=(()=>{const el=$('#boot'),cv=$('#btCv'),bar=$('#btBar'),pc=$('#btPct'
  addEventListener('keydown',e=>{if(el.hidden||!ok||gone||(e.key!=='Enter'&&e.key!==' '))return;const a=document.activeElement;
   if(a&&el.contains(a)&&a.closest('a,button,.bt-intro'))return;if(e.key===' '&&el.scrollTop>40)return;   // 링크·버튼에선 원래 동작, 소개 글을 읽는 중엔 스페이스로 스크롤
   e.preventDefault();go()});
- return {begin(){face('n');tipAt=performance.now();nextTip();on=true;requestAnimationFrame(frame)},
+ return {begin(){face('n');tipAt=performance.now();nextTip();on=true;try{if(sessionStorage.getItem('gukjang-upd-go')){sessionStorage.removeItem('gukjang-upd-go');tapped=true;UPGO=1}}catch(e){}requestAnimationFrame(frame)},
   step(p,m,asof){target=Math.max(target,p);if(m&&!dead)msg.textContent=m;if(asof&&!led.dataset.d){led.dataset.d=1;led.insertAdjacentHTML('afterbegin',`<i class="w">시세 ${String(asof).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1.$2.$3')} 기준</i> · `)}},
   bytes(got){if(dead)return;target=Math.max(target,.12+.74*Math.min(1,got/est));msg.textContent='차트 불러오는 중'},
   loaded(got){try{localStorage.setItem('gukjang-boot-bytes',String(got))}catch(e){}},
@@ -3275,8 +3289,8 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  SCEN.splice(0,SCEN.length,...stScenList(SCEN,id=>SER[id]||null,id=>!!META[id],H));   // 시세가 있는 시나리오만 (서버도 같은 규칙, settle.js)
  for(const [k,id] of [['코스피','KOSPI'],['코스닥','KOSDAQ']]){const s=SER[id],L=MAN.cb&&MAN.cb[k];if(L)for(const d of L)CB[k].add(kNum(+d));else if(s)for(let i=1;i<s.n;i++)if(s.l[i]/s.c[i-1]-1<=-.08)CB[k].add(s.d[i])}   // 시세 파일에 확인된 날짜가 있으면 그것만(장중 -8%를 잠깐 넘고 안 걸린 날이 있어요)
  $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);authCfg();   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
- BOOT.ready(()=>{acctBoot();try{const rs=sessionStorage.getItem('gukjang-reset')||(sessionStorage.getItem('gukjang-stale')?'s':'');sessionStorage.removeItem('gukjang-stale');if(rs){sessionStorage.removeItem('gukjang-reset');if(rs==='2')ops('ac:reset');ops(rs==='s'?'ac:stale':'ac:fresh');const pv=rs==='2'&&UNRET?PVN[UNRET.p]:'';setTimeout(()=>{const t=$('#toasts');t.style.zIndex='90';toast(rs==='s'?'다른 창에서 계정을 초기화해서 새로 열었음':rs==='3'?'다른 기기에서 계정을 초기화해서 이 기기도 처음부터 다시 시작':pv?`계정 초기화 완료. ${pv} 쪽 연결도 끊음. 처음부터 다시 시작`:'계정 초기화 완료. 처음부터 다시 시작','n');setTimeout(()=>{t.style.zIndex=''},5000)},300)}}catch(e){}if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(sdGet())setTimeout(sdPend,50);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}   // 공유 주소로 왔으면 그 차트부터(출석은 로비에서 받을 수 있어요)
-function start(hot){loadState(hot);try{ARV.splice(0).forEach(k=>ops(k))}catch(e){}applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();
+ BOOT.ready(()=>{acctBoot();if(UPGO)setTimeout(()=>toast('새 버전으로 업데이트함','n'),700);try{const rs=sessionStorage.getItem('gukjang-reset')||(sessionStorage.getItem('gukjang-stale')?'s':'');sessionStorage.removeItem('gukjang-stale');if(rs){sessionStorage.removeItem('gukjang-reset');if(rs==='2')ops('ac:reset');ops(rs==='s'?'ac:stale':'ac:fresh');const pv=rs==='2'&&UNRET?PVN[UNRET.p]:'';setTimeout(()=>{const t=$('#toasts');t.style.zIndex='90';toast(rs==='s'?'다른 창에서 계정을 초기화해서 새로 열었음':rs==='3'?'다른 기기에서 계정을 초기화해서 이 기기도 처음부터 다시 시작':pv?`계정 초기화 완료. ${pv} 쪽 연결도 끊음. 처음부터 다시 시작`:'계정 초기화 완료. 처음부터 다시 시작','n');setTimeout(()=>{t.style.zIndex=''},5000)},300)}}catch(e){}if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(sdGet())setTimeout(sdPend,50);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}   // 공유 주소로 왔으면 그 차트부터(출석은 로비에서 받을 수 있어요)
+function start(hot){loadState(hot);try{ARV.splice(0).forEach(k=>ops(k))}catch(e){}applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();updCheck(false);setInterval(()=>{if(document.visibilityState!=='hidden')updCheck(false)},10*60e3);
  const man=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
  (DB?man(durl('manifest.json')).catch(()=>null).then(m=>m||man('manifest.json')):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}
 /* 시세를 못 불러왔을 때: 파일을 더블클릭해서 연 경우와 내 컴퓨터 미리 보기에서 시세 파일이 아직 없는 경우는 따로 안내해요 */

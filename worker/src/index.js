@@ -21,6 +21,10 @@
    - POST /v1/auth/fresh 계정 기록만 처음부터(12/21, 서버 12판) {tok, dev, nk}: 초기화한 기기가 서버 기록이 남은 계정을 다시 연동하고 '새로 시작'을 고르면. 연동은 두고
                       맡긴 기록·결과·시즌 점수·닉네임·친구를 지운 뒤 이 기기 것을 처음 연결처럼 옮겨요. 새 토큰을 주고 다른 기기의 토큰은 막아요(rst·wipe).
    - POST /v1/auth/why {tok}: 이 토큰을 받은 뒤 그 계정을 초기화했는지(reset)와 지금도 쓸 수 있는 토큰인지(live, 서버 12판). 게임이 화면에 돌아올 때·오늘의 차트를 누를 때 물어요
+   - 기기 초기화 기록(12/21, 서버 13판): 초기화하면 그 기기 번호(예전 것과 새 것)와 시각을 dres에 남겨요. 그 기기가 초기화 전부터 있던 계정을 연동하면
+                      로그인(claim) 답에 drs를 붙여 게임이 '새로 시작 / 서버 기록'을 먼저 묻게 하고, 서버 기록 내주기(/v1/load want)는 플레이어가 고른 때(pick)만 해요.
+                      게임 화면이 예전 버전이어도(배포 직후 브라우저가 들고 있던 화면) 초기화 전 기록을 말없이 되살리지 못해요. 고르거나(pick·fresh) 그 기기 기록을
+                      맡기면(save) 지우고, 아니어도 400일 뒤 지워요
    - POST /v1/friends 친구(12/20, 서버 5판). 계정끼리 친구 코드(8자리)로 서로 친구가 돼요. what: list(친구와 그날 결과), add(코드로 맺기), del(끊기), code(코드 새로 받기).
                       오늘의 차트 결과는 내가 그 차트를 끝낸 뒤에만 숫자가 보여요(친구 결과를 보고 미리 고르지 못하게). 친구는 50명까지
    - 같은 기기 규칙(12/20, 서버 7판): 한 기기에서는 하루에 계정 하나만 오늘의 차트 순위표에 올라가요. 그날 같은 기기를 쓴 계정끼리는(로그인·결과 올리기·
@@ -58,7 +62,7 @@ import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
-const VERSION = 12, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 13, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -488,7 +492,7 @@ async function acctPost(req, env, what) {   // bonus · delete · fresh · save 
   const tok = tokIn(b); if (!tok) return json(req, { ok: false, err: 'auth' }, 401);
   if (what === 'friends' && Number.isInteger(+b.day) && LIVE(+b.day)) { const ent = await pinFor(env, +b.day); b.scen = ent ? ent.id : ''; }   // 열린 날 친구 결과: 게임이 보낸 이름 대신 그날 차트로(이름을 맞혀 보는 길을 막아요)
   const out = await rank(env).acct(what, tok, b);
-  const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : out.err === 'conflict' ? 409 : 400); res.gj = out.ok ? 'ok' : out.err; return res;
+  const res = json(req, out, out.ok ? 200 : out.err === 'auth' ? 401 : out.err === 'conflict' || out.err === 'rs' ? 409 : 400); res.gj = out.ok ? 'ok' : out.err; return res;   // rs: 초기화한 기기라 고른 뒤에만 기록을 내줘요(서버 13판)
 }
 /* POST /v1/entry {tok, dev, day, dir, lev} (12/21): 오늘의 차트 진입을 먼저 적어요(계정마다 하루 하나, 처음 적은 것만). 적은 뒤에 진짜 차트 전체(판 20일, 정체, 그 뒤)를 줘요.
    get: 1이면 이미 적은 진입과 차트만 다시 받아요(새로고침, 다른 기기, 결과 화면). 결과는 적어 둔 방향·배율과 같아야 순위표에 올라가요 */
@@ -742,6 +746,9 @@ export class Rank extends DurableObject {
       if (!cols.has('ta')) this.sql.exec('ALTER TABLE ent ADD COLUMN ta INTEGER NOT NULL DEFAULT 0');
       this.meta('schema', 12);
     }
+    /* 13: 기기 초기화 기록 (12/21). dres: 초기화한 기기 번호(익명, 초기화 전 것과 새 것)와 그 시각. 그 기기가 초기화 전부터 있던 계정을 연동하면 서버 기록을 말없이 내주지 않아요 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS dres (dev TEXT PRIMARY KEY, t INTEGER NOT NULL)');
+    if (+(this.meta('schema') || 1) < 13) this.meta('schema', 13);
     this.G = new Map(); this.DS = new Map(); this.SL = new Map(); this.SM = new Map(); this.OPC = new Map(); this.FL = new Map(); this.ver = 0;
   }
   meta(k, v) {
@@ -775,6 +782,7 @@ export class Rank extends DurableObject {
     this.sql.exec('DELETE FROM acode WHERE t < ?', Date.now() - 3600e3);
     this.sql.exec('DELETE FROM wipe WHERE day < ?', kst(Date.now() - 2 * DAY));   // 초기화 표시는 2일만
     this.sql.exec('DELETE FROM rst WHERE t < ?', Date.now() - TOKMAX);
+    this.sql.exec('DELETE FROM dres WHERE t < ?', Date.now() - ACCKEEP * DAY);   // 기기 초기화 기록은 400일
     this.sql.exec('DELETE FROM ent WHERE day < ?', kst(Date.now() - 3 * DAY));   // 진입 기록은 사흘만   // 다른 기기에 알릴 초기화 표시는 토큰이 끝나는 400일까지
     this.sql.exec('DELETE FROM dday WHERE day < ?', kst(Date.now() - 3 * DAY)); this.sql.exec('DELETE FROM dx WHERE day < ?', kst(Date.now() - 3 * DAY));   // 같은 기기 기록은 사흘만
     this.sql.exec('UPDATE pin SET j = NULL WHERE day < ? AND j IS NOT NULL', kst(Date.now() - PINKEEP * DAY));   // 오늘의 차트 구간은 400일만(날과 차트 이름은 남겨요)
@@ -1144,7 +1152,7 @@ export class Rank extends DurableObject {
     if (v !== 't1' || !p || !g || x !== undefined || !sameStr(g, await this.sig('tok|' + p))) return null;
     let t; try { t = JSON.parse(unb64uStr(p)); } catch (e) { return null; }
     if (!t || !ACCRE.test(String(t.a)) || !(now - t.i < TOKMAX)) return null;
-    const r = this.sql.exec('SELECT id, p, tv, auto, bonus, svn, svt, sum, t FROM acct WHERE id = ?', t.a).toArray()[0];
+    const r = this.sql.exec('SELECT id, p, c, tv, auto, bonus, svn, svt, sum, t FROM acct WHERE id = ?', t.a).toArray()[0];
     if (!r || r.tv !== t.v) return null;
     if (now - r.t > 3600e3) this.sql.exec('UPDATE acct SET t = ? WHERE id = ?', now, r.id);   // 마지막으로 쓴 때(한 시간에 한 번만 적어요)
     r.fresh = now - t.i > TOKNEW ? await this.tokFor(r.id, r.tv, now) : null;
@@ -1201,8 +1209,18 @@ export class Rank extends DurableObject {
       if (dev && !this.nickOf(A)) this.sql.exec('UPDATE nick SET dev = ? WHERE dev = ?', A, dev);   // 계정 이름이 없으면 이 기기가 맡아 둔 이름을 계정 이름으로
     });
     if (dev) { this.forget(dev, A); const nm = this.nickOf(A); this.rename(A, nm ? nm.nick : r.auto); this.dTouch(kst(now), dev, A, now); }   // 같은 기기 규칙: 오늘 이 기기를 이 계정이 썼어요
-    return Object.assign({ ok: true, tok: await this.tokFor(A, r.tv, now), first }, this.acctInfo(r));
+    const o = Object.assign({ ok: true, tok: await this.tokFor(A, r.tv, now), first }, this.acctInfo(r));
+    if (this.drsOf(dev, r)) o.drs = 1;   // 초기화한 기기가 그 전부터 있던 계정을 연동했어요: 게임이 서버 기록을 불러오기 전에 새로 시작할지 물어요(서버 13판)
+    return o;
   }
+  /* 기기 초기화 기록(서버 13판). 초기화한 기기(dres)가 초기화 전에 만든 계정을 연동했고 그 계정에 맡긴 기록이 있으면 초기화한 시각을, 아니면 0.
+     같은 계정이라도 연동한 채 초기화했으면 계정을 지우고 새로 만들어서(c가 초기화 뒤) 해당이 없어요 */
+  drsOf(dev, a) {
+    if (!a || !(a.svn > 0) || !DEVRE.test(String(dev || ''))) return 0;
+    const r = this.sql.exec('SELECT t FROM dres WHERE dev = ?', String(dev)).toArray()[0];
+    return r && +a.c < r.t ? r.t : 0;
+  }
+  dresDone(dev) { if (DEVRE.test(String(dev || ''))) this.sql.exec('DELETE FROM dres WHERE dev = ?', String(dev)); }   // 그 기기가 고르거나 기록을 맡겼어요
   async reset(dev, tok, nd) {   // 계정 초기화: 기기 번호의 서버 기록 + (토큰이 맞으면) 계정 전체. 토큰이 틀려도 기기 기록은 지워요(이미 지운 계정일 수 있어요)
     const now = Date.now(), w = tok ? await this.who(tok, now) : null;
     if (!dev && !w) return { ok: false, err: 'auth' };
@@ -1213,6 +1231,7 @@ export class Rank extends DurableObject {
     if (dev) this.ctx.storage.transactionSync(() => {
       this.sql.exec('DELETE FROM sub WHERE dev = ?', dev); this.sql.exec('DELETE FROM spts WHERE dev = ?', dev); this.sql.exec('DELETE FROM nick WHERE dev = ?', dev);
       if (nd && nd !== dev) this.sql.exec('INSERT OR IGNORE INTO dday (day, dev, acct, s, t) SELECT day, ?, acct, s, t FROM dday WHERE dev = ? AND day >= ?', nd, dev, kst(now - DAY));   // 같은 기기 규칙: 새 기기 번호로 어제·오늘 기록을 옮겨요(초기화로 다른 계정이 그날 또 올리지 못하게)
+      if (rs) for (const d of [dev, nd]) if (DEVRE.test(String(d || ''))) this.sql.exec('INSERT INTO dres (dev, t) VALUES (?, ?) ON CONFLICT (dev) DO UPDATE SET t = excluded.t', String(d), now);   // 기기 초기화 기록(서버 13판): 이 기기로 초기화 전 계정을 연동하면 서버 기록을 말없이 내주지 않아요
     });
     if (id) {
       this.sql.exec('INSERT INTO wipe (acct, day, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET day = excluded.day, t = excluded.t', id, kst(now), now);
@@ -1270,6 +1289,7 @@ export class Rank extends DurableObject {
       }
       this.sql.exec('INSERT INTO wipe (acct, day, t) VALUES (?, ?, ?) ON CONFLICT (acct) DO UPDATE SET day = excluded.day, t = excluded.t', id, kst(now), now);
       this.sql.exec('INSERT INTO rst (acct, t) VALUES (?, ?) ON CONFLICT (acct) DO UPDATE SET t = excluded.t', id, now);
+      if (dev) this.dresDone(dev);   // 새로 시작을 골랐어요
     });
     if (dev) this.forget(dev, id); else this.forget(id);
     const nm = this.nickOf(id); this.rename(id, nm ? nm.nick : auto);
@@ -1359,7 +1379,13 @@ export class Rank extends DurableObject {
     if (what === 'friends') return done(await this.friends(w.id, b, now));
     if (what === 'load') {
       const o = { ok: true, svn: w.svn, svt: w.svt, sum: w.sum ? JSON.parse(w.sum) : null };
-      if (b.want === 1 && w.svn) o.sv = this.sql.exec('SELECT sv FROM acct WHERE id = ?', w.id).toArray()[0].sv;
+      if (b.want === 1 && w.svn) {
+        if (this.drsOf(b.dev, w)) {   // 초기화한 기기에는 초기화 전 계정 기록을 플레이어가 고른 때만 내줘요(예전 게임 화면이 말없이 불러오던 길, 서버 13판)
+          if (b.pick !== 1) return done(Object.assign(o, { ok: false, err: 'rs' }));
+          this.dresDone(b.dev);
+        }
+        o.sv = this.sql.exec('SELECT sv FROM acct WHERE id = ?', w.id).toArray()[0].sv;
+      }
       return done(o);
     }
     if (what === 'save') {   // 게임 기록 맡기기: 내가 마지막으로 본 판(base)이 서버 판과 같을 때만(다른 기기가 먼저 바꿨으면 conflict로 알려 줘요)
@@ -1369,6 +1395,7 @@ export class Rank extends DurableObject {
       let sum = null; if (b.sum && typeof b.sum === 'object') { const x = {}; for (const k of ['w', 'b', 'r', 'a', 'd', 'n']) if (Number.isFinite(+b.sum[k])) x[k] = +b.sum[k]; sum = JSON.stringify(x); }   // 요약: 순자산·잔고·판 수·업적 수·출석 일수·저장 기기 수 같은 숫자만
       const svn = w.svn + 1;
       this.sql.exec('UPDATE acct SET sv = ?, svn = ?, svt = ?, sum = ? WHERE id = ?', sv, svn, now, sum, w.id);
+      this.dresDone(b.dev);   // 이 기기 기록이 계정 기록이 됐어요: 초기화 전 기록을 물을 일이 없어요
       return done({ ok: true, svn, svt: now });
     }
     return { ok: false, err: 'what' };

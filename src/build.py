@@ -16,8 +16,9 @@ src/index.src.html(게임 원본), src/scenarios.json(시나리오), src/settle.
 
 공개용(web/index.html)을 만들 때는 글 페이지(src/pages/ → web/guide/, web/learn/ …)와
 sitemap.xml, robots.txt도 src/pages.py로 같이 만들고 링크가 깨졌는지 확인해요.
+공개용은 게임 옆에 build.json(빌드 값)도 써요. 열려 있는 게임이 이것과 자기 값을 비교해서 새 버전이 나오면 안전할 때 새로 열어요.
 """
-import argparse, json, os, re, sys
+import argparse, hashlib, json, os, re, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
@@ -45,6 +46,9 @@ out = out.replace("__SCEN__", json.dumps(scen, ensure_ascii=False, separators=("
 if out.count("__SETTLE__") != 1: sys.exit("원본에 __SETTLE__ 자리가 하나여야 해요")
 settle = open(os.path.join(here, "settle.js"), encoding="utf-8").read()   # 정산 규칙: 순위표 서버(worker/)와 같은 파일
 out = out.replace("__SETTLE__", settle.replace("</", "<\\/"))
+if out.count("__BUILD__") != 1: sys.exit("원본에 __BUILD__ 자리가 하나여야 해요")
+build = hashlib.sha256(out.encode("utf-8")).hexdigest()[:10]   # 빌드 값: 내용이 같으면 같은 값. 게임이 사이트의 build.json과 비교해서 새 버전이 나왔는지 알아요(12/21)
+out = out.replace("__BUILD__", build)
 left = re.findall(r"/\*@/?(?:dev|hook)\*/|<!--@/?pub-->", out)
 if left: sys.exit(f"표시가 짝이 안 맞아요: {left[:3]}")
 if not a.dev:
@@ -53,6 +57,8 @@ if not a.dev:
 dst = a.out or os.path.join(here, "..", "dev.html" if a.dev else os.path.join("web", "index.html"))
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
 open(dst, "w", encoding="utf-8").write(out)
+if not a.dev:   # 공개용(과 시험용 --hook)은 옆에 build.json도 써요. 개발용 빌드는 공개용 build.json을 덮지 않아요
+    open(os.path.join(os.path.dirname(os.path.abspath(dst)), "build.json"), "w", encoding="utf-8").write(json.dumps({"b": build}) + "\n")
 print(("개발용" if a.dev else "공개용") + (" + 테스트 훅" if a.hook and not a.dev else ""), "빌드 완료:", os.path.normpath(dst), f"{len(out):,}자")
 if not a.dev and not a.hook and not a.out:   # 공개용 기본 빌드일 때만 글 페이지도 다시 만들어요 (테스트 빌드는 건드리지 않아요)
     import importlib.util

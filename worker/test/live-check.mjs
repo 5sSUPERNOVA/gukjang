@@ -166,6 +166,11 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
     console.log('fresh/why check', w1.s, JSON.stringify(w1.j), f1.s, JSON.stringify(f1.j));
     if (!w1.j || !w1.j.ok || w1.j.reset !== false || w1.j.live !== false || !f1.j || f1.j.err !== 'auth' || f1.s !== 401) { console.error('::error::계정 새로 시작·토큰 확인 길이 예상과 달라요'); process.exit(1); }
   }
+  if (+t.j.v >= 13) {   // 서버 13판부터: 기기 초기화 기록(dres)과 고른 뒤 받기(pick). 틀린 토큰만 보내서 아무것도 읽거나 지우지 않아요
+    const l2 = await pj('/v1/load', { tok: 't1.x.y', dev: 'zz', want: 1, pick: 1 });
+    console.log('load/pick check', l2.s, JSON.stringify(l2.j));
+    if (!l2.j || l2.j.err !== 'auth' || l2.s !== 401) { console.error('::error::맡긴 기록 받기 길이 예상과 달라요'); process.exit(1); }
+  }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
     const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=' + encodeURIComponent('https://gukjang.net/') + '&cs=' + 'A'.repeat(43), { redirect: 'manual' });
