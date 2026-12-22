@@ -50,6 +50,7 @@ gukjang-release/
    ├─ ads.json                    ← ★ AdMob 번호 4개와 시험·진짜 스위치는 여기만 고쳐요
    ├─ package.json, capacitor.config.json
    ├─ scripts/sync-web.mjs        ← 게임, 시세, 글꼴, 광고 번호를 앱에 넣기 (`npm run sync`)
+   ├─ scripts/store-shots.mjs     ← 앱스토어에 올릴 화면 그림 6장 만들기
    ├─ ios/App/                    ← 아이폰 앱 프로젝트. 앱에만 있는 기능은 App/GJNative.swift
    └─ app-ads.txt                 ← AdMob 가입 뒤 내 ID로 채워 web/에 올릴 파일
 ```
@@ -287,6 +288,7 @@ gukjang-release/
 ### 앱 시험
 - 앱이나 게임 원본을 고쳐 올리면 Actions의 **아이폰 앱 시험**이 맥에서 앱을 만들어 아이폰 13 미니와 큰 아이폰 시뮬레이터에서 켜 보고, 찍은 화면을 `ios-shots-mini`·`ios-shots-big` 브랜치에 덮어써요. 시험 광고 보기, 카카오 로그인 창 열기, 공유 창도 해 봐요. 오늘의 차트와 순위표는 찍지 않아요. '올릴 앱 만들어 보기'는 앱스토어에 올릴 때와 같은 방법(`app/scripts/archive.sh`)으로 만들어지는지만 봐요.
 - 맥에서 직접 보려면: `cd app && npm ci && npm run sync && npx cap open ios` (Node 24 이상, Xcode 26 이상).
+- 스토어 그림은 `cd app && npm ci && npm run sync && npm i --no-save playwright && node scripts/store-shots.mjs 저장할폴더`로 두 크기를 한 번에 만들어요. 게임 화면이 바뀌면 심사에 내기 전에 다시 돌려요. 판 그림에 사건 차트가 섞이면 멈춰요(오늘의 차트로 나올 수 있어서).
 - 앱 버전은 `app/ios/App/App.xcodeproj`의 `MARKETING_VERSION`, 빌드 번호는 올리기 작업의 실행 번호가 자동으로 들어가요.
 
 ---

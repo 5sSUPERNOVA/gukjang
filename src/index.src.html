@@ -2057,7 +2057,7 @@ function result(res){const s=R.s,sc=R.scen;show('result');topBar();$('#toasts').
  $('#rName').textContent=(sc&&sc.nm)||s.name;$('#rScen').textContent=sc?[s.kind==='stock'?s.hint:'',sc.t+(sc.tag?' ('+sc.tag+' 모드)':'')].filter(Boolean).join(' · '):[s.mkt,s.hint].filter(Boolean).join(', ');
  const mx=(()=>{let a=-1,b=1;for(let i=i0;i<=i1;i++){a=Math.max(a,s.h[i]/s.o[i0]-1);b=Math.min(b,s.l[i]/s.o[i0]-1)}return[a,b]})();
  const ixs=s.kind==='stock'?SER[s.mkt==='코스닥'?'KOSDAQ':'KOSPI']:null,ixr=ixs?(()=>{const a=ixs.d.indexOf(s.d[i0]),b=ixs.d.indexOf(s.d[i1]);return a>=0&&b>a?ixs.c[b]/ixs.o[a]-1:null})():null;
- $('#rStory').textContent=sc?sc.st:`특별한 사건 없이 흘러간 ${P}일.${s.kind==='stock'&&s.hint?` ${s.hint} 업종 종목이다.`:''} 이 기간 ${pct(res.ret)} 움직였고, 장중 최고 ${pct(mx[0])}, 최저 ${pct(mx[1])}까지 갔다.${ixr!=null?` 같은 기간 ${ixs.name}${josa2(ixs.name)} ${pct(ixr)}였다.`:''}`;
+ $('#rStory').textContent=sc?sc.st:`${s.kind==='stock'&&s.hint?`${s.hint} 업종 종목이다. `:''}이 기간 ${pct(res.ret)} 움직였고, 장중 최고 ${pct(mx[0])}, 최저 ${pct(mx[1])}까지 갔다.${ixr!=null?` 같은 기간 ${ixs.name}${josa2(ixs.name)} ${pct(ixr)}였다.`:''}`;
  const aEnd=Math.min(s.n-1,i1+AFTER);const cvR=$('#cvR');const mk=[];if(res.dir){mk.push({i:i0,p:R.fills[0].p,c:res.dir>0?'#e5323b':'#1d5fe6',t:'진입',up:true});mk.push({i:i0+Math.min(res.exK,P-1),p:R.exP,c:'#000',t:res.liq?'청산':'정리',up:false})}
  R.VR={s,from:i0-H,slots:aEnd-(i0-H)+1,last:aEnd,dimFrom:i1+1,mk,marks:R.marks.filter(m=>m.t!=='VI'),noTag:true,dates:[[i0,'left'],[aEnd,'right']],legend:res.dir?[['진입',res.dir>0?'#e5323b':'#1d5fe6'],[res.liq?'강제청산':'정리','#000'],['흐린 구간은 게임 이후','#c9cad2']]:[['흐린 구간은 게임 이후','#c9cad2']]};drawChart(cvR,R.VR);
  const after=(n)=>{const j=i1+n;return j<s.n?s.c[j]/s.c[i1]-1:null};const a20=after(20),a60=after(60);
