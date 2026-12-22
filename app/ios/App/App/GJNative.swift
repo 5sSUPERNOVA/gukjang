@@ -1,5 +1,6 @@
 import UIKit
 import AuthenticationServices
+import CryptoKit
 import SafariServices
 import UserNotifications
 import Capacitor
@@ -9,6 +10,7 @@ import Capacitor
 /// - `info`      앱 버전과 빌드 번호
 /// - `login`     카카오·구글 로그인. iOS의 로그인 전용 창에서 열고 `gukjang://`로 돌아온 주소를 돌려줘요
 /// - `apple`     Apple로 로그인. 이름과 이메일은 묻지 않아요
+/// - `sha256`    로그인 확인값 계산 (웹 화면에 `crypto.subtle`이 없을 때)
 /// - `haptic`    진동
 /// - `remind`    오늘의 차트 알림(기기 안에서만 예약, 서버로 아무것도 안 보내요)
 /// - `page`      사이트의 글 페이지를 앱 안의 사파리 창으로 열기
@@ -21,6 +23,7 @@ public final class GJNative: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "apple", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sha256", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remind", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "page", returnType: CAPPluginReturnPromise),
@@ -109,6 +112,16 @@ public final class GJNative: CAPPlugin, CAPBridgedPlugin {
             controller.presentationContextProvider = self
             controller.performRequests()
         }
+    }
+
+    /// `{text}`의 SHA-256을 base64url로 돌려줘요.
+    @objc func sha256(_ call: CAPPluginCall) {
+        let digest = SHA256.hash(data: Data((call.getString("text") ?? "").utf8))
+        let text = Data(digest).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        call.resolve(["b64u": text])
     }
 
     // MARK: - 진동

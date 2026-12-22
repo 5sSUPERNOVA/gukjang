@@ -8,7 +8,7 @@
  글자 기준 폭이 360보다 좁으면(작은 폰, 화면 확대, 큰 글자) 그 폭에 맞춰 화면 전체를 줄여 보여 주고,
  짧은 변이 600 이상인 큰 화면(태블릿, 펼친 폴더블)은 1.3배까지 키워요. viewport를 안 따르는 브라우저(컴퓨터 등)에선 아무것도 안 바뀌어요. */
 (function(){
- var d=document,de=d.documentElement,vp=d.querySelector('meta[name="viewport"]'),KEY='gukjang-fit',DEF='width=device-width, initial-scale=1';
+ var d=document,de=d.documentElement,vp=d.querySelector('meta[name="viewport"]'),KEY='gukjang-fit',DEF=vp?vp.getAttribute('content'):'',COV=/viewport-fit=cover/.test(DEF)?', viewport-fit=cover':'';   // COV: 앱은 노치 뒤까지 화면을 써요
  var F=window.FIT={on:true,how:'no',tz:1,dw:0,dh:0,w:0,k:1,ok:0,cnt:0};
  if(!vp)return;
  function off(){try{return localStorage.getItem(KEY)==='off'}catch(e){return false}}
@@ -30,7 +30,7 @@
   if(key===last)return;   // 높이만 바뀐 것(주소창이 숨거나 키보드가 뜬 것)으로는 다시 정하지 않아요
   F.tz=tz;F.dw=dw;F.on=on;de.style.setProperty('--tz',tz);
   var t=on?want(dw,dh,tz):null;if(on&&!t)return;last=key;
-  var how=on?t.how:'off',W=on?t.w:0,k=on?t.k:1,c=W?'width='+W+', initial-scale='+k:DEF;
+  var how=on?t.how:'off',W=on?t.w:0,k=on?t.k:1,c=W?'width='+W+', initial-scale='+k+COV:DEF;
   F.how=how;F.k=k;
   if(W!==F.w||vp.getAttribute('content')!==c){F.w=W;F.ok=0;vp.setAttribute('content',c);F.cnt++}
   de.setAttribute('data-fit',how);
@@ -393,16 +393,16 @@ body.ingame #topStat{display:none}
 .adstrip span{display:inline-block;padding-left:100%;animation:run 26s linear -9s infinite}
 .chartbox{position:relative}
 #cv{display:block;width:100%;height:max(230px,min(44vh,380px))}
-#game.brief #cv{height:clamp(160px,calc(100vh - 505px - 240px*(var(--tz,1) - 1)),340px)}   /* 진입 전: 진입 버튼까지 한 화면에 */
-@supports (height:100svh){#game.brief #cv{height:clamp(160px,calc(100svh - 505px - 240px*(var(--tz,1) - 1)),340px)}}
-#game.act #cv{height:clamp(190px,calc(100vh - 430px - 170px*(var(--tz,1) - 1)),380px)}   /* 판이 도는 동안: 버튼과 자동 정리 줄까지 한 화면에 */
-@supports (height:100svh){#game.act #cv{height:clamp(190px,calc(100svh - 430px - 170px*(var(--tz,1) - 1)),380px)}}
-@supports selector(:has(a)){#game.act:has(#pAdd:not([hidden])) #cv{height:clamp(170px,calc(100svh - 486px - 170px*(var(--tz,1) - 1)),380px)}}
+#game.brief #cv{height:clamp(160px,calc(100vh - var(--ins,0px) - 505px - 240px*(var(--tz,1) - 1)),340px)}   /* 진입 전: 진입 버튼까지 한 화면에 */
+@supports (height:100svh){#game.brief #cv{height:clamp(160px,calc(100svh - var(--ins,0px) - 505px - 240px*(var(--tz,1) - 1)),340px)}}
+#game.act #cv{height:clamp(190px,calc(100vh - var(--ins,0px) - 430px - 170px*(var(--tz,1) - 1)),380px)}   /* 판이 도는 동안: 버튼과 자동 정리 줄까지 한 화면에 */
+@supports (height:100svh){#game.act #cv{height:clamp(190px,calc(100svh - var(--ins,0px) - 430px - 170px*(var(--tz,1) - 1)),380px)}}
+@supports selector(:has(a)){#game.act:has(#pAdd:not([hidden])) #cv{height:clamp(170px,calc(100svh - var(--ins,0px) - 486px - 170px*(var(--tz,1) - 1)),380px)}}
 @media (max-height:720px){   /* 키가 작은 폰(사파리 주소창이 보일 때 포함): 머리 칸과 버튼을 조금 줄여 차트를 지켜요 */
  body.ingame #top{padding-top:8px;padding-bottom:8px}body.ingame #top .ib{width:38px;height:38px}body.ingame #top h1{font-size:22px}
  #brief{gap:8px;padding-top:8px}.dir button{min-height:50px}.opt .chip{min-height:40px}.entry{gap:6px;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}.entry .big{min-height:48px}
- #game.brief #cv{height:clamp(150px,calc(100vh - 490px - 240px*(var(--tz,1) - 1)),340px)}.rumor{font-size:13px}}
-@media (max-height:720px){@supports (height:100svh){#game.brief #cv{height:clamp(150px,calc(100svh - 490px - 240px*(var(--tz,1) - 1)),340px)}}}
+ #game.brief #cv{height:clamp(150px,calc(100vh - var(--ins,0px) - 490px - 240px*(var(--tz,1) - 1)),340px)}.rumor{font-size:13px}}
+@media (max-height:720px){@supports (height:100svh){#game.brief #cv{height:clamp(150px,calc(100svh - var(--ins,0px) - 490px - 240px*(var(--tz,1) - 1)),340px)}}}
 .banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;padding:14px 18px;border-radius:14px;color:#fff;background:var(--toast);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:pop .25s ease-out;width:max-content;max-width:88%}
 .banner b{display:block;font:700 30px/1.1 var(--px)}
 .banner small{display:block;font-size:14px;margin-top:6px;opacity:.9}
@@ -436,8 +436,8 @@ body.ingame #topStat{display:none}
 .opt .chip{flex:1 1 0;min-width:0;min-height:42px;padding:0 2px;font-size:14px;white-space:nowrap}
 .opt .chip:disabled{opacity:.35}
 .opt .onote{grid-column:2;margin-top:-3px;font-size:12.5px;line-height:1.3;color:#c25e00;font-weight:700}   /* 배율 안내: 버튼 줄 아래 한 줄 */
-#game.brief.lvn #cv{height:clamp(150px,calc(100vh - 525px - 240px*(var(--tz,1) - 1)),340px)}
-@supports (height:100svh){#game.brief.lvn #cv{height:clamp(150px,calc(100svh - 525px - 240px*(var(--tz,1) - 1)),340px)}}
+#game.brief.lvn #cv{height:clamp(150px,calc(100vh - var(--ins,0px) - 525px - 240px*(var(--tz,1) - 1)),340px)}
+@supports (height:100svh){#game.brief.lvn #cv{height:clamp(150px,calc(100svh - var(--ins,0px) - 525px - 240px*(var(--tz,1) - 1)),340px)}}
 .opt .x7{gap:4px}.opt .x7 .chip{font-size:12.5px;letter-spacing:-.03em}
 .entry{position:sticky;bottom:0;z-index:4;display:grid;gap:8px;margin:0 -16px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -10px 18px -12px rgba(0,0,0,.25)}
 .entry .big{min-height:52px}
@@ -784,7 +784,6 @@ textarea{width:100%;min-height:150px;font:15px/1.5 var(--tx);color:var(--ink);ba
 .adv.img.sm{min-height:96px}
 #webAd{margin:150px 16px 0;text-align:center}
 #webAd .adlab2{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px}
-body.has-banner #lobby{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 body.noscroll{overflow:hidden}
 /* attendance stamp */
 .week div{position:relative;overflow:hidden}
@@ -997,6 +996,26 @@ body.noscroll{overflow:hidden}
  window.adConfig({preloadAdBreaks:'on',sound:'on'});})();
 </script>
 <!--@/pub-->
+<!--@app-->
+<script src="app-config.js"></script>
+<style>
+/* 앱(html.app)에서만: 화면이 노치 뒤와 홈 막대 아래까지 차지해서 그 자리를 비워 둬요. --sat 위, --sab 아래, --ban 로비 배너 높이 */
+.app{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--ins:calc(var(--sat) + var(--sab))}
+.app body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.app input,.app textarea{-webkit-user-select:auto;user-select:auto}
+.app #shareImg{-webkit-touch-callout:default}   /* 길게 눌러 사진에 저장 */
+.app body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sat);background:var(--top);transition:background .25s;z-index:30}   /* 내용이 시계·배터리 글자 밑으로 비치지 않게 */
+.app #top{border-top:var(--sat) solid transparent}
+.app #lobby{padding-bottom:calc(24px + var(--sab))}
+.app #toasts{top:calc(10px + var(--sat))}
+.app #modal{padding-top:calc(16px + var(--sat))}
+.app .sheet{max-height:min(92vh,calc(100vh - 16px - var(--sat)));padding-bottom:calc(22px + var(--sab))}
+.tgm{display:flex;flex-wrap:wrap;gap:8px;padding:10px 2px 12px;border-bottom:1px solid var(--line)}
+.appv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:14px 2px 0;font-size:13px;color:var(--ink2)}.appv a{color:inherit;text-underline-offset:3px}
+.app body.has-banner #lobby{padding-bottom:calc(var(--ban,0px) + var(--sab) + 24px)}
+.app body.has-banner::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--ban,0px) + var(--sab) + 6px);background:var(--paper);border-top:1px solid var(--line);z-index:5}   /* 배너 뒤판: 배너와 홈 막대 사이로 로비가 비치지 않게 */
+</style>
+<!--@/app-->
 <script>
 {
 'use strict';
@@ -1006,7 +1025,7 @@ const SCEN=__SCEN__,SCALL=SCEN.slice();   // SCALL: 시나리오 전체(시세�
 const relScen=x=>!x.add||(+x.add<=ST_FRZ&&todayKey()>=+x.add)||RC.seen.has(x.id)||!!(S.st.seen&&S.st.seen[x.id]),newScen=t=>{const sc=dailyScen(t);return !!(sc&&sc.add&&+sc.add===(t||todayKey()))};   // 새 차트는 오늘의 차트로 처음 나온 날부터 다른 곳에도 나와요
 /* ---------- 정산 규칙·오늘의 차트 고르기 (src/settle.js, 순위표 서버와 같은 코드) ---------- */
 __SETTLE__
-const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB?DB+'/':'')+p;
+const DB=String(window.GUKJANG_DATA_BASE||'').replace(/\/+$/,''),durl=p=>(DB&&!DLOC?DB+'/':'')+p;let DLOC=false;   // DLOC: 앱에 들어 있는 시세가 사이트와 같은 날짜거나 사이트에 못 닿으면 앱 안의 파일을 써요
 let MAN={asof:'',rule:{days:20,top:200,start:'',end:'',minHistory:130},schedule:'거래일 다음 날 오후 2시쯤'};const vq=()=>MAN.asof?'?v='+MAN.asof:'';
 const H=40,P=20,AFTER=40,SEED=10000000,FEE=0.001,FUND=0.005,MINM=100000;
 const SIZES=[0.1,0.25,0.5,1],LEVS=[1,2,3,5,10,20],LEVX=50,DLEV=5;   // DLEV: 오늘의 차트는 5배까지(순위표가 배율 싸움이 되지 않게, 서버도 같은 규칙)
@@ -1311,6 +1330,7 @@ function antMood(el,m){el.innerHTML=antSVG({mood:m,clipTop:el.id==='antL'?LOBCLI
 function toast(t,c=''){const box=$('#toasts');while(box.children.length>=2)box.firstChild.remove();const d=document.createElement('div');d.className='toast '+c;d.textContent=t;box.append(d);setTimeout(()=>d.remove(),2500)}
 let mOpen=false,mClose=null,mLock=false;   // mLock: 바깥(어두운 곳)을 눌러도 안 닫히고 X로만 닫는 창(튜토리얼 뒤 첫 계정 연동 창)
 function modal(html,onClose,o){{const t=$('#achT');if(t)t.textContent=''}mLock=!!(o&&o.lock);$('#sheet').innerHTML=`<button class="x" data-close aria-label="닫기">×</button>`+html;$('#sheet').style.minHeight='';$('#modal').hidden=false;mOpen=true;mClose=onClose||null;$('#sheet').scrollTop=0}
+function modalDrop(){$('#modal').hidden=true;mOpen=mLock=false;mClose=null}   // 닫을 때 할 일(mClose)은 하지 않고 창만 치워요(다른 창으로 바꿀 때와 같게)
 function closeModal(){if(!mOpen)return;$('#modal').hidden=true;mOpen=false;mLock=false;const f=mClose;mClose=null;if(f)f()}
 $('#modal').addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeModal();return}if(e.target.id!=='modal')return;
  if(!mLock){closeModal();return}const x=$('#sheet .x');if(x){x.classList.remove('nudge');void x.offsetWidth;x.classList.add('nudge')}});   // 잠긴 창: 바깥을 누르면 닫는 X를 콕 집어 보여요
@@ -1355,8 +1375,13 @@ function openSponsor(sp,place){adLog(sp,'c',place);if(!sp.url)return;if(/^mailto
 /* 환경 */
 const CAPN=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PLAT=CAPN&&window.Capacitor.getPlatform?window.Capacitor.getPlatform():'web';
-if(CAPN)document.querySelectorAll('.sitenav a,#btIntro a').forEach(a=>{const h=a.getAttribute('href')||'';if(!/^(https?:|mailto:|#)/.test(h))a.href='https://gukjang.net/'+h});   // 앱 안에는 글 페이지가 없어서 사이트로 열어요
-const siteNav=()=>{const n=$('#lobby .sitenav');return n?`<nav class="sitenav mnav" aria-label="국장생존기 안내">${n.innerHTML}</nav>`:''};
+const GJN=CAPN&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GJNative||null;   // 앱에만 있는 기능(app/ios/App/App/GJNative.swift): 로그인 창, 진동, 알림, 글 페이지
+const SITE='https://gukjang.net/',PAGES=[['guide/','게임 방법'],['learn/','국장 교실'],['glossary/','용어 사전'],['faq/','자주 묻는 질문'],['about/','소개'],['privacy.html','개인정보처리방침']];
+const siteNav=()=>{const n=$('#lobby .sitenav'),h=n?n.innerHTML:CAPN?PAGES.map(([p,t])=>`<a href="${SITE+p}" target="_blank" rel="noopener">${t}</a>`).join(''):'';return h?`<nav class="sitenav mnav" aria-label="국장생존기 안내">${h}</nav>`:''};
+if(GJN)document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(!a||!/^https:/.test(a.href))return;e.preventDefault();GJN.page({url:a.href}).catch(()=>{})},true);   // 앱 안에는 글 페이지가 없어서 앱 안의 사파리 창으로 열어요
+/* 진동: 앱은 아이폰의 촉각 진동(메뉴 > 설정에서 끌 수 있어요), 웹은 되는 브라우저(안드로이드)에서 ms만큼. ms가 없으면 앱에서만 */
+function buzz(k,ms){try{if(GJN){if(S.set.hap!==false)GJN.haptic({k}).catch(()=>{})}else if(ms&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+const safeIns=()=>{if(!CAPN)return{t:0,b:0};const c=getComputedStyle($('#top'));return{t:parseFloat(c.borderTopWidth)||0,b:Math.max(0,(parseFloat(getComputedStyle($('#lobby')).paddingBottom)||0)-24-(BANH||0))}};   // 앱: 노치와 홈 막대 높이(CSS의 --sat, --sab)
 /* ---------- 운영 통계: 하루 횟수만 모아 순위표 서버(app-config.js report)로 보내요. 기기 번호, 이름, 연락처, 위치 같은 건 보내지 않고,
    그날 첫 보고에만 '지난 방문에서 며칠 만인지'를 붙여요(다음 날 다시 온 비율을 기기 번호 없이 세려고) ---------- */
 const OPK='gukjang-ops';
@@ -1390,19 +1415,28 @@ function updGo(back){if(!UPD||EPR||NOSAVE===2)return;if((AUTHRET||UNRET)&&Date.n
 window.addEventListener('online',()=>{if(SL.length)rkFlush(1)});   // 인터넷이 다시 연결되면 순위표 보낼 목록부터 보내요
 addEventListener('pagehide',opFlush);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.keys(OP.c).length)opFlush()},180000);
-let ADMOB=null,ADMOB_OK=false,ADMOB_TRIED=false;
+let ADMOB=null,ADMOB_OK=false,ADMOB_P=null,ADMOB_NO=0;   // ADMOB_P: 준비하는 중, ADMOB_NO: 준비에 실패하면 이때까지 다시 안 해요
 function admob(){if(!CAPN)return null;if(ADMOB)return ADMOB;try{ADMOB=(window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob)||window.Capacitor.registerPlugin('AdMob')}catch(e){ADMOB=null}return ADMOB}
-function unit(kind){const p=PLAT==='android'?'android':'ios',own=(AD.app[p]||{})[kind];return own||(AD.test?DEMO_UNITS[p][kind]:'')}
+function unit(kind){const p=PLAT==='android'?'android':'ios',own=(AD.app[p]||{})[kind];return AD.test?DEMO_UNITS[p][kind]:own||''}   // 시험용 빌드는 진짜 번호를 적어 뒀어도 늘 구글 시험 광고(내가 내 광고를 누르면 계정이 막혀요)
 const useH5=()=>!CAPN&&AD.mode!=='house'&&!!AD.web.client&&AD.web.h5&&typeof window.adBreak==='function';
-const useAdmob=()=>CAPN&&AD.mode!=='house'&&!!admob();
+const useAdmob=()=>CAPN&&AD.mode!=='house'&&!APPC.adOff&&!!admob();
 const rwAd=()=>useAdmob()||useH5()||HOUSE.some(x=>!x.self);   // 보상 대기 화면에 실제 광고가 나가는지 (아니면 게임 소식 5초)
 const rwPre=()=>rwAd()?'광고 보고 ':'';
-async function admobInit(){if(ADMOB_TRIED||!useAdmob())return ADMOB_OK;ADMOB_TRIED=true;const A=admob();
- try{let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
-  if(!ci.canRequestAds){ADMOB_OK=false;return false}
-  if(PLAT==='ios'){try{const tr=await A.trackingAuthorizationStatus();if(tr&&tr.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}}
-  await A.initialize({initializeForTesting:!!AD.test});ADMOB_OK=true}catch(e){ADMOB_OK=false}
- return ADMOB_OK}
+const APPC={adOff:false};   // 사이트의 app.json으로 바꿀 수 있는 앱 설정(앱을 새로 심사받지 않고 광고를 끌 수 있게)
+const EUTZ=(()=>{try{return /^(Europe|Atlantic)\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')}catch(e){return false}})();   // 유럽: 구글 동의 창이 먼저예요
+const adOpen=()=>ADMOB_OK||(S.st.played|0)>=3;   // 광고 준비(추적 허락 창)는 세 판을 해 본 뒤 로비에서, 그전엔 광고 보상을 처음 눌렀을 때만
+/* 애드몹 켜기: 추적 허락을 먼저 묻고(허락하지 않아도 광고와 보상은 똑같아요) SDK를 켜요. 한 번만, 실패하면 1분 뒤에 다시 */
+function admobInit(){if(ADMOB_OK)return Promise.resolve(true);if(!useAdmob()||Date.now()<ADMOB_NO)return Promise.resolve(false);if(ADMOB_P)return ADMOB_P;const A=admob();
+ return ADMOB_P=(async()=>{try{
+   if(EUTZ){let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();if(!ci.canRequestAds)return false}
+   if(PLAT==='ios'){try{const t=await A.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}}
+   await A.initialize({initializeForTesting:!!AD.test,maxAdContentRating:'Teen'});return true}catch(e){return false}})()
+  .then(ok=>{ADMOB_P=null;ADMOB_OK=ok;if(ok)adWarm();else{ADMOB_NO=Date.now()+60e3;ops('n:ad:off')}return ok})}
+/* 미리 받아 두기: 구글 광고는 받은 지 한 시간이 지나면 못 써서 50분까지만 다시 써요 */
+const ADK={rewarded:{p:null,t:0},interstitial:{p:null,t:0}},AD50=50*60e3,adReady=k=>ADK[k].t>0&&Date.now()-ADK[k].t<AD50,adUsed=k=>{ADK[k].p=null;ADK[k].t=0};
+function adLoad(k){const h=ADK[k],A=admob(),q={adId:unit(k)};if(h.p&&(!h.t||adReady(k)))return h.p;h.t=0;
+ const p=h.p=(k==='rewarded'?A.prepareRewardVideoAd(q):A.prepareInterstitial(q)).then(()=>{if(h.p===p)h.t=Date.now()},e=>{if(h.p===p)h.p=null;throw e});return p}
+function adWarm(){if(!ADMOB_OK||!useAdmob())return;adLoad('rewarded').catch(()=>{});if((S.rounds.since|0)>=3)adLoad('interstitial').catch(()=>{})}
 function provider(kind){if(useAdmob())return 'AdMob';if(useH5()&&(kind==='rw'||kind==='it'))return 'AdSense H5 게임 광고';return '하우스(직판)'}
 
 /* 하우스 광고 그림 */
@@ -1437,15 +1471,20 @@ function h5Reward(label,onReward,onSkip,place){let shown=false,offered=false,don
   beforeReward:(showAdFn)=>{if(gone)return;offered=true;clearTimeout(fallback);const b=$('#h5go'),t=$('#h5st');if(!b)return;t.textContent='광고 준비 완료. 끝까지 보면 보상 지급.';b.disabled=false;b.onclick=()=>{shown=true;closeModal();showAdFn()}},
   adDismissed:()=>{if(done)return;done=true;ops('n:rs:h5:'+place);onSkip&&onSkip()},adViewed:()=>{if(done)return;done=true;ops('n:rv:h5:'+place);adCount('rw');onReward()},
   adBreakDone:()=>{if(!offered)toHouse()}})}catch(e){toHouse()}}
-async function admobReward(label,onReward,onSkip,place){const A=admob();let got=false,fin=false,hs=[];
- const end=(ok)=>{if(fin)return;fin=true;hs.forEach(h=>{try{h.remove()}catch(e){}});muteAll(false);if(ok){ops('n:rv:admob:'+place);adCount('rw');onReward()}else{ops('n:rs:admob:'+place);if(onSkip)onSkip()}};
- try{if(!await admobInit())throw new Error('admob off');
+/* 애드몹 보상형: 받아 둔 광고가 있으면 바로, 없으면 9초까지 기다려요. 끝내 못 받으면 게임 소식 5초로 대신해요(보상은 같아요) */
+async function admobReward(label,onReward,onSkip,place){const A=admob(),hs=[];let got=false,shown=false,fin=false,wait=false,tm=0;
+ const clean=()=>{clearTimeout(tm);hs.splice(0).forEach(h=>{try{h.remove()}catch(e){}});muteAll(false)},unwait=()=>{if(wait){wait=false;closeModal()}};
+ const end=()=>{if(fin)return;fin=true;clean();if(shown)adUsed('rewarded');setTimeout(adWarm,1500);if(got){ops('n:rv:admob:'+place);adCount('rw');onReward()}else{ops('n:rs:admob:'+place);if(onSkip)onSkip()}};
+ const house=()=>{if(fin||shown)return;fin=true;clean();unwait();ops('n:rf:admob:'+place);houseReward(label,onReward,onSkip,place)};
+ if(!adReady('rewarded')){wait=true;modal(`<h2>광고 보고 보상 받기</h2><p>${esc(label)}</p><p class="sm" role="status">광고 불러오는 중…</p><div class="mrow"><button class="link" data-close>그만두기</button></div>`,()=>{if(!wait)return;wait=false;end()})}   // 그만두기
+ else modalDrop();
+ try{if(!await admobInit()){house();return}
+  tm=setTimeout(house,9000);await adLoad('rewarded');if(fin)return;clearTimeout(tm);unwait();
+  hs.push(await A.addListener('onRewardedVideoAdShowed',()=>{shown=true}));
   hs.push(await A.addListener('onRewardedVideoAdReward',()=>{got=true}));
-  hs.push(await A.addListener('onRewardedVideoAdDismissed',()=>setTimeout(()=>end(got),150)));
-  hs.push(await A.addListener('onRewardedVideoAdFailedToShow',()=>end(false)));
-  await A.prepareRewardVideoAd({adId:unit('rewarded'),isTesting:!!AD.test});muteAll(true);setTimeout(()=>end(got),90000);
-  const item=await A.showRewardVideoAd();if(item&&item.amount!=null){got=true;end(true)}}
- catch(e){if(!fin){fin=true;hs.forEach(h=>{try{h.remove()}catch(x){}});muteAll(false);houseReward(label,onReward,onSkip,place)}}}
+  hs.push(await A.addListener('onRewardedVideoAdDismissed',()=>setTimeout(end,150)));
+  if(fin)return;muteAll(true);tm=setTimeout(end,180e3);await A.showRewardVideoAd({adId:unit('rewarded')});shown=got=true}   // 여기까지 오면 보상은 정해졌고, 광고 창을 닫을 때 줘요
+ catch(e){if(fin)return;if(e&&e.code==='REWARDED_AD_CANCELLED'){shown=true;setTimeout(end,150);return}adUsed('rewarded');if(shown)end();else house()}}
 
 /* 전면 */
 function interstitial(next){adCount('it');if(useAdmob())return admobInter(next);if(useH5())return h5Inter(next);houseInter(next)}
@@ -1456,16 +1495,31 @@ function houseInter(next){const sp=houseFor('interstitial');if(!sp){ops('n:it:no
  $('#itOk').onclick=()=>closeModal()}
 function h5Inter(next){let started=false,done=false;const go=()=>{if(done)return;done=true;muteAll(false);next()};
  try{window.adBreak({type:'next',name:'round_end',beforeAd:()=>{started=true;ops('n:it:h5:next');muteAll(true)},afterAd:()=>muteAll(false),adBreakDone:go});setTimeout(()=>{if(!started)go()},2500)}catch(e){go()}}
-async function admobInter(next){const A=admob();let fin=false,hs=[];const go=()=>{if(fin)return;fin=true;hs.forEach(h=>{try{h.remove()}catch(e){}});muteAll(false);next()};
- try{if(!await admobInit())throw new Error('admob off');hs.push(await A.addListener('interstitialAdDismissed',()=>{ops('n:it:admob:next');go()}));hs.push(await A.addListener('interstitialAdFailedToShow',go));
-  await A.prepareInterstitial({adId:unit('interstitial'),isTesting:!!AD.test});muteAll(true);setTimeout(go,60000);await A.showInterstitial()}catch(e){go()}}
-function maybeInterstitial(next){const r=S.rounds;if(R&&R.mode==='tut'){next();return}if(r.since>=5&&!r.liq){r.since=0;save();interstitial(next)}else next()}
+async function admobInter(next){const A=admob(),hs=[];let fin=false,tm=0;const go=()=>{if(fin)return;fin=true;clearTimeout(tm);hs.splice(0).forEach(h=>{try{h.remove()}catch(e){}});muteAll(false);adUsed('interstitial');next()};
+ try{hs.push(await A.addListener('interstitialAdDismissed',go));hs.push(await A.addListener('interstitialAdFailedToShow',go));
+  muteAll(true);tm=setTimeout(go,120e3);await A.showInterstitial({adId:unit('interstitial')});ops('n:it:admob:next')}catch(e){go()}}
+function maybeInterstitial(next){const r=S.rounds;if(R&&R.mode==='tut'){next();return}
+ if(useAdmob()&&(r.since>=5&&!adReady('interstitial')||!adOpen())){adWarm();next();return}   // 앱: 받아 둔 광고가 없으면 기다리게 하지 않고 다음 판 뒤로 미뤄요
+ if(r.since>=5&&!r.liq){r.since=0;save();interstitial(next)}else{adWarm();next()}}
 let MUTED=false;function muteAll(on){MUTED=on;try{if(AC){on?AC.suspend():AC.resume()}}catch(e){}}
 
-/* 배너 (로비) */
-let BAN=false,BAN_SHOWN=false;
-async function bannerOn(){if(!useAdmob()||!AD.app.banner)return;try{if(!await admobInit())return;const A=admob();if(!BAN){await A.showBanner({adId:unit('banner'),adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:!!AD.test});BAN=true}else await A.resumeBanner();BAN_SHOWN=true;document.body.classList.add('has-banner')}catch(e){}}
-async function bannerOff(){if(!BAN_SHOWN)return;BAN_SHOWN=false;document.body.classList.remove('has-banner');try{await admob().hideBanner()}catch(e){}}
+/* 배너 (앱 로비): 로비가 보이고 그 위에 다른 창이 없을 때만. 창이 뜨면 바로 숨기고, 닫히면 0.7초 뒤에 다시 보여 줘요(창이 이어서 뜰 때 깜빡이지 않게).
+   배너는 웹 화면 위에 iOS가 따로 얹는 칸이라, 높이를 받아서 로비 아래를 그만큼 비워요(--ban) */
+let BAN=0,BANT=0,BANH=0,BANR=0,BANN=0,BANQ=Promise.resolve();   // BAN: 0 아직 없음, 1 보임, 2 숨김. BANR: 받아만 둔 배너의 시각. BANN: 실패하면 이때까지 다시 안 불러요
+const banFail=()=>{BAN=BANR=0;BANN=Date.now()+60e3;banH(0);banSync()};
+const banWant=()=>useAdmob()&&AD.app.banner&&adOpen()&&!TUT.on&&!$('#lobby').hidden&&['boot','modal','story','coach'].every(x=>$('#'+x).hidden);
+function banH(h){BANH=h>0?Math.ceil(h/((window.FIT&&FIT.k)||1)):0;document.documentElement.style.setProperty('--ban',BANH+'px');document.body.classList.toggle('has-banner',BANH>0)}
+function banSync(){if(!CAPN)return;clearTimeout(BANT);if(banWant()){if(BAN!==1)BANT=setTimeout(banRun,Math.max(700,BANN-Date.now()))}else if(BAN===1){BAN=2;banH(0);BANQ=BANQ.then(()=>admob().hideBanner()).catch(()=>{})}}
+function banRun(){BANQ=BANQ.then(async()=>{if(!banWant()||BAN===1)return;const A=admob(),q={adId:unit('banner'),adSize:'ADAPTIVE_BANNER'};
+  try{if(!await admobInit()){banFail();return}await banEv();
+   if(BAN===0){if(Date.now()-BANR>AD50){await A.prepareBanner(q);BANR=Date.now()}if(!banWant())return;BAN=1;BANR=0;await A.showBanner(Object.assign({position:'BOTTOM_CENTER',margin:0},q))}   // 다 받은 뒤에 얹어요. 받는 사이 판을 시작했으면 안 얹어요
+   else{BAN=1;await A.resumeBanner()}
+   if(!banWant())banSync()}
+  catch(e){banFail()}})}
+let BANE=0;async function banEv(){if(BANE)return;BANE=1;const A=admob();
+ await A.addListener('bannerAdSizeChanged',x=>{if(BAN===1)banH(x&&x.height)});
+ await A.addListener('bannerAdFailedToLoad',()=>{if(BAN)banFail()})}   // 새 광고로 바꾸다 실패하면 플러그인이 배너를 떼요
+if(CAPN){const o=new MutationObserver(()=>banSync());['boot','modal','story','coach','lobby'].forEach(x=>o.observe($('#'+x),{attributes:true,attributeFilter:['hidden']}))}
 let WEBAD=false;
 function webDisplay(){const box=$('#webAd');if(!box||WEBAD||CAPN||AD.mode==='house')return;
  if(AD.web.client&&AD.web.displaySlot){WEBAD=true;box.hidden=false;box.querySelector('.slot').innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${esc(AD.web.client)}" data-ad-slot="${esc(AD.web.displaySlot)}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}return}
@@ -1483,7 +1537,7 @@ function rewardFX(amount,from,opt){opt=opt||{};const tier=rewardTier(amount);
  const em=opt.emoji||sets[tier],n=opt.n||[6,10,14,20][tier];
  if(!opt.noPop)popFx(opt.big||em[0],'+'+man(amount),opt.sub||'');
  sfx.coins(Math.min(14,n));if(tier>=2)setTimeout(()=>sfx.register(),180);if(tier>=3)setTimeout(()=>sfx.win(),420);
- try{navigator.vibrate&&navigator.vibrate(tier>=3?[30,40,30,40,60]:[25])}catch(e){}
+ buzz(tier>=2?'win':'light',tier>=3?[30,40,30,40,60]:[25]);
  const old=S.bal-amount;countUp(old,S.bal,1000+n*25);
  if(RM())return;
  const r=from&&from.getBoundingClientRect?from.getBoundingClientRect():{left:innerWidth/2-20,top:innerHeight*.45,width:40,height:40};
@@ -1495,7 +1549,7 @@ function rewardFX(amount,from,opt){opt=opt||{};const tier=rewardTier(amount);
   a.onfinish=()=>{p.remove();if(i%3===0)beep(2200+Math.random()*400,.03,'square',.012)}}}
 
 /* ---------- screens ---------- */
-function show(id){for(const s of ['lobby','game','result'])$('#'+s).hidden=s!==id;if(id!=='game')IDX=null;if(id!=='result'){const t=$('#achT');if(t)t.textContent=''}document.body.classList.toggle('ingame',id==='game');window.scrollTo(0,0);if(id==='lobby')lobby();else{stopBoard();bannerOff();liveOff()}}
+function show(id){for(const s of ['lobby','game','result'])$('#'+s).hidden=s!==id;if(id!=='game')IDX=null;if(id!=='result'){const t=$('#achT');if(t)t.textContent=''}document.body.classList.toggle('ingame',id==='game');window.scrollTo(0,0);if(id==='lobby')lobby();else{stopBoard();liveOff()}}
 function balTxt(t){const el=$('#bal');el.textContent=t;el.style.fontSize=t.length>19?'16px':t.length>16?'19px':''}
 function topBar(){CU++;balTxt(man(S.bal));$('#dn b').textContent=(S.att.streak||0)+'일';const ic=$('#bSnd');ic.querySelectorAll('.w').forEach(p=>p.hidden=!S.set.snd);ic.querySelector('.x').hidden=S.set.snd}
 $('#bSnd').onclick=()=>{S.set.snd=!S.set.snd;save();topBar();if(S.set.snd)sfx.coin()};
@@ -1524,7 +1578,7 @@ let LDAY=0;function lobby(){if(RSTP&&rstApply())return;roll();seaRoll();seaClaim
  const mood=S.bal<GRANTLINE?'s':(S.hist[0]&&S.hist[0].roi>0)?'h':'n';antMood(hold,mood);
  $('#say').textContent=S.bal<GRANTLINE?(S.grant.n<GRANTMAX?'계좌가… 텅 비었어. 지원금 받고 다시 해 보자.':brokeActs().length?'계좌가… 텅 비었어. 오늘 남은 보상부터 챙기자.':'오늘은 여기까지. 내일 0시에 지원금이 다시 나와.'):!S.att.streak?'국장에서 살아남는 법, 1분이면 배워.':pick(['오늘도 살아남자.','레버리지는 적당히, 알지?','지라시는 거르고 차트만 봐.','물타기 전에 한 번만 더 생각해.','오늘의 차트부터 풀고 가자.','존버 선배가 그러는데, 살아남는 게 먼저래.',...((CHARS[S.eq.char]||{}).say||[]),...((CHARS[S.eq.char]||{}).say||[])]);
  {const cg=(MAN.sources||[]).find(x=>x.id==='coingecko'),f=$('#fine');f.hidden=!cg;f.innerHTML=cg?`<a href="${esc(cg.url)}" target="_blank" rel="noopener">${esc(cg.text)}</a>`:''}   // 게임 소개와 시세 구성은 메뉴 > 데이터에 있어요
- goalUI();ttlUI();startBoard();ticker();tv();adCount('ig');bannerOn();webDisplay();liveOn();acctLobby();sdPend();frPend()}
+ goalUI();ttlUI();startBoard();ticker();tv();adCount('ig');banSync();webDisplay();liveOn();acctLobby();sdPend();frPend();remSync()}
 function gateUI(){const sh=shopOn(),ip=ipoOn(),an=S.intro.ann;$('#bShop').classList.toggle('lk',!sh);$('#bIpo').classList.toggle('lk',!ip);$('#bShop').setAttribute('aria-label',sh?'상점':'상점 (잠김, '+lockMsg('shop')+')');$('#bIpo').setAttribute('aria-label',ip?'공모주':'공모주 (잠김, 내일부터 열림)');lobbyQuiet();
  if(!newbie())return;const say=[];if(sh&&!an.shop){an.shop=1;$('#bShop').classList.add('nw');say.push('상점 오픈! 개미 캐릭터·스킨·장식을 살 수 있음')}if(ip&&!an.ipo){an.ipo=1;$('#bIpo').classList.add('nw');say.push('공모주 청약 오픈! 하루 한 번 무료')}
  if(say.length){save();say.forEach((t,i)=>setTimeout(()=>toast(t,'r'),700+i*2700))}}
@@ -1619,7 +1673,7 @@ const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.k&
  maskOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.mask===1&&x.k&&Number.isInteger(x.ke)&&x.ke>=H&&x.k.n===x.ke&&Number.isInteger(x.cy));   // 가린 차트(12/25부터 순위표가 열린 날): 진입 앞만, 이름·날짜 없이
 async function dailyPin(day){const c=DPIN[day];if(c&&(c.j&&!c.j.mask||Date.now()-c.at<(c.j?60e3:5e3)))return c.j;let j=null,api='';try{api=RKAPI}catch(e){}   // 가린 차트는 1분만 기억해요(새벽 3시에 어제 순위표가 닫히면 진짜 차트를 받아요)
  if(api)try{const r=await fetch(api+'/v1/pin?day='+day);if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin;else if(x&&x.ok&&maskOk(x.mask,day))j=x.mask}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}
- if(!j&&day<=ST_FRZ)try{const r=await fetch(durl('daily/'+day+'.json'));if(r.ok){const x=await r.json();if(pinOk(x,day))j=x}}catch(e){}   // 12/24까지만: 서버에 못 닿으면 사이트의 공개 파일
+ if(!j&&day<=ST_FRZ)try{const r=await fetch((DB?DB+'/':'')+'daily/'+day+'.json');if(r.ok){const x=await r.json();if(pinOk(x,day))j=x}}catch(e){}   // 12/24까지만: 서버에 못 닿으면 사이트의 공개 파일
  if(j&&j.mask){if(!SER[pinId(day)])try{SER[pinId(day)]=maskSer(j)}catch(e){j=null}}   // 진짜 차트가 이미 있으면(진입한 뒤) 그대로 둬요
  else if(j)j=pinSer(j,day);
  DPIN[day]={j,at:Date.now()};return j}
@@ -1784,7 +1838,7 @@ function anModal(a){if(!a||a.v!==2){a=analyze();if(!a){toast('분석 결과를 �
 $('#bEnter').onclick=async()=>{if(!R||R.phase!=='brief'||!R.dir||R.ebusy)return;if(Math.floor(avail()*R.size)<MINM)return;
  if(R.mk){const w=await entFirst(R.dir,R.lev);if(!w)return;if(w==='watch'){watchGo();return}}
  enterGo()};
-function enterGo(){const av=avail(),m0=Math.floor(av*R.size);if(m0<MINM){toast(`이미 ${R.dir>0?'롱':'숏'} ${R.lev}배로 진입한 판. 건 돈을 10만 원 이상으로 올리고 다시 누르기`,'n');briefUI();return}
+function enterGo(){const av=avail(),m0=Math.floor(av*R.size);if(m0<MINM){toast(`이미 ${R.dir>0?'롱':'숏'} ${R.lev}배로 진입한 판. 건 돈을 10만 원 이상으로 올리고 다시 누르기`,'n');briefUI();return}buzz('medium');
  const s=R.s,p0=s.o[R.e],N0=m0*R.lev;Object.assign(R,{m0,N0,fills:[{p:p0,n:N0}],fees:N0*FEE+(R.lev>10?m0*FUND:0),phase:'play'});
  if(R.mode!=='tut'&&!R.srv){R.sl=S.last.sl??null;R.tp=S.last.tp??null;if(R.sl!=null)R.log.push({k:-1,t:1,a:'sl',v:R.sl});if(R.tp!=null)R.log.push({k:-1,t:1,a:'tp',v:R.tp})}   // 손절·익절 선은 지난번 값으로 시작(판 하루치씩은 진입할 때 서버에 적은 선)
  sfx.coin();playUI();startAnim();openSet()}
@@ -1920,10 +1974,10 @@ function endCandle(i){const s=R.s,ch=chg(s,i),quiet=R.out||R.liq||R.fast;if(!R.f
  const th={crypto:[.1,'코인판 '],fx:[.015,'환율 '],cmdty:[.08,'유가 '],etf:[.04,(s.label||'원자재')+' '],index:[.03,'지수 '],future:[.03,'지수 ']}[s.kind];if(th&&Math.abs(ch)>=th[0]){msg.push(th[1]+(ch>0?'급등 ':'급락 ')+pct(ch));col=ch>0?'r':'b'}
  if(s.v[i]>0&&v20>0&&s.v[i]>=v20*4&&!isHalt(s,i))msg.push('거래량 평소의 '+fi(s.v[i]/v20)+'배');
  if(msg.length)toast(msg.join(', '),col)}
-function liquidate(p,lk,gl){try{if(!R.fast&&navigator.vibrate)navigator.vibrate([90,50,160])}catch(e){}R.liq=true;R.pend=false;R.exK=R.k;R.exP=p;R.liqLock=!!lk;R.gapLine=gl||0;R.blocked=false;if(!R.fast){sfx.boom();banner('강제청산','증거금이 전부 사라짐','k',1500)}btnState()}
+function liquidate(p,lk,gl){if(!R.fast)buzz('lose',[90,50,160]);R.liq=true;R.pend=false;R.exK=R.k;R.exP=p;R.liqLock=!!lk;R.gapLine=gl||0;R.blocked=false;if(!R.fast){sfx.boom();banner('강제청산','증거금이 전부 사라짐','k',1500)}btnState()}
 function exitNow(){if(!open())return;if(R.blocked){if(!R.pend){R.pend=true;sfx.tick(false);toast('예약 정리 걸어 둠. 거래가 풀리는 순간 정리','n')}btnState();return}
  R.out=true;R.pend=false;R.exK=ck();R.exP=R.p;if(!R.fast){sfx.coin();toast('정리 완료: '+sgnWon(eq(R.p)-R.m0-R.mAdd))}btnState()}
-$('#pExit').onclick=()=>{if(srvQ(()=>$('#pExit').onclick()))return;if(ck()<0)return;if(open()&&!R.pend)lg('x');exitNow()};
+$('#pExit').onclick=()=>{if(srvQ(()=>$('#pExit').onclick()))return;if(ck()<0)return;if(open()&&!R.pend){lg('x');buzz('light')}exitNow()};
 $('#pHalf').onclick=()=>{if(srvQ(()=>$('#pHalf').onclick()))return;if(!open()||ck()<0||R.used.half||R.blocked)return;const e0=eq(R.p);lg('h');R.cash+=e0*.5;R.mcut+=M()*.5;for(const f of R.fills)f.n*=.5;R.used.half=true;R.halfP=R.p;sfx.coin();toast('절반 정리: '+man(e0*.5)+' 확정 (손익 '+sgnWon(e0*.5-(R.m0+R.mAdd)*.5)+')');btnState()};
 const SLV=[null,-.2,-.5,-.8],TPV=[null,.3,1,3];   // 손절·익절 선: 판 전체 수익률(건 돈 기준)
 function cycLine(kind){if(!open())return;const L=kind==='sl'?SLV:TPV,cur=R[kind],r=roiNow();let j=L.indexOf(cur);for(let n=0;n<L.length;n++){j=(j+1)%L.length;const v=L[j];if(v==null||(kind==='sl'?v<r:v>r))break}   // 이미 넘은 선은 건너뛰어요
@@ -2775,7 +2829,7 @@ function nowKinds(){const has=k=>SL.some(s=>k.includes(s.kind));return ['국내 
 function asofOthers(){const by=MAN.asofBy||{},nm={USDKRW:'원/달러',DCOILWTICO:'WTI',BTCUSDT:'비트코인',KPI200:'코스피200'};const t=Object.keys(by).filter(k=>nm[k]&&k!=='KPI200').map(k=>`${nm[k]} ${ds(by[k])}`);return t.length?`다른 상품은 ${t.join(', ')}까지. `:''}
 function srcHTML(){const L=MAN.sources.map(x=>`<li><b>${esc(x.label)}</b>: ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.text)}</a>`:esc(x.text)}</li>`).join('');
  const lc=MAN.license&&MAN.license.checked?` 국내 시세의 이용허락범위는 ${ds(MAN.license.checked)}에 확인했다.${MAN.license.type?` ${esc(MAN.license.type)}이다.`:''}`:'';
- const dl=MAN.dataLicense?` 이 게임의 시세 파일은 위 공공데이터를 가공한 것이라 원 저작물과 같은 조건으로 공개한다. 조건은 출처 표시와 동일조건 변경허락. <a href="${esc(durl(MAN.dataLicense))}" target="_blank" rel="noopener">시세 파일 이용 조건</a>`:'';
+ const dl=MAN.dataLicense?` 이 게임의 시세 파일은 위 공공데이터를 가공한 것이라 원 저작물과 같은 조건으로 공개한다. 조건은 출처 표시와 동일조건 변경허락. <a href="${esc((DB?DB+'/':'')+MAN.dataLicense)}" target="_blank" rel="noopener">시세 파일 이용 조건</a>`:'';
  return `<h4 class="dh">출처</h4><ul class="srcs">${L}</ul><p class="sm">정식 이용 허락을 받은 데이터만 쓴다.${lc}${SER.USDKRW?' 원/달러는 시가, 고가, 저가, 종가가 다 있다.':''}${dl}</p>${(cg=>cg?`<p class="sm"><a href="${esc(cg.url)}" target="_blank" rel="noopener">${esc(cg.text)}</a></p>`:'')(MAN.sources.find(x=>x.id==='coingecko'))}`}
 function dataRows(){const q=DQ.trim().toLowerCase();let L=META_LIST.filter(m=>DTAB==='all'||(DTAB==='etc'?m.kind!=='stock':m.kind==='stock'&&m.mkt===DTAB));
  if(q)L=L.filter(m=>(m.name+' '+m.id+' '+(m.ind||'')+' '+m.mkt).toLowerCase().includes(q));return L}
@@ -2808,6 +2862,25 @@ function fitInfo(){const F=window.FIT;if(!F)return'';const t=Math.round(F.tz*100
  if(two)m+=' 게임 화면은 왼쪽 차트, 오른쪽 조작 두 칸으로 표시.';
  return m}
 function fitOps(){const F=window.FIT;if(!F)return;ops('dv:w:'+Math.min(2000,Math.floor(F.dw/20)*20));if(F.tz>1.04)ops('dv:tz:'+Math.round(F.tz*100));ops('dv:fit:'+(F.how==='no'||F.how==='off'?F.how:F.ok?F.how:'na'))}
+/* ---------- 앱에만 있는 것 (12/22) ----------
+   오늘의 차트 알림: 기기 안에서만 예약해요(서버로 아무것도 안 보내요). 메뉴 > 설정에서 켠 사람만, 앞으로 7일치를 걸어 두고 로비에 올 때마다 새로 맞춰요. 오늘 몫을 이미 했으면 오늘은 건너뛰어요 */
+const REMT=[[510,'오전 8:30'],[750,'낮 12:30'],[1200,'저녁 8:00']],REMB={510:['장 열리기 전에 한 판. 1분이면 끝.','출근길 1분. 오늘의 차트가 새로 나왔음.','종목도 날짜도 가렸다. 오를까, 내릴까?'],750:['점심 먹고 한 판. 1분이면 끝.','오후장 시작 전에 오늘의 차트부터.','종목도 날짜도 가렸다. 오를까, 내릴까?'],1200:['오늘 차트는 자정에 바뀐다. 아직 안 했으면 한 판.','장은 끝났어도 오늘의 차트는 열려 있음.','종목도 날짜도 가렸다. 오를까, 내릴까?']};
+const remOn=()=>REMT.some(x=>x[0]===S.set.rem);
+let REMK='';
+async function remSync(ask){if(!GJN||!ask&&S.set.rem==null)return '';const t=todayKey(),on=remOn(),done=!!(S.daily.day===t&&S.daily.res||S.gday&&S.gday.day===t&&S.gday.res),k=[t,S.set.rem,done].join();if(!ask&&k===REMK)return '';REMK=k;
+ const items=[],n=new Date();if(on)for(let i=0;i<7;i++){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,0,S.set.rem),B=REMB[S.set.rem];if(d>n&&!(i===0&&done))items.push({at:d.getTime(),title:'오늘의 차트',body:B[kNum(kOfT(d.getTime()))%B.length]})}
+ try{return (await GJN.remind({ask:!!ask,items})).status}catch(e){return ''}}
+async function remSet(m){const ask=!remOn()&&m>0;S.set.rem=m;const st=await remSync(ask);
+ if(m>0&&st==='denied'){S.set.rem=0;save();modal(`<h2>알림이 꺼져 있음</h2><p>아이폰 설정에서 국장생존기의 알림을 켠 뒤 다시 고르면 됨.</p><div class="mrow"><button class="big" id="rmS" type="button">아이폰 설정 열기</button><button class="link" id="rmB" type="button">메뉴로 돌아가기</button></div>`);$('#rmS').onclick=()=>GJN.settings().catch(()=>{});$('#rmB').onclick=()=>setModal('set');return}
+ save();setModal('set')}
+/* 사이트의 app.json: 앱을 새로 심사받지 않고도 광고를 끄거나(ads: 0), 너무 오래된 앱에 업데이트를 안내해요(min보다 낮은 빌드) */
+let APPV=null,APPT=0;
+async function appCheck(){if(!GJN||Date.now()-APPT<30*60e3)return;APPT=Date.now();
+ try{if(!APPV)APPV=await GJN.info();const r=await fetch(SITE+'app.json?t='+Date.now(),{cache:'no-store'}),j=r.ok?await r.json():null,c=j&&j[PLAT];if(!c)return;
+  APPC.adOff=c.ads===0;banSync();if(APPV.build>0&&APPV.build<(c.min|0)&&/^https:\/\/apps\.apple\.com\//.test(c.url||''))appOld(c.url)}catch(e){APPT=0}}
+function appOld(url){if(R||TUT.on||mOpen||!$('#boot').hidden){setTimeout(()=>appOld(url),5000);return}
+ modal(`<h2>새 버전이 나왔음</h2><p>지금 버전은 너무 오래돼서 순위표와 계정 연동이 안 될 수 있음. 업데이트해도 기록은 그대로.</p><div class="mrow"><button class="big" id="upGo" type="button">앱스토어에서 업데이트</button></div>`);$('#upGo').onclick=()=>window.open(url,'_blank')}
+if(GJN){appCheck();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')appCheck()})}
 let MTAB='set';   // 메뉴 탭: set 설정, rule 규칙, data 데이터
 function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads.d[todayKey()]||{rw:0,it:0,ig:0};
  const env=CAPN?(PLAT==='ios'?'iOS 앱':'Android 앱'):AD.mode==='house'?'웹 (하우스 광고만)':'웹 (자체 도메인, 실제 광고)';
@@ -2815,7 +2888,7 @@ function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads
  const tg=(id,t,on,sub)=>`<button class="tg" id="${id}" role="switch" aria-checked="${on?'true':'false'}"><span>${t}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true"></i></button>`;
  const body=MTAB==='rule'?`<div class="sec"><h3>한 판 규칙</h3><p class="rlk">실제 과거 국장 일봉이다. 종목과 날짜는 판이 끝날 때까지 가려진다.</p><ol class="rlf"><li><b>보기</b><span>앞 ${H}일 차트를 본다.</span></li><li><b>고르기</b><span>방향과 걸 돈, 레버리지를 골라 들어간다. 롱은 오른다에, 숏은 내린다에 건다.</span></li><li><b>끝내기</b><span>${P}일이 지나면 마지막 날 종가로 정리된다. 중간에 '지금 정리'로 끝내도 된다.</span></li></ol><h4 class="rlh">꼭 알아 둘 것</h4><dl class="ecol rlx"><dt>강제청산</dt><dd>손실이 건 돈만큼 커지면 강제청산되고 건 돈을 잃는다. 레버리지가 높을수록 빨리 닿는다.</dd><dt>레버리지 한도</dt><dd>빠른 매매는 20배까지, 메뉴 &gt; 설정의 극한 모드를 켜면 ${LEVX}배까지. 오늘의 차트는 극한 모드여도 ${DLEV}배까지, 재기 지원금을 받은 뒤 ${REBN}판은 ${REBLEV}배까지.</dd><dt>실제 장 상황 그대로</dt><dd>상한가·하한가, VI, 서킷브레이커, 거래정지는 그날 실제로 있었던 대로 나온다.</dd><dt>판 중간에 창을 닫으면</dt><dd>창을 닫거나 새로고침하면 다음에 열 때 그날 종가로 정리된다. 오늘의 차트도 끝낸 것으로 친다.</dd></dl><h4 class="rlh">오늘의 차트</h4><dl class="ecol rlx"><dt>모두 같은 차트</dt><dd>그날은 모두 같은 차트를 푼다. 새 사건 차트는 오늘의 차트로 먼저 나온다.</dd><dt>가격은 직전 종가 = 100</dt><dd>들어가기 직전 종가를 100으로 놓고 보여 준다. 가격대만 보고 종목을 알아채지 못하게 하려는 것. 결과 화면에서는 실제 가격이 나온다.</dd></dl><h4 class="rlh">공유하기 네모 칸</h4><p class="rlk sm"><b>오늘의 차트</b> 카드의 '하루하루 내 손익'은 날마다 한 오늘의 차트 결과다. 칸 하나가 하루(날짜)다. 첫 기록이 왼쪽 위 첫 칸이고, 날짜 순서로 오른쪽으로, 다음 줄로 채워진다. 20칸이 다 차면 최근 20일이 나와서 오늘이 맨 끝 칸이 된다. 공유 글도 같은 순서다. 번 날·잃은 날·참여한 날 숫자는 지금까지 센 날 수이고, 계정을 초기화하면 같이 지워진다.</p><ul class="rlc"><li><i aria-hidden="true">🟥</i><span>번 날: 그날 벌고 끝냄</span></li><li><i aria-hidden="true">🟦</i><span>잃은 날: 그날 잃고 끝냄 (강제청산 포함)</span></li><li><i aria-hidden="true">⬜</i><span>관망했거나 본전</span></li><li><i class="nil" aria-hidden="true"></i><span>안 한 날 (공유 글은 ➖)</span></li><li><i class="fut" aria-hidden="true"></i><span>다가올 날: 아직 안 온 날 (카드만)</span></li></ul><p class="rlk sm"><b>빠른 매매·지난 차트</b> 카드의 '이번 판 날마다 손익'은 그 판의 게임 속 하루가 한 칸이다. 색은 주가가 아니라 그날 내 포지션 손익이라 숏이면 주가가 내린 날이 빨간 칸이다. ⬜ 들고 있었지만 그대로(보합·거래정지), ⬛ 강제청산된 날, 칠하지 않은 칸은 정리했거나 관망해서 포지션이 없던 날이다.</p></div><div class="sec"><h3>경제 규칙</h3><dl class="ecol"><dt>시작 시드</dt><dd>${man(SEED)}</dd><dt>거래 수수료</dt><dd>포지션 규모의 0.1%</dd><dt>10배 초과 고배율 비용</dt><dd>증거금의 0.5%</dd><dt>출석 보상</dt><dd>순자산 등급별 하루 50만~20억, 7일차 6배, 연속 출석 최대 +50%</dd><dt>출석 보상 스킨</dt><dd>연속 출석 ${ATTSK.map(r=>r.at).join('·')}일에 1종씩. 상점에서는 못 산다</dd><dt>재기 지원금</dt><dd>잔고 100만 미만일 때 하루 1번 300만, 받은 뒤 ${REBN}판은 ${REBLEV}배까지</dd><dt>공모주 청약</dt><dd>무료 1번 + ${rwAd()?'광고 보고':'추가'} 2번, 지금 등급에서 ${man(ipoAmt(30000))}~${man(ipoAmt(1000000))}</dd><dt>오늘의 차트</dt><dd>손익은 잔고로, 완료하면 +${man(dailyAmt())}</dd><dt>보상 등급</dt><dd>출석·오늘의 차트·공모주 보상은 순자산 등급을 따라 커진다. 등급은 ${ATTG.map(x=>x.nm.replace(' 개미','')).join('·')} 순서</dd><dt>업적·칭호</dt><dd>${ACH.length}개, 등급은 일반·희귀·영웅·전설. ${ACH.filter(a=>a.rw).length}개는 꾸미기 장식도 준다. 기록 > 업적에서 확인</dd><dt>월 시즌</dt><dd>오늘의 차트를 끝내면 10점, 포지션을 잡았으면 그날 앞선 비율로 0~40점 더. 달마다 새로 세고, 그 달에만 받는 시즌 칭호가 2개 있다. 순위표 > 이달 시즌에서 확인</dd><dt>추가 증거금</dt><dd>증거금의 20%, 판당 1번</dd><dt>전면 광고</dt><dd>5판마다 1번, 강제청산 직후엔 안 나옴</dd></dl></div><div class="sec"><h3>자주 쓰는 말</h3><p class="sm">게임 화면에서 점선 밑줄 친 낱말을 누르면 풀이가 뜬다.</p><dl class="glos">${GLOS.filter(([t])=>GCORE.includes(t)).map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>${(a=>a?`<p class="sm glall"><a href="${esc(a.href)}" target="_blank" rel="noopener">용어 사전 전체 보기 ›</a></p>`:'')(document.querySelector('#lobby .sitenav a[href*="glossary/"]'))}</div>`
   :MTAB==='data'?dataSec()
-  :`/*@dev*/<p class="devnote"><b>개발용 화면이에요.</b> 아래 운영자 화면과 테스트 도구는 이 Claude 페이지에만 있고, 공개 사이트와 앱에는 들어가지 않아요.</p>/*@/dev*/${acctRow()}<div class="tgl">${tg('sS','소리',S.set.snd)}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러감')}${tg('sX','극한 모드',S.set.x,'빠른 매매에서 레버리지 50배까지 선택 가능. 오늘의 차트는 그대로 5배까지')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?(guestDay()?'':tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick())))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 되돌리기':'순위표에 올라갈 이름, 2~8자'}</small></span><b aria-hidden="true">›</b></button>`:''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div><div class="rsz"><button class="tg rsb" id="sW" type="button"><span>계정 초기화<small>모든 기록과 계정 연동을 지우고 처음부터</small></span><b aria-hidden="true">›</b></button></div>
+  :`/*@dev*/<p class="devnote"><b>개발용 화면이에요.</b> 아래 운영자 화면과 테스트 도구는 이 Claude 페이지에만 있고, 공개 사이트와 앱에는 들어가지 않아요.</p>/*@/dev*/${acctRow()}<div class="tgl">${tg('sS','소리',S.set.snd)}${GJN?tg('sH','진동',S.set.hap!==false):''}${tg('sP','캔들 2배 속도',S.set.spd===2,'판이 더 빨리 흘러감')}${tg('sX','극한 모드',S.set.x,'빠른 매매에서 레버리지 50배까지 선택 가능. 오늘의 차트는 그대로 5배까지')}${window.FIT?tg('sF','기기에 맞춰 화면 맞추기',FIT.on,fitInfo()):''}${AD.report?tg('sO','익명 이용 통계 보내기',!OP.off,'판 수·광고 횟수 같은 하루 합계만, 기기 번호 없이'):''}${RKAPI?(guestDay()?'':tg('sR','오늘의 차트 순위표에 올리기',S.set.rank!==false,'닉네임: '+esc(myNick())))+`<button class="tg" id="sN"><span>${S.nn?'닉네임 바꾸기':'닉네임 직접 정하기'}<small>${S.nn?'바꾸거나 자동 닉네임으로 되돌리기':'순위표에 올라갈 이름, 2~8자'}</small></span><b aria-hidden="true">›</b></button>`:''}${GJN?tg('sM','오늘의 차트 알림',remOn(),remOn()?'아직 안 한 날에만, 고른 시각에 한 번':'하루 한 번, 고른 시각에 알려 줌')+(remOn()?`<div class="tgm" role="group" aria-label="알림 시각">${REMT.map(([m,t])=>`<button class="chip${S.set.rem===m?' on':''}" type="button" aria-pressed="${S.set.rem===m}" data-rm="${m}">${t}</button>`).join('')}</div>`:''):''}<button class="tg" id="sT"><span>튜토리얼 다시 보기</span><b aria-hidden="true">›</b></button></div><div class="rsz"><button class="tg rsb" id="sW" type="button"><span>계정 초기화<small>모든 기록과 계정 연동을 지우고 처음부터</small></span><b aria-hidden="true">›</b></button></div>${GJN?`<p class="appv"><a href="${SITE}about/#contact" target="_blank" rel="noopener">부적절한 광고 신고</a>${APPV&&APPV.ver?`<span>앱 버전 ${esc(APPV.ver)} (${APPV.build})</span>`:''}</p>`:''}
  /*@dev*/<div class="sec"><h3>운영자 화면: 광고 (개발용)</h3><div class="kv"><span>실행 환경</span><b>${env}</b><span>보상형</span><b>${provider('rw')}</b><span>전면</span><b>${provider('it')}</b><span>객장 TV, 전광판, 광고띠</span><b>하우스(직판) ${HOUSE.length}개 소재</b><span>로비 배너</span><b>${CAPN&&AD.app.banner&&AD.mode!=='house'?'AdMob 배너':!CAPN&&AD.mode!=='house'&&AD.web.displaySlot?'애드센스 디스플레이':!CAPN&&AD.mode!=='house'&&AD.web.adfitUnit?'카카오 애드핏':'없음'}</b><span>테스트 모드</span><b>${AD.test?'켜짐':'꺼짐'}</b></div>
  <table><tr><th>하우스 광고 소재</th><th>노출</th><th>클릭</th></tr>${logs}</table>
  <p style="font-size:14px;margin-top:12px">오늘 이 기기 광고 노출: 보상형 ${day.rw}회, 전면 ${day.it}회, 인게임 ${day.ig}회.</p><div class="kv"><span>오늘 추정 매출 (이 기기)</span><b>${fi(revOf(day))}원</b><span>누적 추정 매출 (이 기기)</span><b>${fi(revOf(a))}원</b><span>하루 이용자 1만 명이 오늘처럼 하면</span><b>월 ${man(revOf(day)*10000*30)}</b></div><p class="sm">가정: 1,000회 노출당 보상형 ${ECPM.rw}달러, 전면 ${ECPM.it}달러, 인게임 ${ECPM.ig}달러, 달러당 ${fi(KRW)}원. 실제 단가는 국가, 시기, 광고 네트워크에 따라 크게 달라요.</p><p class="sm">여기 숫자는 이 기기 것만이에요. 공개 사이트와 앱의 전체 이용자 합계는 운영자 구글 시트 대시보드에서 봐요. ${AD.report?`통계 보낼 곳이 설정돼 있어요. 대기 중 ${Object.keys(OP.c).length}개 항목, 기기 번호 ${OP.did}.`:'이 페이지에는 통계 보낼 곳(report)이 없어서 보내지 않아요.'}</p></div>
@@ -2824,6 +2897,7 @@ function setModal(jump){roll();if(jump)MTAB=jump;/*@dev*/const a=S.ads,day=S.ads
  $('#mTabs').onclick=e=>{const b=e.target.closest('[data-mt]');if(b&&b.dataset.mt!==MTAB)setModal(b.dataset.mt)};
  if(MTAB==='set'){$('#sS').onclick=()=>{S.set.snd=!S.set.snd;save();topBar();setModal()};$('#sP').onclick=()=>{S.set.spd=S.set.spd===1?2:1;save();setModal()};$('#sX').onclick=()=>{S.set.x=!S.set.x;if(!S.set.x&&S.last.lev>20)S.last.lev=20;save();$('#quickX').hidden=!S.set.x;setModal()};
   $('#sT').onclick=()=>{closeModal();runTutorial(false)};$('#sW').onclick=resetAsk;if($('#sO'))$('#sO').onclick=()=>{opSet(!!OP.off);setModal()};if($('#sF'))$('#sF').onclick=()=>{FIT.set(!FIT.on);ops('dv:set:'+(FIT.on?'on':'off'));setModal();setTimeout(()=>{if(mOpen&&MTAB==='set'&&$('#sF'))setModal()},900)};if($('#sR'))$('#sR').onclick=()=>{S.set.rank=S.set.rank===false;if(S.set.rank===false){S.rkq=[];clearTimeout(RKQT)}save();setModal()};if($('#sN'))$('#sN').onclick=()=>{closeModal();nickScene({}).then(()=>setModal('set'))};if($('#sA'))$('#sA').onclick=()=>{if(ACCT)acctManage();else acctSheet({from:'menu'})};
+  if(GJN){$('#sH').onclick=()=>{S.set.hap=S.set.hap===false;save();buzz('medium');setModal()};$('#sM').onclick=()=>remSet(remOn()?0:1200);$('#sheet').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>remSet(+b.dataset.rm))}
   /*@dev*/ $('#tD').onclick=()=>{S.off++;save();toast('하루가 지났어요. 출석, 청약, 오늘의 차트가 새로 열려요');closeModal();lobby();if(!attState().claimed)attModal()};$('#tM').onclick=()=>{S.bal+=1e7;save();topBar();toast('+1,000만 원 (테스트)')};
  $('#tR').onclick=()=>{modal(`<h2>처음부터 다시 할까요?</h2><p>잔고, 기록, 출석, 구매한 아이템이 모두 지워져요.</p><div class="mrow"><button class="big" id="tR2" style="background:var(--red);color:#fff">모두 지우고 다시 시작</button><button class="link" data-close>취소</button></div>`);$('#tR2').onclick=()=>{S=fresh();applySkin();save();closeModal();lobby();runTutorial(true)}};
  $('#tV').onclick=()=>{DVX.noDemo=!DVX.noDemo;try{localStorage.setItem('gukjang-dev',JSON.stringify(DVX))}catch(e){}setSponsors(window.GUKJANG_SPONSORS);if(!$('#lobby').hidden){tv();ticker()}setModal();toast(DVX.noDemo?'예시 광고를 껐어요. 로비가 공개용과 같아져요':'예시 광고를 다시 켰어요')};/*@/dev*/}
@@ -2861,7 +2935,7 @@ function story(lines,cap){return new Promise(done=>{const el=$('#story');el.hidd
   const prev=(a.dataset.k||'').split('|')[0],svg=antSVG({role:CAST[who].role,mood,acc:[],gold:false,label:CAST[who].nm});a.dataset.k=key;
   if(prev&&prev!==who){a.classList.add('off');setTimeout(()=>{a.innerHTML=svg;a.classList.remove('off')},230)}else{a.innerHTML=svg;a.classList.remove('off')}};
  const sideOf=w=>($('#acL').dataset.k||'').split('|')[0]===w?'L':($('#acR').dataset.k||'').split('|')[0]===w?'R':null;
- const fx=f=>{if(!f)return;if(f==='boom'){sfx.boom();try{navigator.vibrate&&navigator.vibrate([80,40,140])}catch(e){}el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');const fl=$('#stFlash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on')}
+ const fx=f=>{if(!f)return;if(f==='boom'){sfx.boom();buzz('heavy',[80,40,140]);el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');const fl=$('#stFlash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on')}
   else if(f==='door'){beep(110,.16,'triangle',.09,-40);beep(85,.14,'triangle',.08,-30,.13)}else if(f==='mega')sfx.alarm();else if(f==='win')sfx.win()};
  const end=why=>{if(fin)return;fin=true;if(typing)clearInterval(typing);el.hidden=true;el.innerHTML='';el.onclick=el.onkeydown=null;document.body.classList.remove('noscroll');done(why)};
  const next=()=>{if(typing){clearInterval(typing);typing=null;$('#stTxt').textContent=full;return}i++;if(i>=lines.length){end('done');return}
@@ -2927,7 +3001,7 @@ function nnSync(j){try{if(!j||typeof j.nn!=='string'||j.nn===(S.nn||''))return;c
    기록: 판을 끝낸 뒤와 창을 닫을 때 서버에 맡겨요(svn = 서버 기록 번호). 다른 기기가 먼저 바꿨으면, 이 기기에 새로 한 게 없을 때는 그대로 불러오고
    둘 다 바뀌었으면 고르게 해요. 기기마다 따로인 칸(CLOUD_KEEP)은 맡기지 않아요 */
 const AVK=AKEY+'-v',ACFG='gukjang-authcfg',AMSG=AKEY+'-msg',LINKBON=1000000;
-const AUTHSHOW=['kakao','google'];   // 화면에 띄우는 로그인(이 순서로). 애플은 서버 코드만 있고 화면엔 아직 안 띄워요(12/20: 유료 개발자 등록 뒤 배포 직전에 'apple'을 넣어요)
+const AUTHSHOW=CAPN?['kakao','google','apple']:['kakao','google'];   // 화면에 띄우는 로그인(이 순서로). 애플은 앱에서만(12/20: 유료 개발자 등록 뒤에 띄우기로 함. 앱스토어는 카카오·구글 로그인을 넣으면 애플 로그인도 있어야 받아 줘요). 서버에 그 로그인이 켜져 있어야 보여요
 const PVN={kakao:'카카오',google:'Google',apple:'Apple'},pvn=p=>PVN[p]?PVN[p]+' ':'',LGT={kakao:'카카오 로그인',google:'Google 계정으로 로그인',apple:'Apple로 로그인'},LGC={kakao:'kk',google:'gg',apple:'ap'};   // 버튼 글은 각 서비스 디자인 가이드의 문구
 const LGI={kakao:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5.25 0-9.5 3.3-9.5 7.38 0 2.62 1.75 4.92 4.4 6.23l-.9 3.32c-.08.3.26.54.52.37l3.94-2.6c.5.06 1.02.1 1.54.1 5.25 0 9.5-3.3 9.5-7.4S17.25 3.5 12 3.5z"/></svg>',
  google:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
@@ -2939,9 +3013,10 @@ const LGV=(()=>{const s='viewBox="0 0 32 32" fill="none" stroke="currentColor" s
   user:`<svg ${s}><circle cx="16" cy="11" r="5"/><path d="M6.5 27c1.2-5.2 5-8 9.5-8s8.3 2.8 9.5 8"/></svg>`}})();
 const CLOUD_KEEP=['dev','set','rkq','off','ads','adlog','open','ep'];   // 기기마다 따로인 칸: 서버에 안 맡기고, 서버 기록을 불러와도 이 기기 것을 그대로 둬요
 let AUTH=(()=>{try{const c=JSON.parse(localStorage.getItem(ACFG)||'null');return c&&Array.isArray(c.on)?c:{on:[],t:0}}catch(e){return {on:[],t:0}}})(),AUTHP=null;
-const AUTHRET=(()=>{try{const h=location.hash||'';if(!/^#gjauth/.test(h))return null;const q=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
- const c=q.get('gjauth')||'';return /^[0-9a-f]{36}$/.test(c)?{code:c,p:q.get('p')||''}:{err:String(q.get('gjauth_err')||'').replace(/[^a-z]/g,'').slice(0,10)||'denied'}}catch(e){return null}})();   // 로그인에서 돌아온 주소(#gjauth=…)는 바로 지워요(새로고침·공유에 안 남게)
-const authProv=()=>{const v=AUTHSHOW.filter(p=>AUTH.on.includes(p));return v.length?v:AUTH.on.filter(p=>LGT[p])};   // 보일 로그인이 하나도 안 켜졌는데 서버가 로그인을 요구하면, 켜진 다른 로그인이라도 보여 줘요(갇히지 않게)
+const authHash=h=>{if(!/^#gjauth/.test(h))return null;const q=new URLSearchParams(h.slice(1)),c=q.get('gjauth')||'';return /^[0-9a-f]{36}$/.test(c)?{code:c,p:q.get('p')||''}:{err:String(q.get('gjauth_err')||'').replace(/[^a-z]/g,'').slice(0,10)||'denied'}};
+const AUTHRET=(()=>{try{const r=authHash(location.hash||'');if(r)history.replaceState(null,'',location.pathname+location.search);return r}catch(e){return null}})();   // 로그인에서 돌아온 주소(#gjauth=…)는 바로 지워요(새로고침·공유에 안 남게)
+const authL=()=>CAPN&&AUTH.app||AUTH.on;   // 서버에 켜진 로그인: 앱은 앱용 목록(애플은 앱 키만 있어도 돼요)
+const authProv=()=>{const v=AUTHSHOW.filter(p=>authL().includes(p));return v.length?v:authL().filter(p=>LGT[p])};   // 보일 로그인이 하나도 안 켜졌는데 서버가 로그인을 요구하면, 켜진 다른 로그인이라도 보여 줘요(갇히지 않게)
 const authOn=()=>!!RKAPI&&AUTH.on.length>0;   // 서버가 로그인 없는 결과를 안 받아요
 const linked=()=>!!ACCT,guestDay=()=>authOn()&&!linked(),whoId=()=>ACCT?ACCT.a:devId();
 const isDly=m=>m==='daily'||m==='gday';   // 오늘의 차트와 손님 지난 차트(같은 차트·같은 규칙·같은 완료 보상)
@@ -2966,18 +3041,30 @@ let RSTP=0;function rstApply(){if(!RSTP||R)return false;if(!epOk())return true;
  try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','3')}catch(e){}
  location.replace(location.pathname+location.search);return true}
 function authCfg(wait){if(!RKAPI)return Promise.resolve(AUTH);
- const p=AUTHP||(AUTHP=rkFetch(RKAPI+'/v1/auth/cfg').then(j=>{const on=(Array.isArray(j.on)?j.on:[]).filter(x=>typeof x==='string'&&/^[a-z]{3,10}$/.test(x)),ch=on.join()!==AUTH.on.join();
-   AUTH={on,t:Date.now()};try{localStorage.setItem(ACFG,JSON.stringify(AUTH))}catch(e){}if(ch&&!R&&!mOpen&&!$('#lobby').hidden)lobby();return AUTH},()=>AUTH).finally(()=>{AUTHP=null}));
+ const p=AUTHP||(AUTHP=rkFetch(RKAPI+'/v1/auth/cfg').then(j=>{const L=x=>(Array.isArray(x)?x:[]).filter(x=>typeof x==='string'&&/^[a-z]{3,10}$/.test(x)),on=L(j.on),app=L(j.app),ch=on.join()+app.join()!==AUTH.on.join()+(AUTH.app||[]).join();
+   AUTH={on,app,t:Date.now()};try{localStorage.setItem(ACFG,JSON.stringify(AUTH))}catch(e){}if(ch&&!R&&!mOpen&&!$('#lobby').hidden)lobby();return AUTH},()=>AUTH).finally(()=>{AUTHP=null}));
  return wait?Promise.race([p,new Promise(r=>setTimeout(()=>r(AUTH),wait))]):p}
 const b64u=u=>{let s='';for(const x of new Uint8Array(u))s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 async function loginGo(p,from){if(!RKAPI||!authProv().includes(p))return;
  if(p==='google'&&INAPP){toast('카카오톡 같은 앱 안의 브라우저에선 Google 로그인이 막혀 있음. 오른쪽 위 메뉴에서 ‘다른 브라우저로 열기’를 누르면 됨','n');return}
- let v,cs;try{const u=new Uint8Array(32);crypto.getRandomValues(u);v=b64u(u);cs=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))}catch(e){toast('이 브라우저에선 로그인할 수 없음. 다른 브라우저로 열면 됨','n');return}
+ let v,cs;try{const u=new Uint8Array(32);crypto.getRandomValues(u);v=b64u(u);cs=GJN&&!(window.crypto&&crypto.subtle)?(await GJN.sha256({text:v})).b64u:b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))}catch(e){toast('이 브라우저에선 로그인할 수 없음. 다른 브라우저로 열면 됨','n');return}
  try{localStorage.setItem(AVK,JSON.stringify({v,t:Date.now(),p,from:from||''}))}catch(e){toast('브라우저 저장 공간이 막혀 있어서 로그인할 수 없음','n');return}
  saveNow();ops('ac:go:'+p);opFlush();
+ if(GJN){await appLogin(p,cs);return}
  location.assign(`${RKAPI}/v1/auth/start?p=${p}&ret=${encodeURIComponent(location.origin+location.pathname)}&cs=${cs}`)}
+/* 앱 로그인: 화면을 떠나지 않고 iOS 로그인 창(애플은 아이폰의 Apple 로그인 창)에서 마치고, 서버가 돌려준 주소의 #gj…를 받아요 */
+const hashOf=u=>{const t=String(u||''),i=t.indexOf('#');return i<0?'':t.slice(i)};
+async function appleGo(state,nonce){const a=await GJN.apple({state,nonce});return hashOf((await rkFetch(RKAPI+'/v1/auth/app/apple',{method:'POST',body:JSON.stringify({code:a.code,state:a.state})})).url)}
+let ALBUSY=0;
+async function appLogin(p,cs){if(ALBUSY)return;ALBUSY=1;let r=null;
+ try{let h;if(p==='apple'){const j=await rkFetch(RKAPI+'/v1/auth/app/start',{method:'POST',body:JSON.stringify({p,cs})});h=await appleGo(j.state,j.nonce)}
+  else h=hashOf((await GJN.login({url:`${RKAPI}/v1/auth/start?p=${p}&ret=app&cs=${cs}`})).url);
+  r=authHash(h)||{err:'denied'}}
+ catch(e){r={err:e&&e.code==='cancel'?'cancel':'denied'}}
+ finally{ALBUSY=0}
+ if(!r.err)closeModal();await authFinish(r)}
 const AERR={denied:'로그인을 마치지 못함. 다시 시도',token:'로그인 서비스 확인 실패. 잠시 뒤 다시 시도',off:'이 로그인은 지금 쓸 수 없음'};
-async function authFinish(){const r=AUTHRET;if(!r||!RKAPI)return;let pd=null;try{pd=JSON.parse(localStorage.getItem(AVK)||'null');localStorage.removeItem(AVK)}catch(e){}
+async function authFinish(r){if(!r||!RKAPI)return;let pd=null;try{pd=JSON.parse(localStorage.getItem(AVK)||'null');localStorage.removeItem(AVK)}catch(e){}
  if(r.err){ops('ac:err:'+r.err);if(r.err!=='cancel')toast(AERR[r.err]||AERR.denied,'n');return}
  if(!pd||typeof pd.v!=='string'||!(Date.now()-(pd.t||0)<20*60e3)){ops('ac:err:pend');toast(AERR.denied,'n');return}
  let j;try{j=await rkFetch(RKAPI+'/v1/auth/claim',{method:'POST',body:JSON.stringify({code:r.code,v:pd.v,dev:devId(),nk:S.nk||0})})}catch(e){ops('ac:err:'+rkCode(e).replace(/[^a-z]/g,'').slice(0,8));toast(AERR.denied,'n');return}
@@ -3100,7 +3187,7 @@ function acctManage(){if(!ACCT){acctSheet({from:'menu'});return}if(ACCT.cf){clou
  $('#aOut').onclick=()=>acctConfirm(false);$('#aDel').onclick=()=>acctConfirm(true)}
 /* 계정 초기화 (12/20): 서버 기록(기기 번호 + 연동한 계정)을 먼저 지우고, 지워졌을 때만 이 기기의 저장을 모두 지운 뒤 처음 온 사람처럼 다시 열어요.
    서버는 초기화한 계정의 그날 오늘의 차트를 다시 받지 않아요(미리 보고 다시 하기 막기). 서버에 못 닿으면 아무것도 지우지 않아요 */
-function resetAsk(){const a=ACCT,pn=a?(PVN[a.p]?PVN[a.p]+' 계정':'로그인한 계정'):'',pv=a?PVN[a.p]||'로그인한 서비스':'',ul=a&&AUTH.on.includes(a.p);
+function resetAsk(){const a=ACCT,pn=a?(PVN[a.p]?PVN[a.p]+' 계정':'로그인한 계정'):'',pv=a?PVN[a.p]||'로그인한 서비스':'',ul=a&&authL().includes(a.p);
  modal(`<div class="lgn"><h2>계정을 초기화할까요?</h2><p>처음 온 사람처럼 튜토리얼부터 다시 시작. 지운 기록은 되돌릴 수 없음.</p>
   <ul class="rsl"><li><b>이 기기</b><span>잔고, 출석, 업적과 칭호, 산 물건과 꾸미기, 판 기록, 설정</span></li>${RKAPI?`<li><b>순위표</b><span>오늘의 차트 결과, 월 시즌 점수, 닉네임${a?', 친구':''}</span></li>`:''}${a?`<li><b>계정 연동</b><span>${esc(pn)} 연동과 서버에 맡긴 기록${ul?`, ${esc(pv)} 쪽 연결`:''}</span></li><li><b>다른 기기</b><span>이 계정으로 연동한 다른 기기도 다음에 열 때 처음부터</span></li>`:''}</ul>
   ${a?`<p class="rsn">${ul?`<b>누르면 ${esc(pv)} 로그인 화면을 한 번 거침.</b> 같은 계정인지 확인하고 ${esc(pv)} 쪽 연결까지 끊음. `:''}<b>초기화한 날의 오늘의 차트는</b> 같은 계정으로 다시 연동해도 순위표에 안 올라감. 다음 날 차트부터 다시 승부.${ul?'':` ${esc(pv)} 쪽 '연결된 앱' 목록은 그 서비스 설정에서 따로 끊을 수 있음.`}</p>`:authOn()?'<p class="rsn">이 기기에서 쓰던 계정이 있으면 나중에 이 기기에서 다시 연동할 때 그 계정 기록도 지우고 처음부터 시작함.</p>':''}
@@ -3108,18 +3195,24 @@ function resetAsk(){const a=ACCT,pn=a?(PVN[a.p]?PVN[a.p]+' 계정':'로그인한
  $('#rsNo').onclick=()=>setModal('set');$('#rsGo').onclick=()=>resetGo($('#rsGo'))}
 async function unlinkGo(x){   // 서버가 그 계정의 로그인 주소를 주면 표시(AXK)를 남기고 떠나요. 'go' 떠남, 'off' 그 로그인이 꺼짐(예전 방식으로), 'auth' 로그인이 풀림, 'err' 못 닿음
  let j=null;const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
- try{const r=await fetch(RKAPI+'/v1/auth/unlink',{method:'POST',body:JSON.stringify(Object.assign({tok:ACCT.tok,dev:devId(),x,ret:location.origin+location.pathname},x==='reset'?{ndev:newDev()}:{})),signal:c.signal});j=await r.json().catch(()=>null)}catch(e){}finally{clearTimeout(tm)}
+ try{const r=await fetch(RKAPI+'/v1/auth/unlink',{method:'POST',body:JSON.stringify(Object.assign({tok:ACCT.tok,dev:devId(),x,ret:GJN?'app':location.origin+location.pathname},x==='reset'?{ndev:newDev()}:{})),signal:c.signal});j=await r.json().catch(()=>null)}catch(e){}finally{clearTimeout(tm)}
+ if(GJN&&j&&j.ok)return appUnlink(x,j);
  if(j&&j.ok&&typeof j.url==='string'&&/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(j.url)){
   try{localStorage.setItem(AXK,JSON.stringify({x,a:ACCT.a,p:ACCT.p,t:Date.now()}))}catch(e){return 'err'}
   saveNow();ops('ac:ul:'+x);opFlush();location.assign(j.url);return 'go'}
  if(j&&j.err==='auth'){acctLost();return 'auth'}
  return j&&j.err==='off'?'off':'err'}
+/* 앱: 로그인 창에서 같은 계정인지 확인하고 돌아온 결과(#gjreset, #gjdel)를 이 화면 주소에 붙여 새로 열어요. 그 뒤는 웹과 똑같이 UNRET이 처리해요 */
+async function appUnlink(x,j){const p=ACCT.p;try{localStorage.setItem(AXK,JSON.stringify({x,a:ACCT.a,p,t:Date.now()}))}catch(e){return 'err'}saveNow();ops('ac:ul:'+x);opFlush();let h='';
+ try{h=j.url?hashOf((await GJN.login({url:j.url})).url):await appleGo(j.state,j.nonce)}
+ catch(e){try{localStorage.removeItem(AXK);localStorage.removeItem(NDEVK)}catch(z){}if(!e||e.code!=='cancel')return 'err';ops('ac:ule:cancel');toast(UERR.cancel,'n');return 'cancel'}
+ history.replaceState(null,'',location.pathname+location.search+h);location.reload();return 'go'}
 const UERR={cancel:'취소함. 아무것도 지우지 않음',other:'연동한 계정과 다른 계정으로 로그인해서 아무것도 지우지 않음. 같은 계정으로 다시 시도',unlink:'로그인 서비스와 연결을 끊지 못해서 아무것도 지우지 않음. 잠시 뒤 다시 시도',token:'로그인 서비스 확인에 실패해서 아무것도 지우지 않음. 다시 시도',off:'이 로그인은 지금 쓸 수 없어서 아무것도 지우지 않음',denied:'로그인을 마치지 못해서 아무것도 지우지 않음. 다시 시도'};
 function unFinish(){const u=UNRET;if(!u)return;   // 초기화 성공은 BOOT.ready가 처음 화면에서 알려요
  if(!u.ok){try{localStorage.removeItem(NDEVK)}catch(e){}ops('ac:ule:'+u.err);setTimeout(()=>toast(UERR[u.err]||UERR.denied,'n'),400);return}
  if(u.x==='del'){if(ACCT&&ACCT.a===u.a)acctGone();ops('ac:del');setTimeout(()=>toast(`계정 삭제 완료. ${PVN[u.p]||'로그인 서비스'} 쪽 연결도 끊음`,'n'),400);if(!$('#lobby').hidden&&!R&&!mOpen)lobby()}}
 async function resetGo(b){if(b.dataset.busy)return;b.dataset.busy=1;b.textContent='지우는 중…';
- if(RKAPI&&ACCT){const u=await unlinkGo('reset');if(u==='go')return;b.dataset.busy='';b.textContent='모두 지우고 처음부터';if(u==='auth'){resetAsk();return}
+ if(RKAPI&&ACCT){const u=await unlinkGo('reset');if(u==='go')return;b.dataset.busy='';b.textContent='모두 지우고 처음부터';if(u==='auth'){resetAsk();return}if(u==='cancel')return;
   if(u!=='off'){toast('서버에 닿지 못해서 아무것도 지우지 않음. 인터넷 연결을 확인하고 다시 시도','n');return}b.dataset.busy=1;b.textContent='지우는 중…'}   // 연동한 계정: 서비스 쪽 연결까지 끊어요. 그 로그인이 꺼졌으면 아래 예전 방식으로
  if(RKAPI){let j=null;const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(RKAPI+'/v1/reset',{method:'POST',body:JSON.stringify(Object.assign({dev:devId(),ndev:newDev()},ACCT?{tok:ACCT.tok}:{})),signal:c.signal});j=await r.json().catch(()=>null)}catch(e){}finally{clearTimeout(tm)}
@@ -3129,12 +3222,12 @@ async function resetGo(b){if(b.dataset.busy)return;b.dataset.busy=1;b.textConten
  epNew();for(const k of WIPEK())try{localStorage.removeItem(k)}catch(e){}rsMark();
  try{sessionStorage.removeItem(AMSG);sessionStorage.setItem('gukjang-reset','1')}catch(e){}
  location.replace(location.pathname+location.search)}
-function acctConfirm(del){const pv=ACCT?PVN[ACCT.p]||'로그인한 서비스':'',ul=ACCT&&AUTH.on.includes(ACCT.p);
+function acctConfirm(del){const pv=ACCT?PVN[ACCT.p]||'로그인한 서비스':'',ul=ACCT&&authL().includes(ACCT.p);
  modal(`<div class="lgn"><h2>${del?'계정을 지울까요?':'로그아웃할까요?'}</h2><p>${del?'서버에 맡긴 기록, 이 계정의 순위표 결과와 시즌 점수, 닉네임, 친구가 모두 지워지고 되돌릴 수 없음. 이 기기에 있는 기록은 그대로 남음.':'이 기기는 손님이 됨. 서버에 맡긴 기록은 남아서 다시 로그인하면 이어서 진행.'}</p>${del&&ul?`<p class="rsn"><b>누르면 ${esc(pv)} 로그인 화면을 한 번 거침.</b> 같은 계정인지 확인하고 ${esc(pv)} 쪽 연결까지 끊음. 지운 날의 오늘의 차트는 같은 계정으로 다시 연동해도 순위표에 안 올라감.</p>`:''}
   <div class="mrow"><button class="big${del?' red':''}" id="aGo" type="button">${del?'계정 지우기':'로그아웃'}</button><button class="link lgl" id="aNo" type="button">취소</button></div></div>`);
  $('#aNo').onclick=acctManage;
  $('#aGo').onclick=async()=>{const b=$('#aGo');if(b.dataset.busy||!ACCT)return;b.dataset.busy=1;b.textContent=del?'지우는 중…':'맡기는 중…';
-  if(del){const u=await unlinkGo('del');if(u==='go')return;if(u==='auth'){closeModal();return}if(u!=='off'){b.dataset.busy='';b.textContent='계정 지우기';toast('서버에 닿지 못해서 아무것도 지우지 않음. 인터넷 연결을 확인하고 다시 시도','n');return}   // 그 로그인이 꺼졌으면 예전 방식으로
+  if(del){const u=await unlinkGo('del');if(u==='go')return;if(u==='auth'){closeModal();return}if(u!=='off'){b.dataset.busy='';b.textContent='계정 지우기';if(u!=='cancel')toast('서버에 닿지 못해서 아무것도 지우지 않음. 인터넷 연결을 확인하고 다시 시도','n');return}   // 그 로그인이 꺼졌으면 예전 방식으로
    let j=null;try{j=await acctPost('delete')}catch(e){}if(!ACCT){closeModal();return}if(!j||!j.ok){b.dataset.busy='';b.textContent='계정 지우기';toast('지우지 못함. 인터넷 연결을 확인하고 다시 시도','n');return}ops('ac:del')}
   else{if(cloudFP()!==ACCT.fp)await cloudPush();ops('ac:out')}
   acctGone();closeModal();toast(del?'계정 삭제 완료':'로그아웃 완료','n');if(!$('#lobby').hidden&&!R)lobby()}}
@@ -3155,7 +3248,7 @@ function gdBox(res,el){el.hidden=false;const g=gdHold(res),live=()=>R&&R.res===r
  gdRank(res).then(w=>{if(live())draw(w)}).catch(e=>{if(live()){el.innerHTML='<i class="rkh">순위표</i>'+rkMsg(rkCode(e),1)+lk;bind()}})}
 function acctBoot(){let m='';try{m=sessionStorage.getItem(AMSG)||'';sessionStorage.removeItem(AMSG)}catch(e){}
  if(m)setTimeout(()=>toast(m==='new'?`${pvn((ACCT||{}).p)}계정 연동 완료. 서버에 맡긴 기록으로 이어서 진행`:m==='other'?'다른 기기에서 한 기록을 이어서 불러옴':'서버에 맡긴 기록으로 이어서 진행','r'),500);
- unFinish();if(AUTHRET)authFinish();else if(ACCT)cloudCheck().then(()=>{if(ACCT&&!ACCT.cf&&ACCT.bq)linkBonus()})}
+ unFinish();if(AUTHRET)authFinish(AUTHRET);else if(ACCT)cloudCheck().then(()=>{if(ACCT&&!ACCT.cf&&ACCT.bq)linkBonus()})}
 function nickScene(opt){opt=opt||{};return new Promise(done=>{const el=$('#story'),first=!!opt.first,had=!!S.nn,auto=nnAuto();let busy=false,comp=false,fin=false;
  el.hidden=false;el.className='nnm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','닉네임 정하기');document.body.classList.add('noscroll');
  const line=first?'마지막으로 하나만! 오늘의 차트를 끝내면 같은 차트를 푼 개미들끼리 순위가 매겨져. 전광판 맨 위에 올라갈 네 이름을 정해 봐.':had?'이름을 바꿀 거야? 바꾸면 이미 올린 결과와 시즌 순위표의 이름도 같이 바뀌어.':'순위표에 올라갈 이름을 정해 봐. 정하면 이미 올린 결과와 시즌 순위표의 이름도 같이 바뀌어.';
@@ -3219,23 +3312,23 @@ function coach(sel,text,opt){opt=opt||{};return new Promise(res=>{const t=typeof
   q('.dk').setAttribute('d',`M0 0H${W}V${H}H0Z`+rr(dh,click&&!AS.length?rad+5:16)+lks.map(r=>rr(r,12)).join(''));q('.lk').setAttribute('d',lks.map(r=>rr(r,12)).join(''));
   const box=r=>({left:px(r.l),top:px(r.t),width:px(r.r-r.l),height:px(r.b-r.t)});st(q('.ring'),Object.assign(box(ring),{borderRadius:px(click?rad+3:14)}));st(q('.blk'),box(hole));
   // 말풍선: 누를 곳은 절대 안 가리고, 보기만 하는 칸과 같이 밝힌 칸은 되도록 덜 가리는 자리(누를 곳 아래·위 → 밝힌 칸 전체 아래·위 → 오른쪽 → 왼쪽 → 네 귀퉁이)
-  const tp=q('.ctip'),m=8,g=12,full=Math.min(456,W-24),cx=(ring.l+ring.r)/2,mh=w=>{tp.style.width=px(w);return tp.offsetHeight},xc=w=>Math.max(12,Math.min(W-12-w,cx-w/2)),yc=h=>Math.max(m,Math.min(H-m-h,(ring.t+ring.b)/2-h/2));
+  const sf=safeIns(),tp=q('.ctip'),m=8,mt=m+sf.t,mb=m+sf.b,g=12,full=Math.min(456,W-24),cx=(ring.l+ring.r)/2,mh=w=>{tp.style.width=px(w);return tp.offsetHeight},xc=w=>Math.max(12,Math.min(W-12-w,cx-w/2)),yc=h=>Math.max(mt,Math.min(H-mb-h,(ring.t+ring.b)/2-h/2));
   const h0=mh(full),C=[{x:xc(full),y:ring.b+g,w:full,h:h0},{x:xc(full),y:ring.t-g-h0,w:full,h:h0},{x:xc(full),y:hole.b+g,w:full,h:h0},{x:xc(full),y:hole.t-g-h0,w:full,h:h0}],rw=Math.min(full,W-ring.r-g-m),lw=Math.min(full,ring.l-g-m);
   if(rw>=250){const h=mh(rw);C.push({x:ring.r+g,y:yc(h),w:rw,h})}if(lw>=250){const h=mh(lw);C.push({x:ring.l-g-lw,y:yc(h),w:lw,h})}
-  [[12,m],[W-12-full,m],[12,H-m-h0],[W-12-full,H-m-h0]].forEach(([x,y])=>C.push({x,y,w:full,h:h0}));
-  let bb=null,bs=Infinity;C.forEach((o,i)=>{const r={l:o.x,t:o.y,r:o.x+o.w,b:o.y+o.h};if(r.t<m-1||r.b>H-m+1||ov(r,ring)>0)return;const sc=avoid.reduce((a,b)=>a+ov(r,b),0)*10+i;if(sc<bs){bs=sc;bb=o}});
-  if(!bb)bb={x:xc(full),y:ring.t>H-ring.b?m:H-m-h0,w:full,h:h0};
+  [[12,mt],[W-12-full,mt],[12,H-mb-h0],[W-12-full,H-mb-h0]].forEach(([x,y])=>C.push({x,y,w:full,h:h0}));
+  let bb=null,bs=Infinity;C.forEach((o,i)=>{const r={l:o.x,t:o.y,r:o.x+o.w,b:o.y+o.h};if(r.t<mt-1||r.b>H-mb+1||ov(r,ring)>0)return;const sc=avoid.reduce((a,b)=>a+ov(r,b),0)*10+i;if(sc<bs){bs=sc;bb=o}});
+  if(!bb)bb={x:xc(full),y:ring.t>H-ring.b?mt:H-mb-h0,w:full,h:h0};
   st(tp,{width:px(bb.w),left:px(bb.x),top:px(bb.y)});const bub={l:bb.x,t:bb.y,r:bb.x+bb.w,b:bb.y+bb.h};
   // '여기를 눌러' 꼬리표: 누를 곳 위 → 아래 → 테두리 위 모서리. 말풍선과 안 겹치게
   const tg=q('.ctag');if(tg){tg.hidden=false;const tw=tg.offsetWidth,th=tg.offsetHeight,xl=Math.max(6,Math.min(W-6-tw,cx-tw/2)),T=[['up',xl,ring.t-12-th],['dn',xl,ring.b+12],['bd',Math.max(6,Math.min(W-6-tw,ring.r-tw-6)),ring.t-th/2]];
-   let pk=null;for(const[k,x,y]of T){const r={l:x,t:y,r:x+tw,b:y+th};if(r.t<4||r.b>H-4||ov(r,bub)>0)continue;if(k!=='bd'&&avoid.some(a=>ov(r,a)>0))continue;pk=[k,x,y];break}
+   let pk=null;for(const[k,x,y]of T){const r={l:x,t:y,r:x+tw,b:y+th};if(r.t<4+sf.t||r.b>H-4||ov(r,bub)>0)continue;if(k!=='bd'&&avoid.some(a=>ov(r,a)>0))continue;pk=[k,x,y];break}
    tg.hidden=!pk;if(pk){tg.className='ctag '+pk[0];st(tg,{left:px(pk[1]),top:px(pk[2])});tg.style.setProperty('--tx',px(Math.max(16,Math.min(tw-16,cx-pk[1]))))}}
   const rp=q('.crip');if(rp){const d=Math.max(36,Math.min(84,Math.min(tr.r-tr.l,tr.b-tr.t)*1.4));st(rp,{left:px((tr.l+tr.r)/2-d/2),top:px((tr.t+tr.b)/2-d/2),width:px(d),height:px(d)})}};
  let lastN=0,pd=null;
  const bump=e=>{if(!e)return;e.classList.remove('nudge');void e.offsetWidth;e.classList.add('nudge');clearTimeout(e._nt);e._nt=setTimeout(()=>e.classList.remove('nudge'),520)};
  const nudge=(x,y)=>{const n=performance.now();if(n-lastN<250)return;lastN=n;const hn=q('.hint');if(hn){hn.hidden=false;hn.textContent=hintW;hn.classList.add('warn')}last='';draw();['.ring','.ctag','.ctip','.nx'].forEach(k=>bump(q(k)));
   const d=document.createElement('div');d.className='cmiss';d.setAttribute('aria-hidden','true');st(d,{left:px(x-22),top:px(y-22)});c.appendChild(d);setTimeout(()=>d.remove(),650);
-  beep(196,.09,'square',.03);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
+  beep(196,.09,'square',.03);buzz('warn',30)};
  const ok=e=>{const g=e.target;return!!(g&&((click&&t.contains(g))||(g.closest&&g.closest('#coach .nx'))))};
  const onDown=e=>{pd=CO&&!ok(e)?{x:e.clientX,y:e.clientY,t:performance.now()}:null},onUp=e=>{if(pd&&CO&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<14&&performance.now()-pd.t<900)nudge(e.clientX,e.clientY);pd=null};
  const onClk=e=>{if(CO&&!ok(e)){e.preventDefault();e.stopPropagation()}};   // 누를 곳이 아닌 데를 누르면 아무 일도 안 일어나게
@@ -3345,8 +3438,8 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);authCfg();   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
  BOOT.ready(()=>{acctBoot();if(UPGO)setTimeout(()=>toast('새 버전으로 업데이트함','n'),700);try{const rs=sessionStorage.getItem('gukjang-reset')||(sessionStorage.getItem('gukjang-stale')?'s':'');sessionStorage.removeItem('gukjang-stale');if(rs){sessionStorage.removeItem('gukjang-reset');if(rs==='2')ops('ac:reset');ops(rs==='s'?'ac:stale':'ac:fresh');const pv=rs==='2'&&UNRET?PVN[UNRET.p]:'';setTimeout(()=>{const t=$('#toasts');t.style.zIndex='90';toast(rs==='s'?'다른 창에서 계정을 초기화해서 새로 열었음':rs==='3'?'다른 기기에서 계정을 초기화해서 이 기기도 처음부터 다시 시작':pv?`계정 초기화 완료. ${pv} 쪽 연결도 끊음. 처음부터 다시 시작`:'계정 초기화 완료. 처음부터 다시 시작','n');setTimeout(()=>{t.style.zIndex=''},5000)},300)}}catch(e){}if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(sdGet())setTimeout(sdPend,50);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}   // 공유 주소로 왔으면 그 차트부터(출석은 로비에서 받을 수 있어요)
 function start(hot){loadState(hot);try{ARV.splice(0).forEach(k=>ops(k))}catch(e){}applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();updCheck(false);setInterval(()=>{if(document.visibilityState!=='hidden')updCheck(false)},10*60e3);
- const man=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
- (DB?man(durl('manifest.json')).catch(()=>null).then(m=>m||man('manifest.json')):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}
+ const man=u=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),DB&&/^https/.test(u)?5000:20000);return fetch(u+'?t='+Date.now(),{cache:'no-store',signal:c.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm))};const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
+ (DB?Promise.all([man(durl('manifest.json')).catch(()=>null),man('manifest.json').catch(()=>null)]).then(([m,b])=>{if(!m||b&&b.asof===m.asof)DLOC=true;return m||b}):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}
 /* 시세를 못 불러왔을 때: 파일을 더블클릭해서 연 경우와 내 컴퓨터 미리 보기에서 시세 파일이 아직 없는 경우는 따로 안내해요 */
 function bootFail(e){BOOT.fail();const msg=String(e&&e.message||e||''),m=$('#bootMsg'),file=location.protocol==='file:',local=location.protocol==='http:'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
  m.innerHTML=file?'파일을 바로 열면 시세를 못 읽음.<small>브라우저가 내 컴퓨터 파일끼리 읽는 걸 막기 때문. 깃허브에 올린 사이트 주소로 열거나, 파이썬이 있으면 패키지 폴더에서 <code>python3 tools/preview.py</code>로 열기. (README 「내 컴퓨터에서 미리 보기」)</small>'
