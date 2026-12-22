@@ -207,6 +207,13 @@ jobs:
           node-version: '22'
       - name: 순위표 서버가 오늘의 차트를 내주는지 확인 (내일·모레 차트는 안 내주는지도)
         run: node worker/test/live-check.mjs https://api.gukjang.net --need-pin
+      # 애드센스와 AdMob이 도메인 맨 위에서 읽는 판매자 확인 파일이에요. 안 열리거나 내 번호가 빠지면 광고가 조용히 안 나와요.
+      - name: 광고 판매자 확인 파일(ads.txt, app-ads.txt)이 열리는지 확인
+        run: |
+          for f in ads.txt app-ads.txt; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "/tmp/$f" "https://gukjang.net/$f"
+            if grep -v '^#' "web/$f" | grep -vxFf "/tmp/$f"; then echo "::error::https://gukjang.net/$f 에 위 줄이 없어요"; exit 1; fi
+          done
       # 실제 브라우저(크롬 엔진 Chromium, 사파리 엔진 WebKit)로 사이트 글 페이지를 열고 그 안에서 게임과 똑같이 순위표 서버에 보내 봐요.
       # 서버 답을 브라우저가 읽을 수 있는지(주소 허용)까지 봐요. 순위표에는 아무것도 안 남겨요(worker/test/browser-check.mjs).
       - name: 실제 브라우저로 순위표 보내기 확인 (크롬·사파리 엔진, 저장 안 함)

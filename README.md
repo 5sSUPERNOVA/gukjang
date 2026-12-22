@@ -21,7 +21,7 @@ gukjang-release/
 │  ├─ (data.json, stocks.json, manifest.json, s/)  ← 시세 파일. 자동 작업이 정식 데이터로 만들어 넣어요
 │  ├─ (data-license.txt)          ← 시세 파일 이용 조건(동일조건 변경허락). 자동 작업이 함께 만들어요
 │  ├─ (daily/날짜.json)            ← 2026-12-24까지 공개한 오늘의 차트 일정. 12/25부터는 순위표 서버가 그날 정해요(9단계)
-│  ├─ ads.txt                     ← 애드센스 승인 뒤 내 ID로 채움
+│  ├─ ads.txt, app-ads.txt        ← 광고 판매자 확인 파일(애드센스, AdMob). 내 게시자 번호가 들어 있어요
 │  ├─ guide/, learn/, glossary/, faq/, about/, privacy.html  ← 글 페이지 (src/pages에서 자동으로 만들어져요, 직접 고치지 않기)
 │  ├─ site.css, sitemap.xml, robots.txt, feed.xml, (32자).txt  ← 글 페이지 디자인, 검색·광고 심사 로봇이 읽는 목록, 새 글 목록(RSS), IndexNow 확인 파일 (자동)
 │  ├─ favicon.ico, icon-*.png, apple-touch-icon.png, og.png  ← 탭·검색 결과 아이콘, 주소를 붙였을 때 나오는 공유 그림 (tools/brand.mjs로 만들어 둔 것)
@@ -51,8 +51,7 @@ gukjang-release/
    ├─ package.json, capacitor.config.json
    ├─ scripts/sync-web.mjs        ← 게임, 시세, 글꼴, 광고 번호를 앱에 넣기 (`npm run sync`)
    ├─ scripts/store-shots.mjs     ← 앱스토어에 올릴 화면 그림 6장 만들기
-   ├─ ios/App/                    ← 아이폰 앱 프로젝트. 앱에만 있는 기능은 App/GJNative.swift
-   └─ app-ads.txt                 ← AdMob 가입 뒤 내 ID로 채워 web/에 올릴 파일
+   └─ ios/App/                    ← 아이폰 앱 프로젝트. 앱에만 있는 기능은 App/GJNative.swift
 ```
 
 ---
@@ -262,7 +261,7 @@ gukjang-release/
 
 ### 내가 직접 할 일 (Claude는 계정을 만들거나 심사를 대신 내지 않아요)
 1. **Apple Developer Program 가입** (1년 99달러). 개인으로 가입하면 앱스토어 판매자 자리에 실명이 나와요.
-2. **[AdMob](https://admob.google.com) 가입** → 앱 추가(iOS, 아직 스토어에 없음) → 광고 단위 3개(보상형, 전면, 배너). 앱 번호 1개(가운데가 `~`)와 광고 단위 번호 3개(가운데가 `/`)를 Claude에게 알려 줘요. 비밀 값이 아니에요.
+2. **[AdMob](https://admob.google.com) 가입** → 앱 추가(iOS, 아직 스토어에 없음) → 광고 단위 3개(보상형, 전면, 배너). 앱 번호 1개(가운데가 `~`)와 광고 단위 번호 3개(가운데가 `/`)를 Claude에게 알려 줘요. 비밀 값이 아니에요. (12/22 끝. 번호는 `app/ads.json`에 있어요.) 광고 단위를 새로 만들 때 '파트너 입찰'은 체크하지 않아요. 체크하면 AdMob만 쓰는 이 앱에는 광고가 안 나오고, 나중에 바꿀 수도 없어요.
 3. **애플 개발자 사이트**에서 Identifiers에 App ID `net.gukjang.app`을 만들고 Sign in with Apple을 켜요. **App Store Connect**에서 앱을 만들어요.
 4. 열쇠 두 개를 만들어 저장소 > Settings > Secrets and variables > Actions에 넣어요.
    - 앱 올리기: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API에서 팀 키(권한은 관리자. 애플이 맡아 두는 인증서로 서명하려면 관리자 키여야 해요). `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(내려받은 .p8 내용 전체), `APPLE_TEAM_ID`.
@@ -274,7 +273,7 @@ gukjang-release/
 ### 광고 번호와 시험 광고
 - 번호는 `app/ads.json` 한 곳에만 적어요. `test: true`면 번호를 적어 뒀어도 구글 시험 광고만 나와요. **내 앱의 진짜 광고를 내가 누르면 계정이 막혀요.** 그래서 심사에 낼 앱을 만들 때만 `false`로 바꿔요. `npm run sync`가 번호 모양, 겹친 번호, 빠진 번호를 확인하고 틀리면 멈춰요.
 - **내 아이폰은 시험 광고만:** 앱의 메뉴 > 설정 맨 아래 '앱 버전'을 일곱 번 이어서 누르면 그 기기에는 시험 광고만 나와요(다시 일곱 번이면 원래대로). 계정 초기화를 해도 남고, 앱을 지웠다 깔면 다시 눌러야 해요. 심사 지침이 숨은 기능을 막아서(2.3.1) 심사 메모에도 적어요.
-- `app/app-ads.txt`의 게시자 번호를 채워 `web/app-ads.txt`로 올리고, 앱스토어의 마케팅 URL을 `https://gukjang.net`으로 적어요. AdMob이 이 파일로 내 앱이 맞는지 확인해요.
+- `web/app-ads.txt`에 내 게시자 번호가 있어요. 앱스토어의 마케팅 URL을 `https://gukjang.net`으로 적으면 AdMob이 `https://gukjang.net/app-ads.txt`를 읽고 내 앱이 맞는지 확인해요.
 - 광고가 나오는 때: 배너는 로비에서만(아이폰 SE처럼 낮은 화면은 버튼에 바짝 붙어서 안 띄워요. 로비 시세판 높이는 배너 자리를 뺀 만큼으로 맞춰요), 전면은 다섯 판마다 결과를 본 뒤, 보상형은 버튼을 눌렀을 때만. 추적 허락 창은 세 판을 해 본 뒤 로비에서(그 전에 보상형을 누르면 그때) 한 번 떠요. 허락하지 않아도 광고와 보상은 똑같아요.
 
 ### 앱이 웹과 다른 점
