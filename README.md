@@ -224,7 +224,7 @@ gukjang-release/
 ### 검색엔진 등록 (구글 서치 콘솔, 네이버 서치어드바이저)
 
 - 구글: 서치 콘솔에 도메인 속성으로 등록하고 `https://gukjang.net/sitemap.xml`을 냈어요(12/18). 제목이나 소개를 바꾼 날은 'URL 검사'에 첫 화면 주소를 넣고 '색인 생성 요청'을 누르면 빨라요.
-- 네이버: [서치어드바이저](https://searchadvisor.naver.com) > 웹마스터 도구에 `https://gukjang.net`을 넣고, 소유확인은 'HTML 태그'를 골라 `content` 값을 Claude에게 알려 주세요. Claude가 첫 화면에 넣고 배포하면 '소유확인'을 눌러요. 그다음 요청 > 사이트맵 제출에 `sitemap.xml`, 요청 > RSS 제출에 `https://gukjang.net/feed.xml`을 내요.
+- 네이버: [서치어드바이저](https://searchadvisor.naver.com) > 웹마스터 도구에 `https://gukjang.net`을 넣고, 소유확인은 'HTML 태그'로 해요. 태그(`naver-site-verification`)는 12월 22일에 첫 화면 `<head>`에 넣었으니 지우지 않아요. '소유확인'을 누르면 돼요. 그다음 요청 > 사이트맵 제출에 `sitemap.xml`, 요청 > RSS 제출에 `https://gukjang.net/feed.xml`을 내요.
 - 새 글이나 고친 글은 배포가 끝나면 `tools/indexnow.mjs`가 네이버(안 되면 IndexNow 공용 주소)에 저절로 알려요. 구글은 이 방식을 안 받아서 사이트맵으로 찾아가요.
 - 첫 화면 제목·소개 글(`src/index.src.html`의 `<title>`, `bt-intro`)을 고치면 `src/pages.py`의 `HOME_UPDATED`도 그날로 바꿔요.
 
