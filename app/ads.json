@@ -1,0 +1,10 @@
+{
+  "설명": "애드몹 번호는 이 파일에만 적어요. 비밀 값이 아니에요. test가 true면 구글이 준 시험용 광고만 나와요. 심사에 올릴 빌드에서만 false로 바꿔요. 바꾼 뒤 npm run sync를 돌리면 게임 설정(www/app-config.js)과 아이폰 설정(ios/App/Ads.xcconfig)에 들어가요.",
+  "test": true,
+  "ios": {
+    "appId": "",
+    "rewarded": "",
+    "interstitial": "",
+    "banner": ""
+  }
+}

@@ -1,0 +1,82 @@
+# 아이폰 앱(app/ 폴더)을 맥 러너에서 실제로 빌드하고, 시뮬레이터에서 켜서 화면을 찍어요.
+# 앱스토어에 올리는 작업이 아니에요. 게임이나 앱 코드를 바꿨을 때 앱이 깨졌는지 보는 시험이에요.
+# 찍은 화면은 ios-shots 브랜치에 늘 한 커밋으로 덮어써요. 오늘의 차트, 닉네임, 순위는 찍지 않아요.
+name: 아이폰 앱 시험
+
+on:
+  push:
+    branches: [main, claude/ios-app]
+    paths: ['app/**', 'src/index.src.html', 'src/build.py', 'web/app-config.js', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 50
+    env:
+      SHOTS: /tmp/shots
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: 게임을 앱에 넣기 (시험용 광고, 이용 통계 끔)
+        working-directory: app
+        env:
+          GJ_NO_REPORT: '1'
+        run: npm ci --no-audit --no-fund && npm run sync
+      - name: 시뮬레이터 준비 (한국어)
+        run: |
+          xcodebuild -version
+          RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys
+          r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]
+          print(max(r,key=lambda x:[int(n) for n in x["version"].split(".")])["identifier"])')"
+          for d in mini:iPhone-13-mini big:iPhone-17-Pro-Max; do
+            id="$(xcrun simctl create "gj-${d%%:*}" "com.apple.CoreSimulator.SimDeviceType.${d##*:}" "$RT")"
+            xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
+            xcrun simctl spawn "$id" defaults write -g AppleLanguages -array ko-KR
+            xcrun simctl spawn "$id" defaults write -g AppleLocale -string ko_KR
+            xcrun simctl shutdown "$id"
+            echo "${d%%:*}=$id" >> "$GITHUB_ENV"
+          done
+      - name: 앱 빌드
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project app/ios/App/App.xcodeproj -scheme App -destination "id=$mini" \
+            -derivedDataPath /tmp/dd COMPILER_INDEX_STORE_ENABLE=NO > /tmp/build.log 2>&1 \
+            || { grep -nE "error:|fatal|FAILED" /tmp/build.log | head -40; tail -40 /tmp/build.log; exit 1; }
+          grep -E "warning:.*app/ios/App/App/|app/ios/App/App/.*warning:" /tmp/build.log | sort -u | head -20 || true
+          grep "BUILD SUCCEEDED" /tmp/build.log || true
+      - name: 화면 시험
+        run: |
+          bad=0
+          for d in mini big; do
+            id="${!d}"; mkdir -p "$SHOTS/$d"
+            xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
+            xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            TEST_RUNNER_GJ_SHOTS="$SHOTS/$d" xcodebuild test-without-building -project app/ios/App/App.xcodeproj -scheme App \
+              -destination "id=$id" -derivedDataPath /tmp/dd > "/tmp/test-$d.log" 2>&1 || bad=1
+            echo "== $d"; grep -E "Test Case.*(passed|failed)|error:" "/tmp/test-$d.log" | cut -c1-300 | head -40 || true
+            xcrun simctl shutdown "$id"
+          done
+          exit $bad
+      - name: 찍은 화면을 ios-shots 브랜치에 올리기
+        if: always()
+        run: |
+          cd "$SHOTS" 2>/dev/null || exit 0
+          find . -name '*.png' | while read -r f; do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null; done
+          find . -name '*.png' -delete
+          find . -name '*.jpg' | grep -q . || exit 0
+          echo "${GITHUB_SHA}" > sha.txt
+          git init -q -b ios-shots . && git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "아이폰 앱 시험 화면 (${GITHUB_SHA::7})"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ios-shots

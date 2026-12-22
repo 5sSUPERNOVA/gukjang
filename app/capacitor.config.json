@@ -1,6 +1,15 @@
 {
-  "appId": "com.example.gukjang",
+  "appId": "net.gukjang.app",
   "appName": "국장생존기",
   "webDir": "www",
-  "ios": { "contentInset": "never" }
+  "backgroundColor": "#0d0e14",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
 }
