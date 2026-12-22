@@ -1,2 +1,2 @@
 // app/scripts/sync-web.mjs가 app/ads.json에서 만들어요. 여기서 고치면 다음에 덮여요.
-ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+ADMOB_APP_ID = ca-app-pub-8639659848381173~9989643724
