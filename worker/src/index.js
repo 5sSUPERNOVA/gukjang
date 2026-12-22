@@ -13,6 +13,9 @@
                       POST /v1/auth/claim(코드 + 게임이 만든 확인값 → 토큰), /v1/auth/bonus(연결 보상 한 번), /v1/auth/delete(계정 지우기),
                       POST /v1/save · /v1/load(기록 서버 저장). 로그인이 하나라도 켜지면 오늘의 차트 순위표에는 계정으로 낸 결과만 올라가요(계정마다 하루 하나).
                       손님은 순위표가 닫힌 날의 차트를 해 보고 '했으면 몇 등'만 받아요(저장 안 함). 자세한 건 auth.js 맨 위
+   - 아이폰 앱 로그인(12/22, 서버 15판): 카카오·구글은 GET /v1/auth/start?ret=app으로 열면 끝난 뒤 gukjang://auth#gjauth=…로 돌아가요(iOS 로그인 창이 받아 앱에 넘겨요).
+                      Apple은 POST /v1/auth/app/start {p: 'apple', cs} → {state, nonce} → 앱이 iOS의 Apple 로그인 창에서 받은 코드를 POST /v1/auth/app/apple {code, state}로
+                      보내면 같은 모양의 주소(url)를 줘요. 앱에서 하는 초기화·지우기도 같은 두 길로 가요. 앱에 보여 줄 로그인 목록은 cfg의 app
    - POST /v1/reset 계정 초기화(12/20, 서버 6판) {dev, tok?}: 그 기기 번호의 결과·시즌 점수·닉네임과, 토큰이 맞으면 그 계정(맡긴 기록, 결과, 시즌 점수,
                       닉네임, 친구)을 모두 지워요. 계정은 초기화한 날만 wipe에 2일 남겨서, 같은 계정으로 다시 연동해도 그날(과 전날) 오늘의 차트를 다시 못 올려요.
    - POST /v1/auth/unlink 서비스 쪽 연결까지 끊는 초기화·계정 지우기 {tok, dev, x: reset|del, ret}: 그 계정의 서비스 로그인 주소를 줘요 → 로그인 →
@@ -62,10 +65,10 @@ import { DurableObject } from 'cloudflare:workers';
 import settle from '../../src/settle.js';
 import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
-import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
+import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, appList, appleApp, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
 const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
-const VERSION = 14, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const VERSION = 15, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -448,7 +451,9 @@ async function nickBlock(req, env) {   // 운영자만: web/stats.html의 '막�
 }
 /* ---------- 계정 연동 (12/20) ---------- */
 const apiBase = (env, url) => String(env.API_BASE || url.origin).replace(/\/+$/, '');   // 각 서비스에 등록한 돌아오는 주소와 똑같아야 해요
+const APPRET = 'gukjang://auth';   // 아이폰 앱으로 돌아가는 주소(12/22). iOS 로그인 창이 이 앞부분(gukjang://)을 보면 창을 닫고 앱에 넘겨요(app/ios의 GJNative)
 function retOk(v) {   // 로그인 뒤 돌아갈 게임 주소: 게임·앱·내 컴퓨터 주소만
+  if (v === 'app') return APPRET;
   try { const u = new URL(v); return okOrigin(u.origin) && !u.username && !u.password ? u.origin + u.pathname : ''; } catch (e) { return ''; }
 }
 const page = (title, msg, home) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font-family:system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:0 20px;line-height:1.6;color:#222"><h1 style="font-size:20px">${title}</h1><p>${msg}</p><p><a href="${home}" style="color:#1a5fd0">게임으로 돌아가기</a></p></body>`, { status: 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
@@ -465,6 +470,19 @@ async function authCb(req, env, url, p) {   // 각 서비스가 로그인 뒤 �
   const o = await rank(env).authCb(p, q.get('code') || '', q.get('state') || '', q.get('error') || '', apiBase(env, url));
   if (!o.url) return page('로그인 실패', '로그인 시간이 지났거나 주소가 바뀜. 게임으로 돌아가서 로그인 버튼을 다시 누르면 됨.', 'https://gukjang.net/');
   return new Response(null, { status: 302, headers: { location: o.url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+}
+/* 앱의 Apple 로그인(12/22): iOS의 Apple 로그인 창은 앱이 직접 띄워서, 서버는 쪽지(state)와 nonce를 먼저 주고(start) 앱이 받아 온 코드를 확인해요(apple).
+   답의 url은 웹 로그인이 돌려보내는 주소와 같은 모양(#gjauth=… 또는 #gjreset=ok)이라 게임이 똑같이 읽어요 */
+async function appStart(req, env) {
+  const b = await readBody(req, 1024); if (!b) return bad(req, 'json');
+  if (b.p !== 'apple' || !appleApp(env)) return bad(req, 'off');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(String(b.cs || ''))) return bad(req, 'code');
+  return json(req, await rank(env).appStart(String(b.cs)));
+}
+async function appApple(req, env, url) {
+  const b = await readBody(req, 8192); if (!b) return bad(req, 'json');
+  const o = await rank(env).authCb('apple', String(b.code || '').slice(0, 2048), String(b.state || '').slice(0, 2048), String(b.err || '').slice(0, 40), apiBase(env, url), 1);
+  return o.url ? json(req, { ok: true, url: o.url }) : bad(req, 'state');
 }
 async function readBody(req, max) { const t = await req.text(); if (t.length > max) return null; try { const b = JSON.parse(t); return b && typeof b === 'object' ? b : null; } catch (e) { return null; } }
 const tokIn = b => (b && typeof b.tok === 'string' && b.tok.length < 400 ? b.tok : '');
@@ -610,6 +628,11 @@ export default {
         return res;
       } catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
     }
+    if (req.method === 'POST' && (url.pathname === '/v1/auth/app/start' || url.pathname === '/v1/auth/app/apple')) {   // 앱의 Apple 로그인
+      if (o && !okOrigin(o)) return json(req, { ok: false, err: 'origin' }, 403);
+      try { return url.pathname.endsWith('/start') ? await appStart(req, env) : await appApple(req, env, url); }
+      catch (e) { return json(req, { ok: false, err: 'server', msg: String((e && e.message) || e).slice(0, 200) }, 500); }
+    }
     if (url.pathname === '/v1/daily' && req.method === 'POST') {
       let res;
       if (o && !okOrigin(o)) { res = json(req, { ok: false, err: 'origin' }, 403); res.gj = 'origin'; }   // 다른 사이트가 방문자 브라우저로 결과를 올리지 못하게 해요(게임·앱·내 컴퓨터 주소만)
@@ -626,7 +649,7 @@ export default {
       if (url.pathname === '/v1/ops' && req.method === 'POST') return await opsPost(req, env);
       if (url.pathname === '/v1/stats' && req.method === 'GET') return await stats(req, env, url);
       if (url.pathname === '/v1/nick-block' && req.method === 'POST') return await nickBlock(req, env);
-      if (url.pathname === '/v1/auth/cfg' && req.method === 'GET') return json(req, { ok: true, on: provList(env) }, 200, { 'cache-control': 'public, max-age=60' });
+      if (url.pathname === '/v1/auth/cfg' && req.method === 'GET') return json(req, { ok: true, on: provList(env), app: appList(env) }, 200, { 'cache-control': 'public, max-age=60' });   // app: 아이폰 앱에 보여 줄 로그인(12/22)
       if (url.pathname === '/v1/auth/start' && req.method === 'GET') return await authStart(req, env, url);
       const cb = url.pathname.match(/^\/v1\/auth\/cb\/(google|kakao|apple|test)$/);
       if (cb && (req.method === 'GET' || req.method === 'POST')) return await authCb(req, env, url, cb[1]);
@@ -1177,15 +1200,19 @@ export class Rank extends DurableObject {
     const st = await this.signState({ p, r: ret, c: cs, n, t: Date.now() });
     return { url: authURL(this.env, p, base + '/v1/auth/cb/' + p, st, n, tu) };
   }
-  async authCb(p, code, state, err, base) {
+  async appStart(cs) {   // 앱의 Apple 로그인: 창을 띄우기 전에 쪽지와 nonce를 줘요. app이 적힌 쪽지는 웹 로그인 주소로는 못 써요(거꾸로도)
+    const n = hex(crypto.getRandomValues(new Uint8Array(12)));
+    return { ok: true, state: await this.signState({ p: 'apple', r: APPRET, c: cs, n, t: Date.now(), app: 1 }), nonce: n };
+  }
+  async authCb(p, code, state, err, base, app) {   // app: 앱이 iOS의 Apple 로그인 창에서 받아 온 코드(/v1/auth/app/apple)
     const s = await this.readState(state), now = Date.now();
-    if (!s || s.p !== p || !(now - s.t < 15 * 60e3) || !s.r) return {};
+    if (!s || s.p !== p || !(now - s.t < 15 * 60e3) || !s.r || !s.app !== !app) return {};
     if (s.x) return this.unlinkCb(s, p, code, err, base, now);
     const back = h => ({ url: s.r + '#' + h });
     if (err || !code) return back('gjauth_err=' + (/cancel|access_denied|denied/i.test(err) ? 'cancel' : 'denied'));
-    if (!provOn(this.env, p)) return back('gjauth_err=off');
+    if (!(s.app ? appleApp(this.env) : provOn(this.env, p))) return back('gjauth_err=off');
     let sub;
-    try { sub = await exchange(this.env, p, code, base + '/v1/auth/cb/' + p, s.n, now); }
+    try { sub = await exchange(this.env, p, code, base + '/v1/auth/cb/' + p, s.n, now, false, s.app); }
     catch (e) { console.log('auth ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); return back('gjauth_err=token'); }
     const a = await this.acctId(p, sub);
     const tv = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 1) || 1;   // 새 계정의 토큰 판은 무작위: 지우거나 초기화한 뒤 같은 계정을 다시 만들면 예전 기기에 남은 토큰은 안 맞아요
@@ -1276,24 +1303,26 @@ export class Rank extends DurableObject {
   async unlinkStart(tok, dev, x, ret, base, tu, nd) {   // 그 계정의 서비스로 한 번 더 로그인해서 같은 사람인지 확인하고 서비스 쪽 연결을 끊어요
     const now = Date.now(), w = await this.who(tok, now);
     if (!w) return { ok: false, err: 'auth' };
-    if (!provOn(this.env, w.p)) return { ok: false, err: 'off' };   // 그 로그인이 꺼졌으면 게임이 예전 방식(/v1/reset, /v1/auth/delete)으로 지워요
+    const app = ret === APPRET && w.p === 'apple';   // 앱에서 Apple 계정: iOS의 Apple 로그인 창으로 확인해요
+    if (!(app ? appleApp(this.env) : provOn(this.env, w.p))) return { ok: false, err: 'off' };   // 그 로그인이 꺼졌으면 게임이 예전 방식(/v1/reset, /v1/auth/delete)으로 지워요
     const n = hex(crypto.getRandomValues(new Uint8Array(12)));
-    const st = await this.signState({ p: w.p, r: ret, n, t: now, x, a: w.id, d: dev, nd: nd || '' });
+    const st = await this.signState(Object.assign({ p: w.p, r: ret, n, t: now, x, a: w.id, d: dev, nd: nd || '' }, app ? { app: 1 } : {}));
+    if (app) return { ok: true, p: w.p, state: st, nonce: n };
     return { ok: true, p: w.p, url: authURL(this.env, w.p, base + '/v1/auth/cb/' + w.p, st, n, tu) };
   }
   async unlinkCb(s, p, code, err, base, now) {
     const k = s.x === 'del' ? 'gjdel' : 'gjreset', back = h => ({ url: s.r + '#' + h });
     if (err || !code) return back(k + '_err=' + (/cancel|access_denied|denied/i.test(err) ? 'cancel' : 'denied'));
-    if (!provOn(this.env, p)) return back(k + '_err=off');
+    if (!(s.app ? appleApp(this.env) : provOn(this.env, p))) return back(k + '_err=off');
     let t;
-    try { t = await exchange(this.env, p, code, base + '/v1/auth/cb/' + p, s.n, now, true); }
+    try { t = await exchange(this.env, p, code, base + '/v1/auth/cb/' + p, s.n, now, true, s.app); }
     catch (e) { console.log('unlink ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); return back(k + '_err=token'); }
     const a = await this.acctId(p, t.sub);
     if (!sameStr(a, s.a)) {   // 연동한 계정과 다른 계정으로 로그인했어요: 아무것도 안 지워요
-      if (!this.sql.exec('SELECT 1 FROM acct WHERE id = ?', a).toArray().length) await unlink(this.env, p, t).catch(() => {});   // 이 게임을 안 쓰던 계정이면 방금 생긴 연결만 끊어 둬요
+      if (!this.sql.exec('SELECT 1 FROM acct WHERE id = ?', a).toArray().length) await unlink(this.env, p, t, s.app).catch(() => {});   // 이 게임을 안 쓰던 계정이면 방금 생긴 연결만 끊어 둬요
       return back(k + '_err=other');
     }
-    try { await unlink(this.env, p, t); }
+    try { await unlink(this.env, p, t, s.app); }
     catch (e) { console.log('unlink ' + p + ': ' + String((e && e.message) || e).slice(0, 120)); if (p !== 'google') return back(k + '_err=unlink'); }   // 카카오·애플은 꼭 끊어야 해서 실패하면 멈춰요. 구글은 openid만 써서 취소가 안 돼도 지워요
     this.wipeAll(s.x === 'reset' ? s.d || '' : '', a, now, s.x === 'reset' && DEVRE.test(String(s.nd || '')) ? s.nd : '', s.x === 'reset');
     return back(k + '=ok');

@@ -138,7 +138,7 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
   const cfg = await get('/v1/auth/cfg');
   console.log('login', JSON.stringify(cfg.j), 'secrets', JSON.stringify(t.j.ad), 'token', t.j.tk);
   if (!cfg.j || !cfg.j.ok || !Array.isArray(cfg.j.on) || cfg.j.on.includes('test') || t.j.tk !== 'ok') { console.error('::error::계정 연동 설정을 못 읽었어요(또는 시험용 로그인이 켜져 있어요)'); process.exit(1); }
-  for (const [p, d] of Object.entries(t.j.ad || {})) if (d !== 'ok') console.log((d === 'ok-nosecret' ? '::notice::' : '::warning::') + ({ google: '구글', kakao: '카카오', apple: '애플' }[p] || p) + ' 로그인 비밀 값: ' + ({ 'ok-nosecret': '클라이언트 시크릿 없이 써요(카카오 앱에서 클라이언트 시크릿을 켰다면 KAKAO_CLIENT_SECRET도 넣어 주세요)', 'id?': '아이디 모양이 이상해요', 'key?': '열쇠 모양이 이상해요' }[d] || d) + ' (README 10단계)');
+  for (const [p, d] of Object.entries(t.j.ad || {})) if (d !== 'ok') console.log((/^ok-/.test(d) ? '::notice::' : '::warning::') + ({ google: '구글', kakao: '카카오', apple: '애플' }[p] || p) + ' 로그인 비밀 값: ' + ({ 'ok-nosecret': '클라이언트 시크릿 없이 써요(카카오 앱에서 클라이언트 시크릿을 켰다면 KAKAO_CLIENT_SECRET도 넣어 주세요)', 'ok-app': '아이폰 앱에서만 켜져요(웹에도 켜려면 APPLE_SERVICES_ID)', 'id?': '아이디 모양이 이상해요', 'key?': '열쇠 모양이 이상해요' }[d] || d) + ' (README 10단계)');
   const pj = async (path, b) => { const r = await fetch(base + path + '?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify(b) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j }; };
   const c1 = await pj('/v1/auth/claim', { code: '0'.repeat(36), v: 'A'.repeat(43) }), c2 = await pj('/v1/load', { tok: 't1.x.y' });
   console.log('account check', c1.s, JSON.stringify(c1.j), '/', c2.s, JSON.stringify(c2.j));
@@ -175,6 +175,15 @@ if (+t.j.v >= 4) {   // 서버 4판부터: 계정 연동 길. 켜진 로그인 �
     const c1 = await pj('/v1/auth/claim', { code: '0'.repeat(36), v: 'A'.repeat(43), dev: 'f'.repeat(32), nk: 0 });
     console.log('claim check', c1.s, JSON.stringify(c1.j));
     if (!c1.j || c1.j.err !== 'code' || c1.s !== 400) { console.error('::error::로그인 마무리 길이 예상과 달라요'); process.exit(1); }
+  }
+  if (+t.j.v >= 15) {   // 서버 15판부터: 아이폰 앱 로그인. 앱에 보여 줄 로그인 목록과, 틀린 쪽지만 보내서 아무것도 저장하지 않아요
+    const cs = 'A'.repeat(43), a1 = await pj('/v1/auth/app/start', { p: 'kakao', cs }), a2 = await pj('/v1/auth/app/apple', { code: 'x', state: 'x.y' });
+    console.log('app login check', JSON.stringify(cfg.j.app), a1.s, JSON.stringify(a1.j), a2.s, JSON.stringify(a2.j));
+    if (!Array.isArray(cfg.j.app) || cfg.j.app.includes('test') || !cfg.j.on.every(p => cfg.j.app.includes(p)) || a1.s !== 400 || !a1.j || a1.j.err !== 'off' || a2.s !== 400 || !a2.j || a2.j.err !== 'state') { console.error('::error::앱 로그인 길이 예상과 달라요'); process.exit(1); }
+    for (const p of cfg.j.app.filter(p => p !== 'apple')) {
+      const r = await fetch(base + '/v1/auth/start?p=' + p + '&ret=app&cs=' + cs, { redirect: 'manual' });
+      if (r.status !== 302) { console.error('::error::앱에서 ' + p + ' 로그인을 시작하지 못해요', r.status); process.exit(1); }
+    }
   }
   const HOST = { google: 'accounts.google.com', kakao: 'kauth.kakao.com', apple: 'appleid.apple.com' };
   for (const p of cfg.j.on) {   // 로그인 시작 주소가 그 서비스로 넘어가는지(돌아오는 주소는 각 서비스에 등록한 것과 같아야 해요)
