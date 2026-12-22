@@ -1017,7 +1017,10 @@ body.noscroll{overflow:hidden}
 /* 앱 로비: 배너가 얹혀도 버튼이 가리지 않게 시세판 높이를 화면에 맞춰요. 배너 높이(폭의 16%쯤)는 배너가 뜨기 전부터 비워 둬서 화면이 안 밀려요.
    690px은 시세판을 뺀 로비 높이예요. 920px보다 낮은 폰은 웹의 작은 폰 모양(위 max-height:700px)을 같이 써서 628px이면 돼요. */
 .app #boardCv{height:clamp(70px,calc(100vh - var(--ins) - 16vw - 6px - 690px),150px)}
-@media (max-height:920px){.app #top{padding-top:8px;padding-bottom:10px}.app #boardCv{height:clamp(70px,calc(100vh - var(--ins) - 16vw - 6px - 628px),150px)}.app .stage{grid-template-columns:96px 1fr;margin-top:-24px}.app .stage svg{width:96px;height:102px}.app .bubble{margin-bottom:36px;font-size:14px;padding:8px 10px}.app .ttl{bottom:8px}.app .tick{margin-top:8px}.app .ctas{padding-top:10px;gap:8px}.app .cta{padding-top:12px;padding-bottom:12px;min-height:64px}.app .g4{padding-top:8px}}
+@media (max-height:920px){.app #top{padding-top:8px;padding-bottom:10px}.app #boardCv{height:clamp(62px,calc(100vh - var(--ins) - 16vw - 6px - 628px),150px)}.app .stage{grid-template-columns:96px 1fr;margin-top:-24px}.app .stage svg{width:96px;height:102px}.app .bubble{margin-bottom:36px;font-size:14px;padding:8px 10px}.app .ttl{bottom:8px}.app .tick{margin-top:8px}.app .ctas{padding-top:10px;gap:8px}.app .cta{padding-top:12px;padding-bottom:12px;min-height:64px}.app .g4{padding-top:8px}}
+/* 높이 812px 폰(아이폰 X·XS·11 Pro, 12·13 미니): 시세판을 끝까지 줄여도 45px쯤 모자라서 맨 아래 목표 칸이 배너에 잘려요. 글자 줄바꿈과 칸 안 여백을 줄여 맞춰요. 아이폰 SE(667px)는 배너가 없어도 조금 모자라서 시세판만 더 줄여요 */
+@media (max-height:830px){.app .stage{margin-top:-30px}.app .cta{padding-top:10px;padding-bottom:10px;min-height:60px}.app .cta small{font-size:12.5px;letter-spacing:-.02em}.app .g4 button{min-height:66px;padding:7px 4px 5px;gap:2px}.app .goal{padding-top:8px}.app body.has-banner #lobby{padding-bottom:calc(var(--ban,0px) + var(--sab) + 12px)}}
+@media (max-height:700px){.app #boardCv{height:56px}}
 </style>
 <!--@/app-->
 <script>
