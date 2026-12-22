@@ -1375,7 +1375,7 @@ function openSponsor(sp,place){adLog(sp,'c',place);if(!sp.url)return;if(/^mailto
 /* 환경 */
 const CAPN=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const PLAT=CAPN&&window.Capacitor.getPlatform?window.Capacitor.getPlatform():'web';
-const GJN=CAPN&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GJNative||null;   // 앱에만 있는 기능(app/ios/App/App/GJNative.swift): 로그인 창, 진동, 알림, 글 페이지
+const GJN=CAPN&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GJNative||null;   // 앱에만 있는 기능(app/ios/App/App/GJNative.swift): 로그인 창, 진동, 알림, 공유 창, 글 페이지
 const SITE='https://gukjang.net/',PAGES=[['guide/','게임 방법'],['learn/','국장 교실'],['glossary/','용어 사전'],['faq/','자주 묻는 질문'],['about/','소개'],['privacy.html','개인정보처리방침']];
 const siteNav=()=>{const n=$('#lobby .sitenav'),h=n?n.innerHTML:CAPN?PAGES.map(([p,t])=>`<a href="${SITE+p}" target="_blank" rel="noopener">${t}</a>`).join(''):'';return h?`<nav class="sitenav mnav" aria-label="국장생존기 안내">${h}</nav>`:''};
 if(GJN)document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(!a||!/^https:/.test(a.href))return;e.preventDefault();GJN.page({url:a.href}).catch(()=>{})},true);   // 앱 안에는 글 페이지가 없어서 앱 안의 사파리 창으로 열어요
@@ -2116,12 +2116,13 @@ function shareText(res){const s=SER[res.sid],sc=SCEN.find(x=>x.id===res.scen);co
  const line=res.watch?'관망':`${res.dir>0?'롱':'숏'} ${res.lev}배 ${pct(res.roi)} ${res.liq?'강제청산':'생존'}${res.mode==='daily'&&!res.liq?' · '+exitLbl(res):''}`;
  const who=isDly(res.mode)?'정체는 직접 풀어서 확인!':`정체: ${(sc&&sc.nm)||s.name} ${dStr(s.d[res.e],false)}${sc?' '+sc.t:''}`;
  const rk=res.mode==='daily'&&S.daily.day===res.day&&S.daily.rk,rkl=(rk&&rk.me&&rk.me.rank?`\n순위 ${fi(rk.me.rank)}등 / ${fi(rk.ranked)}명`:'')+(myTtl()?`\n칭호 ${ttlInfo(myTtl()).nm}`:'');const u=shareURL(res);const gd=res.mode==='daily'?drText(res):res.dir&&!res.watch?`\n이번 판 날마다 손익 (${exitLbl(res)})\n${grid(res)}\n${gridKey(res)}`:'';return `${head}\n${line}${rkl}${gd}${(res.streak||S.att.streak)?`\n연속 출석 ${res.streak||S.att.streak}일`:''}\n${who}${u?'\n'+u:''}`}
-function shareModal(res){const txt=shareText(res),sm=res.mode==='tut'?'tut':isDly(res.mode)?res.mode:'quick',ns=typeof navigator.share==='function';let file=null;ops('sh:'+sm+':open');
- modal(`<h2>결과 공유</h2><p style="font-size:14px;color:var(--ink2)">${ns?'공유하기를 누르면 휴대폰 공유 창이 열림. ':''}이미지는 길게 눌러 저장, 텍스트는 복사해서 붙여 넣기</p><img id="shareImg" alt="결과 카드"><textarea id="shareTx" readonly>${esc(txt)}</textarea><div class="mrow">${ns?'<button class="big" id="shGo" type="button">공유하기</button>':''}<button class="${ns?'link':'big'}" id="cp" type="button">텍스트 복사</button></div>`);
- $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);ops('sh:'+sm+':copy');toast('복사 완료')}catch(e){const t=$('#shareTx');t.focus();t.select();toast('복사가 막혀 있음. 선택된 글자를 직접 복사')}};
- const go=$('#shGo');if(go)go.onclick=async()=>{ops('sh:'+sm+':sheet');const d={title:'국장생존기',text:txt};let f=null;try{if(file&&navigator.canShare&&navigator.canShare({files:[file]}))f=[file]}catch(e){}   // 공유 창은 누른 순간에 바로 열어야 해서 카드 그림은 미리 만들어 둬요
+async function copyText(t){if(GJN)await GJN.copy({text:t});else await navigator.clipboard.writeText(t)}
+function shareModal(res){const txt=shareText(res),sm=res.mode==='tut'?'tut':isDly(res.mode)?res.mode:'quick',ns=!!GJN||typeof navigator.share==='function';let file=null,png='';ops('sh:'+sm+':open');
+ modal(`<h2>결과 공유</h2><p style="font-size:14px;color:var(--ink2)">${GJN?'공유하기를 누르면 공유 창이 열림. 이미지 저장도 그 창에서':(ns?'공유하기를 누르면 휴대폰 공유 창이 열림. ':'')+'이미지는 길게 눌러 저장, 텍스트는 복사해서 붙여 넣기'}</p><img id="shareImg" alt="결과 카드"><textarea id="shareTx" readonly>${esc(txt)}</textarea><div class="mrow">${ns?'<button class="big" id="shGo" type="button">공유하기</button>':''}<button class="${ns?'link':'big'}" id="cp" type="button">텍스트 복사</button></div>`);
+ $('#cp').onclick=async()=>{try{await copyText(txt);ops('sh:'+sm+':copy');toast('복사 완료')}catch(e){const t=$('#shareTx');t.focus();t.select();toast('복사가 막혀 있음. 선택된 글자를 직접 복사')}};
+ const go=$('#shGo');if(go)go.onclick=async()=>{ops('sh:'+sm+':sheet');if(GJN){try{if((await GJN.share({text:txt,png,name:'gukjang-'+(res.day||'result')})).ok)ops('sh:'+sm+':ok')}catch(e){toast('공유 창을 못 열었음. 텍스트 복사 쓰기')}return}const d={title:'국장생존기',text:txt};let f=null;try{if(file&&navigator.canShare&&navigator.canShare({files:[file]}))f=[file]}catch(e){}   // 공유 창은 누른 순간에 바로 열어야 해서 카드 그림은 미리 만들어 둬요
   try{await navigator.share(f?Object.assign({files:f},d):d);ops('sh:'+sm+':ok')}catch(e){if(e&&e.name==='AbortError')return;if(f){try{await navigator.share(d);ops('sh:'+sm+':ok')}catch(e2){}}}};
- card(res).then(u=>{const im=$('#shareImg');if(im)im.src=u;return fetch(u).then(r=>r.blob()).then(b=>{file=new File([b],'gukjang-'+(res.day||'result')+'.png',{type:'image/png'})})}).catch(()=>{})}
+ card(res).then(u=>{png=u;const im=$('#shareImg');if(im)im.src=u;return fetch(u).then(r=>r.blob()).then(b=>{file=new File([b],'gukjang-'+(res.day||'result')+'.png',{type:'image/png'})})}).catch(()=>{})}
 async function card(res){const W=720,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{await document.fonts.load('40px Galmuri11')}catch(e){}
  const PX=(w,z)=>`${w} ${z}px Galmuri11, sans-serif`,TX=(w,z)=>`${w} ${z}px "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif`;
  const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
@@ -2446,10 +2447,11 @@ function frDraw(j){
  const sh=$('#sheet'),msg=t=>{const m=$('#frMsg');if(m)m.textContent=t};
  sh.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{FRB=b.dataset.fb;frDraw(j)});
  const go=$('#frGo');if(go)go.onclick=()=>{closeModal();startRound('daily')};
- $('#frCp').onclick=async()=>{try{await navigator.clipboard.writeText(j.code);toast('친구 코드 복사 완료')}catch(e){toast('복사가 막혀 있음. 코드를 직접 적어 두기','n')}};
+ $('#frCp').onclick=async()=>{try{await copyText(j.code);toast('친구 코드 복사 완료')}catch(e){toast('복사가 막혀 있음. 코드를 직접 적어 두기','n')}};
  $('#frSh').onclick=async()=>{const u=(siteURL()||'https://gukjang.net/')+'?f='+j.code,t=`국장생존기에서 친구 하자! 오늘의 차트 결과 같이 비교해 보자. 친구 코드 ${frFmt(j.code)}`;
-  if(navigator.share){ops('sh:inv:sheet');try{await navigator.share({title:'국장생존기 친구 초대',text:t,url:u});ops('sh:inv:ok');return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(t+'\n'+u);ops('sh:inv:copy');toast('초대 글과 링크 복사 완료')}catch(e){toast('복사가 막혀 있음. 코드를 직접 보내기','n')}};
+  if(GJN){ops('sh:inv:sheet');try{if((await GJN.share({text:t+'\n'+u})).ok)ops('sh:inv:ok');return}catch(e){}}
+  if(!GJN&&navigator.share){ops('sh:inv:sheet');try{await navigator.share({title:'국장생존기 친구 초대',text:t,url:u});ops('sh:inv:ok');return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await copyText(t+'\n'+u);ops('sh:inv:copy');toast('초대 글과 링크 복사 완료')}catch(e){toast('복사가 막혀 있음. 코드를 직접 보내기','n')}};
  const inp=$('#frIn'),add=$('#frAdd');
  add.onclick=()=>{const c=String(inp.value||'').toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.length!==8){msg('친구 코드 8자리를 넣기');inp.focus();return}
   add.disabled=true;msg('친구 찾는 중…');frCall('add',{code:c}).then(r=>{toast(r.already?`‘${r.added}’님과는 이미 친구`:`‘${r.added}’님과 친구가 됨`,'r');ops('fr:add');if(RKM&&RKT==='fr')frDraw(r)}).catch(e=>{add.disabled=false;msg(frMsgOf(e))})};

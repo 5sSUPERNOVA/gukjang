@@ -13,7 +13,7 @@ on:
     - cron: '10 5 * * 1-5'   # 한국시간 평일 14:10 (UTC 05:10). 공공데이터포털이 전 거래일 시세를 오후 1시 뒤에 올려요. 깃허브 사정으로 몇 분~수십 분 늦을 수 있어요.
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'tools/fsc_keycheck.py', '.github/workflows/key-check.yml', 'worker/**', '.github/workflows/worker.yml', 'app/**', '.github/workflows/ios.yml']   # 설명서, 인증키 점검, 순위표 서버(worker.yml이 따로 배포), 아이폰 앱(ios.yml이 따로 시험)만 바꾼 건 사이트를 다시 배포할 필요 없어요
+    paths-ignore: ['README.md', 'tools/fsc_keycheck.py', '.github/workflows/key-check.yml', 'worker/**', '.github/workflows/worker.yml', 'app/**', '.github/workflows/ios.yml', '.github/workflows/ios-release.yml']   # 설명서, 인증키 점검, 순위표 서버(worker.yml이 따로 배포), 아이폰 앱(ios.yml이 따로 시험)만 바꾼 건 사이트를 다시 배포할 필요 없어요
   workflow_dispatch:          # Actions 탭에서 'Run workflow'로 바로 돌릴 수 있어요.
 
 permissions:

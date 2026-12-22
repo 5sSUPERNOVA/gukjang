@@ -12,7 +12,8 @@ final class AppUITests: XCTestCase {
     // MARK: - 도구
 
     /// 앱을 켜요. `state`는 게임 저장 기록(자바스크립트 객체)이고, 없으면 처음 온 사람이에요. 안에서 `t`는 오늘 날짜(20261222 모양)예요.
-    private func open(_ name: String, state: String? = nil) {
+    /// `script`는 켤 때마다 게임보다 먼저 도는 자바스크립트예요.
+    private func open(_ name: String, state: String? = nil, script: String = "") {
         let save = state.map { "localStorage.setItem('gukjang-v1', JSON.stringify(\($0)));" } ?? ""
         app.launchEnvironment["GJ_TEST_JS"] = """
         (function () {
@@ -23,6 +24,7 @@ final class AppUITests: XCTestCase {
           var t = d.getUTCFullYear() * 1e4 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
           \(save)
         })();
+        \(script)
         """
         app.launch()
     }
@@ -66,6 +68,17 @@ final class AppUITests: XCTestCase {
         }
         target.tap()
         return true
+    }
+
+    /// 맨 위에 떠 있어서 정말 누를 수 있는 버튼. 창이 뜨면 뒤에 같은 이름의 버튼이 남아 있기도 해요.
+    private func top(_ start: String) -> XCUIElement? {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).allElementsBoundByIndex.last { $0.isHittable }
+    }
+
+    /// 화면 그림 옆에 글로 남겨요. `text`가 없으면 지금 화면의 구조를 남겨요(광고나 iOS 창처럼 이름을 모르는 버튼을 찾을 때).
+    private func note(_ name: String, _ text: String? = nil) {
+        guard let dir = ProcessInfo.processInfo.environment["GJ_SHOTS"] else { return }
+        try? (text ?? app.debugDescription).write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
     }
 
     /// 로딩 화면을 눌러 로비로
@@ -122,7 +135,89 @@ final class AppUITests: XCTestCase {
         press("롱")
         pause(3)
         shot("08-play")
-        pause(30)
+        guard button("한 판 더").waitForExistence(timeout: 90) else {
+            shot("fail-result")
+            return XCTFail("결과 화면이 안 나왔어요")
+        }
+        pause(3)
         shot("09-result")
+
+        // 결과 공유: 게임의 공유 창 → iOS 공유 창
+        press("공유하기")
+        pause(3)
+        shot("10-share")
+        top("공유하기")?.tap()
+        pause(5)
+        shot("11-share-sheet")
+        note("11-share-sheet")
+    }
+
+    /// 시험용 보상 광고를 끝까지 보고 닫으면 지원금 300만 원이 들어와야 해요.
+    func testD_reward() {
+        open("reward", state: player(bal: 300_000, played: 1))
+        enter()
+        press("지원금 받기")
+        answerTracking(name: "12-reward-tracking")
+        pause(10)
+        shot("13-reward-ad")
+        pause(35)
+        shot("14-reward-end")
+        note("14-reward-end")
+        for name in ["닫기", "광고 닫기", "Close", "Close Advertisement"] where app.buttons[name].exists {
+            app.buttons[name].firstMatch.tap()
+            break
+        }
+        pause(4)
+        shot("15-reward-paid")
+        XCTAssertFalse(button("지원금 받기").exists, "광고를 봤는데 지원금이 안 들어왔어요")
+    }
+
+    /// 카카오 로그인 창까지만 열고 취소해요. 계정은 만들지 않아요.
+    func testE_login() {
+        open("login", state: player(bal: 23_450_000, played: 1))
+        enter()
+        press("메뉴")
+        press("계정 연동하기")
+        pause(3)
+        shot("16-login")
+        press("카카오")
+        let go = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["계속", "Continue"])).firstMatch
+        if go.waitForExistence(timeout: 10) {
+            shot("17-login-ask")
+            go.tap()
+        }
+        pause(12)
+        shot("18-login-kakao")
+        note("18-login-kakao")
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["취소", "Cancel"])).firstMatch
+        if cancel.exists { cancel.tap() }
+        pause(3)
+        shot("19-login-back")
+    }
+
+    /// 웹뷰에서 되는 것과 안 되는 것, 서버와 사이트에 닿는지를 기록에 남겨요.
+    func testF_diag() {
+        open("diag", state: player(bal: 23_450_000, played: 1), script: """
+        addEventListener('load', async function () {
+          var o = { secure: isSecureContext, subtle: !!(window.crypto && crypto.subtle), share: typeof navigator.share, clip: !!navigator.clipboard, at: location.origin };
+          var p = document.createElement('div');
+          p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+          document.body.appendChild(p);
+          o.safe = getComputedStyle(p).padding;
+          o.size = [innerWidth, innerHeight, devicePixelRatio].join('x');
+          var list = { app: 'https://gukjang.net/app.json', data: 'https://gukjang.net/manifest.json', login: 'https://api.gukjang.net/v1/auth/cfg' };
+          for (var k in list) { try { o[k] = (await fetch(list[k], { cache: 'no-store' })).status; } catch (e) { o[k] = 'fail ' + e.message; } }
+          try { o.info = await Capacitor.Plugins.GJNative.info(); } catch (e) { o.info = 'fail ' + e.message; }
+          try { o.sha = (await Capacitor.Plugins.GJNative.sha256({ text: 'abc' })).b64u; } catch (e) { o.sha = 'fail ' + e.message; }
+          var b = document.createElement('button');
+          b.textContent = 'diag ' + JSON.stringify(o);
+          b.style.cssText = 'position:fixed;left:0;top:120px;z-index:2147483647;width:100vw;font-size:11px;background:#fff;color:#000';
+          document.body.appendChild(b);
+        });
+        """)
+        let result = button("diag ")
+        XCTAssertTrue(result.waitForExistence(timeout: 60), "점검 결과가 안 나왔어요")
+        note("20-diag", result.label)
+        XCTAssertTrue(result.label.contains("ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"), "sha256 값이 달라요")
     }
 }

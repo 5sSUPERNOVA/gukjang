@@ -13,6 +13,8 @@ import Capacitor
 /// - `sha256`    로그인 확인값 계산 (웹 화면에 `crypto.subtle`이 없을 때)
 /// - `haptic`    진동
 /// - `remind`    오늘의 차트 알림(기기 안에서만 예약, 서버로 아무것도 안 보내요)
+/// - `share`     iOS 공유 창 (결과 글과 카드 그림)
+/// - `copy`      글자 복사
 /// - `page`      사이트의 글 페이지를 앱 안의 사파리 창으로 열기
 /// - `settings`  iOS 설정의 이 앱 화면 열기
 @objc(GJNative)
@@ -26,6 +28,8 @@ public final class GJNative: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "sha256", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remind", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "copy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "page", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "settings", returnType: CAPPluginReturnPromise)
     ]
@@ -69,6 +73,41 @@ public final class GJNative: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             host.present(SFSafariViewController(url: url), animated: true) { call.resolve() }
+        }
+    }
+
+    // MARK: - 공유와 복사
+
+    /// `{text, png, name}`을 iOS 공유 창으로 보내요. `png`는 `data:image/png;base64,`로 시작하는 카드 그림이고 없어도 돼요.
+    /// 돌려주는 값: `{ok}` 끝까지 보냈으면 참, 그냥 닫았으면 거짓
+    @objc func share(_ call: CAPPluginCall) {
+        var items: [Any] = []
+        if let encoded = call.getString("png")?.split(separator: ",").last,
+           let data = Data(base64Encoded: String(encoded)) {
+            let file = FileManager.default.temporaryDirectory
+                .appendingPathComponent(call.getString("name") ?? "gukjang")
+                .appendingPathExtension("png")
+            if (try? data.write(to: file, options: .atomic)) != nil { items.append(file) }
+        }
+        if let text = call.getString("text"), !text.isEmpty { items.append(text) }
+
+        DispatchQueue.main.async {
+            guard !items.isEmpty, let host = self.bridge?.viewController, host.presentedViewController == nil else {
+                call.reject("busy", "fail")
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            sheet.completionWithItemsHandler = { _, completed, _, _ in call.resolve(["ok": completed]) }
+            sheet.popoverPresentationController?.sourceView = host.view
+            host.present(sheet, animated: true)
+        }
+    }
+
+    @objc func copy(_ call: CAPPluginCall) {
+        let text = call.getString("text") ?? ""
+        DispatchQueue.main.async {
+            UIPasteboard.general.string = text
+            call.resolve()
         }
     }
 
