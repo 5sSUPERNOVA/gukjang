@@ -1,0 +1,92 @@
+# 아이폰 앱을 만들어 App Store Connect에 올려요. 올라가면 TestFlight로 내 아이폰에 깔아 볼 수 있어요.
+# 앱스토어에 바로 공개되는 게 아니에요. 심사 제출과 출시는 App Store Connect에서 사람이 직접 눌러요.
+#
+# 저장소 > Settings > Secrets and variables > Actions에 있어야 하는 값 (만드는 법은 README 6단계)
+#   ASC_KEY_ID     App Store Connect API 키의 키 ID
+#   ASC_ISSUER_ID  같은 화면의 발급자 ID
+#   ASC_KEY_P8     내려받은 .p8 파일 내용 전체
+#   APPLE_TEAM_ID  애플 개발자 계정의 팀 ID (10자리)
+# 인증서와 프로비저닝 프로파일은 애플이 맡아 두는 것(클라우드 서명)을 써서 따로 만들지 않아요.
+name: 아이폰 앱 올리기 (TestFlight)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['ios-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: 비밀 값이 다 있는지 확인
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          miss=""
+          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!n}" ] || miss="$miss $n"; done
+          if [ -n "$miss" ]; then echo "::error::깃허브 Secrets에 아직 없는 값:$miss"; exit 1; fi
+          case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*) ;; *) echo "::error::ASC_KEY_P8에는 .p8 파일을 열어 나온 글자를 처음부터 끝까지 넣어요"; exit 1 ;; esac
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: 게임을 앱에 넣기
+        working-directory: app
+        run: npm ci --no-audit --no-fund && npm run sync
+      - name: 앱 만들기
+        run: |
+          set -o pipefail
+          xcodebuild archive -project app/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            COMPILER_INDEX_STORE_ENABLE=NO > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -nE "error:|FAILED" "$RUNNER_TEMP/archive.log" | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          codesign -d --entitlements - "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" 2>/dev/null | grep -q applesignin \
+            || { echo "::error::Apple 로그인 권한이 앱에서 빠졌어요"; exit 1; }
+      - name: 서명해서 App Store Connect에 올리기
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/out" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tail -60
+          {
+            echo "### 올리기 끝"
+            echo "- 버전: $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/App.xcarchive/Info.plist") ($GITHUB_RUN_NUMBER)"
+            echo "- 광고: $(node -p "require('./app/ads.json').test === false ? '진짜 광고' : '구글 시험 광고'")"
+            echo "- App Store Connect > 앱 > TestFlight에서 '처리 중'이 끝나면(보통 몇 분) 아이폰의 TestFlight 앱에 떠요."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 키 파일 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

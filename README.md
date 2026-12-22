@@ -26,6 +26,7 @@ gukjang-release/
 │  ├─ site.css, sitemap.xml, robots.txt, feed.xml, (32자).txt  ← 글 페이지 디자인, 검색·광고 심사 로봇이 읽는 목록, 새 글 목록(RSS), IndexNow 확인 파일 (자동)
 │  ├─ favicon.ico, icon-*.png, apple-touch-icon.png, og.png  ← 탭·검색 결과 아이콘, 주소를 붙였을 때 나오는 공유 그림 (tools/brand.mjs로 만들어 둔 것)
 │  ├─ stats.html                  ← 나만 보는 운영 통계 화면 (7단계, 열쇠 STATS_KEY가 있어야 열려요)
+│  ├─ app.json                    ← 이미 나간 앱에 보내는 신호: 광고 끄기, 너무 오래된 앱에 업데이트 안내 (6단계)
 │  └─ sponsors/                   ← 직판 광고 이미지 넣는 곳
 ├─ src/                           ← 게임 원본 (Claude가 고칠 때 쓰는 곳)
 │  ├─ index.src.html, scenarios.json
@@ -43,15 +44,15 @@ gukjang-release/
 ├─ tools/preview.py               ← 내 컴퓨터에서 미리 보기 (시세 받기 → 만들기 → http://127.0.0.1:8000 으로 열기)
 ├─ data_in/krx/, tools/krx_import.py  ← (선택) 한국거래소에서 따로 산 파일을 쓸 때만. 지금은 안 써도 돼요
 ├─ .github/workflows/update-and-deploy.yml   ← 공개용 빌드 + 평일 14:10 시세 갱신 + 자동 배포
-├─ codemagic.yaml                 ← 맥 없이 클라우드에서 iOS 빌드 (저장소 맨 위에 있어야 해요)
-└─ app/                           ← iOS·Android 앱 (Capacitor 9 + AdMob)
+├─ .github/workflows/ios.yml      ← 아이폰 앱을 맥에서 만들어 켜 보고 화면을 찍는 시험 (6단계)
+├─ .github/workflows/ios-release.yml  ← 아이폰 앱을 App Store Connect(TestFlight)에 올리기 (6단계, 누를 때만)
+└─ app/                           ← 아이폰 앱 (Capacitor 9 + AdMob)
+   ├─ ads.json                    ← ★ AdMob 번호 4개와 시험·진짜 스위치는 여기만 고쳐요
    ├─ package.json, capacitor.config.json
-   ├─ scripts/sync-web.mjs        ← web → 앱으로 복사
-   ├─ scripts/patch-ios.mjs       ← Info.plist에 AdMob 필수 항목 자동 추가
-   └─ app-ads.txt                 ← AdMob 승인 뒤 내 ID로 채움
+   ├─ scripts/sync-web.mjs        ← 게임, 시세, 글꼴, 광고 번호를 앱에 넣기 (`npm run sync`)
+   ├─ ios/App/                    ← 아이폰 앱 프로젝트. 앱에만 있는 기능은 App/GJNative.swift
+   └─ app-ads.txt                 ← AdMob 가입 뒤 내 ID로 채워 web/에 올릴 파일
 ```
-`app/ios` 폴더는 들어 있지 않아요. Codemagic이 첫 빌드 때 `npm run ios:add`로 만들어요(맥이 있으면 직접 `cd app && npm install && npm run ios:add`).
-그 뒤 만들어진 `app/ios` 폴더를 저장소에 올려 두면 다음 빌드부터는 그대로 써요.
 
 ---
 
@@ -73,7 +74,7 @@ gukjang-release/
 
 ## 0. 먼저 큰 그림: 광고가 어디에, 무엇으로 붙나
 
-| 게임 속 자리 | 웹 (내 도메인) | iOS·Android 앱 | 비고 |
+| 게임 속 자리 | 웹 (내 도메인) | 아이폰 앱 | 비고 |
 |---|---|---|---|
 | 보상형: 추가 증거금, 재기 지원금, 공모주 청약, 분석기 이용권, 휴장일 보험 | 애드센스 **H5 게임 광고** (reward) | **AdMob 보상형** | 이용자가 버튼을 눌러 고를 때만 나와요 |
 | 전면: 5판마다 1번, 강제청산 직후 제외 | H5 게임 광고 (next) | AdMob 전면 | 판과 판 사이, 자연스러운 쉬는 지점 |
@@ -98,7 +99,7 @@ gukjang-release/
    - 국내 시세가 공공누리 제1유형이라 저장소에 쌓여도 괜찮아요(출처 표시는 자동으로 들어가요). 인증키는 파일이 아니라 Secrets에 넣어서 남에게 안 보여요.
    - 게임 화면(index.html)은 어차피 누구나 열어 볼 수 있어서, 저장소를 숨겨도 코드를 감추는 효과는 크지 않아요.
    - 비공개(Private)로 하고 싶다면 깃허브 페이지에 GitHub Pro(유료)가 필요해요. 나중에 한국거래소에서 따로 산 파일을 넣는다면 그때는 반드시 비공개여야 하고, 자동 작업이 공개 저장소에서 스스로 멈춰요.
-2. 이 패키지의 내용물(README, web, src, admin, tools, app, .github 폴더와 codemagic.yaml, .gitignore)을 그대로 저장소에 올려요. 웹 화면에서 `Add file > Upload files`로 끌어다 놓으면 돼요. `.github` 폴더가 숨김 폴더라 안 보이면 GitHub Desktop 앱을 쓰세요.
+2. 이 패키지의 내용물(README, web, src, admin, tools, app, .github 폴더와 .gitignore)을 그대로 저장소에 올려요. 웹 화면에서 `Add file > Upload files`로 끌어다 놓으면 돼요. `.github` 폴더가 숨김 폴더라 안 보이면 GitHub Desktop 앱을 쓰세요.
 3. 저장소 `Settings > Pages > Build and deployment > Source`를 **GitHub Actions**로 바꿔요.
 4. 2단계(정식 데이터)를 마친 뒤 `Actions` 탭에서 "시세 갱신과 배포" 워크플로를 열고 **Run workflow**를 눌러요. 처음엔 2020년부터 받느라 30분~1시간 걸리고, 끝나면 `https://아이디.github.io/gukjang/`에서 게임이 열려요. 주식시세정보의 이용허락범위가 다시 막히면 빨간 X와 함께 "아직 상업적으로 쓸 수 없는 상태예요"가 나오고 배포되지 않아요.
 5. (권장) 도메인을 하나 사서 연결해요. 예: `gukjang.net`. 애드센스 승인과 `app-ads.txt`에 내 도메인이 훨씬 유리해요. 4번 작업이 끝나기 전에 연결해도 괜찮아요(첫 배포가 끝날 때까지는 깃허브 404 화면이 보여요).
@@ -254,30 +255,38 @@ gukjang-release/
 
 ---
 
-## 6단계. iOS 앱 + AdMob (윈도우에서도 가능)
+## 6단계. 아이폰 앱 + AdMob (12/22부터)
 
-### 준비물
-- Apple Developer Program 가입 (연 99달러, 본인 실명). 판매자 이름이 앱스토어에 표시돼요.
-- AdMob 계정 ([admob.google.com](https://admob.google.com)). 애드센스와 같은 구글 계정으로 연결돼요.
-- Codemagic 계정 ([codemagic.io](https://codemagic.io)). 개인은 매달 맥 빌드 500분이 무료예요. 맥이 있으면 Xcode로 직접 해도 돼요.
+웹 게임을 아이폰 앱에 담아 앱스토어에 내고, 앱에는 AdMob 광고를 붙여요. 맥이 없어도 돼요. 깃허브의 맥이 앱을 만들고 올려요.
 
-### 순서
-1. AdMob에서 **앱 추가 > iOS**. 아직 출시 전이면 "스토어에 등록되지 않음"으로 만들어요.
-   - 앱 ID(`ca-app-pub-...~...`)를 `codemagic.yaml`의 `ADMOB_IOS_APP_ID`에 넣어요.
-   - 광고 단위 3개를 만들어요: 보상형, 전면, 배너. ID를 `web/app-config.js`의 `app.ios`에 넣어요.
-2. `app/capacitor.config.json`의 `appId`(예: `com.내이름.gukjang`)를 정하고, `codemagic.yaml`의 `bundle_identifier`도 똑같이. 앱 이름(`appName`)도 여기서 바꿔요.
-3. `web/app-config.js`의 `GUKJANG_DATA_BASE`에 내 사이트 주소를 넣으면 앱도 매일 갱신된 시세를 받아요(오프라인이면 앱에 든 시세를 써요).
-4. App Store Connect에서 앱을 만들고, Codemagic에 App Store Connect API 키를 연결해요(Codemagic 문서의 "App Store Connect integration").
-5. Codemagic에서 저장소를 연결하고 `ios-release` 워크플로를 돌리면 TestFlight에 올라가요. 내 아이폰의 TestFlight 앱으로 설치해 확인해요.
-6. 처음 실행하면 순서대로 ① 개인정보 동의 창(필요한 지역만) ② "앱 추적 허용" 질문(ATT)이 뜨고, 로비 아래에 **Test mode** 배너가 보이면 성공이에요.
-7. 출시 직전: `test: false`, AdMob 광고 단위 ID 확인, 앱스토어 정보의 **마케팅 URL에 내 도메인**을 넣고 `app-ads.txt`를 도메인 맨 위에 올려요(웹 폴더에 복사해 두면 깃허브가 같이 배포해요). AdMob이 확인하는 데 하루쯤 걸려요.
+### 내가 직접 할 일 (Claude는 계정을 만들거나 심사를 대신 내지 않아요)
+1. **Apple Developer Program 가입** (1년 99달러). 개인으로 가입하면 앱스토어 판매자 자리에 실명이 나와요.
+2. **[AdMob](https://admob.google.com) 가입** → 앱 추가(iOS, 아직 스토어에 없음) → 광고 단위 3개(보상형, 전면, 배너). 앱 번호 1개(가운데가 `~`)와 광고 단위 번호 3개(가운데가 `/`)를 Claude에게 알려 줘요. 비밀 값이 아니에요.
+3. **애플 개발자 사이트**에서 Identifiers에 App ID `net.gukjang.app`을 만들고 Sign in with Apple을 켜요. **App Store Connect**에서 앱을 만들어요.
+4. 열쇠 두 개를 만들어 저장소 > Settings > Secrets and variables > Actions에 넣어요.
+   - 앱 올리기: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API에서 팀 키(권한은 관리자. 애플이 맡아 두는 인증서로 서명하려면 관리자 키여야 해요). `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(내려받은 .p8 내용 전체), `APPLE_TEAM_ID`.
+   - Apple 로그인: 개발자 사이트 > Keys에서 Sign in with Apple 키. `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(.p8 내용 전체). 넣은 뒤 Actions > '순위표 서버 배포'를 한 번 돌리면 앱에 Apple 로그인이 켜져요.
+5. Actions > **아이폰 앱 올리기 (TestFlight)** > Run workflow. 몇 분 뒤 아이폰의 TestFlight 앱으로 깔아 볼 수 있어요. 앱스토어에 공개되는 건 아니에요.
+6. App Store Connect에 소개 글, 화면 그림, 개인정보 답, 연령 등급 답을 채우고 **심사에 추가 > 제출**.
+7. 통과하면 출시하고, AdMob에서 앱을 스토어의 앱과 연결해요. AdMob 앱 심사가 끝나야 광고가 제대로 나와요.
 
-### 알아 둘 점
-- 앱에서는 애드센스(H5 게임 광고)를 쓰지 않아요. 내 앱이면 AdMob으로 붙이는 게 구글이 정한 방식이고, H5 게임 광고의 앱 연동은 안드로이드만 지원해요.
-- Capacitor 9와 AdMob 플러그인 9는 Node 24 이상, iOS 16 이상, Xcode 27 이상이 필요해요. Codemagic 설정은 이미 맞춰 뒀어요.
-- `scripts/patch-ios.mjs`가 Info.plist에 `GADApplicationIdentifier`, `SKAdNetworkItems`(구글 목록 50개), `NSUserTrackingUsageDescription`을 넣어요. 출시 전 구글 AdMob iOS 시작 가이드의 최신 SKAdNetwork 목록과 한 번 대조하세요.
-- 배너는 웹 화면 위에 떠 있는 네이티브 뷰라서, 로비 아래쪽에 자동으로 여백을 줘서 버튼을 가리지 않게 했어요.
-- 게임 머니를 돈·상품권·기프티콘으로 바꿔 주는 기능은 넣지 마세요. 게임산업법상 환전 금지에 걸리고, 애플 심사와 AdMob 정책(보상은 앱 안 아이템만)에도 어긋나요. 이용약관에 "게임머니는 현금이나 상품으로 바꿀 수 없다"는 문장을 넣어 두는 걸 권해요.
+### 광고 번호와 시험 광고
+- 번호는 `app/ads.json` 한 곳에만 적어요. `test: true`면 번호를 적어 뒀어도 구글 시험 광고만 나와요. **내 앱의 진짜 광고를 내가 누르면 계정이 막혀요.** 그래서 심사에 낼 앱을 만들 때만 `false`로 바꿔요. `npm run sync`가 번호 모양, 겹친 번호, 빠진 번호를 확인하고 틀리면 멈춰요.
+- 진짜 광고로 바꾼 뒤에는 내 아이폰을 AdMob > 설정 > 테스트 기기에 등록해요.
+- `app/app-ads.txt`의 게시자 번호를 채워 `web/app-ads.txt`로 올리고, 앱스토어의 마케팅 URL을 `https://gukjang.net`으로 적어요. AdMob이 이 파일로 내 앱이 맞는지 확인해요.
+- 광고가 나오는 때: 배너는 로비에서만, 전면은 다섯 판마다 결과를 본 뒤, 보상형은 버튼을 눌렀을 때만. 추적 허락 창은 세 판을 해 본 뒤 로비에서(그 전에 보상형을 누르면 그때) 한 번 떠요. 허락하지 않아도 광고와 보상은 똑같아요.
+
+### 앱이 웹과 다른 점
+- 시세와 글꼴이 앱 안에 들어 있어서 인터넷이 없어도 켜져요. 사이트에 더 새 시세가 있으면 그걸 받아 써요. 오늘의 차트와 순위표는 인터넷이 있어야 해요.
+- 카카오·Google 로그인은 iOS 로그인 창, Apple 로그인은 아이폰의 창으로 해요. 다른 회사 로그인을 넣은 앱은 Apple 로그인 같은 선택지도 있어야 해요(심사 지침 4.8).
+- 메뉴 > 설정에 진동, 오늘의 차트 알림(기기 안에서만 예약, 서버로 안 보냄), 부적절한 광고 신고, 앱 버전이 더 있어요.
+- `web/app.json`으로 이미 나간 앱을 다룰 수 있어요. `ads: 0`이면 광고를 끄고, `min`보다 낮은 빌드에는 `url`(앱스토어 주소)로 업데이트를 안내해요. 심사를 다시 받지 않아도 바로 먹혀요.
+- 게임 머니를 돈·상품권·기프티콘으로 바꿔 주는 기능은 넣지 마세요. 게임산업법의 환전 금지, 애플 심사, AdMob 정책(보상은 앱 안 아이템만)에 모두 걸려요.
+
+### 앱 시험
+- 앱이나 게임 원본을 고쳐 올리면 Actions의 **아이폰 앱 시험**이 맥에서 앱을 만들어 아이폰 13 미니와 큰 아이폰 시뮬레이터에서 켜 보고, 찍은 화면을 `ios-shots` 브랜치에 덮어써요. 오늘의 차트와 순위표는 찍지 않아요.
+- 맥에서 직접 보려면: `cd app && npm ci && npm run sync && npx cap open ios` (Node 24 이상, Xcode 26 이상).
+- 앱 버전은 `app/ios/App/App.xcodeproj`의 `MARKETING_VERSION`, 빌드 번호는 올리기 작업의 실행 번호가 자동으로 들어가요.
 
 ---
 
@@ -375,9 +384,10 @@ Claude가 못 하는 일: Run workflow 누르기, 저장소 Settings(Pages, Secr
 3. 저장소 > Settings > Secrets and variables > Actions에 넣기: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `KAKAO_REST_KEY`(REST API 키), `KAKAO_CLIENT_SECRET`(같은 화면의 클라이언트 시크릿). 둘 중 하나만 넣어도 그 로그인부터 켜져요.
 4. Actions > '순위표 서버 배포' > Run workflow로 서버를 다시 올려요(비밀 값은 서버를 올릴 때 들어가요). 배포 뒤 점검이 `/v1/auth/cfg`에 켜진 로그인과 로그인 시작 주소를 확인해요.
 
-애플 로그인 (코드만 있고 화면에서는 보류, 12/20 결정)
-- 유료 Apple Developer Program(1년 99달러)이 있어야 웹 로그인을 만들 수 있어요. 아이폰 앱에 카카오·Google 로그인을 넣으면 애플 로그인 같은 선택지도 있어야 해서(App Store 심사 지침 4.8), 앱을 내기 직전에 켜요.
-- 켤 때: Identifiers에서 App ID(`net.gukjang.app`)에 Sign in with Apple을 켜고, Services ID(`net.gukjang.web`)의 도메인 `api.gukjang.net`, Return URL `https://api.gukjang.net/v1/auth/cb/apple`. Keys에서 Sign in with Apple 키(.p8)를 받아 `APPLE_SERVICES_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(.p8 내용 전체)를 넣어요. 그다음 게임 코드의 `AUTHSHOW`에 `'apple'`을 넣으면 버튼이 나와요.
+애플 로그인 (웹에서는 보류, 앱에서는 켤 준비 됨)
+- 아이폰 앱(12/22, 서버 15판): `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` 세 값만 있으면 앱의 계정 연동 창에 Apple 버튼이 나와요. 앱은 iOS의 Apple 로그인 창에서 받은 한 번 쓰는 코드를 `POST /v1/auth/app/start` → `/v1/auth/app/apple`로 바꿔요. 값이 없으면 버튼이 안 보여요.
+- 웹에서도 켜려면(선택): App ID(`net.gukjang.app`) 말고 Services ID(`net.gukjang.web`)를 하나 더 만들어 도메인 `api.gukjang.net`, Return URL `https://api.gukjang.net/v1/auth/cb/apple`을 적고 `APPLE_SERVICES_ID`를 넣은 뒤, 게임 코드의 `AUTHSHOW` 웹 목록에 `'apple'`을 더해요. 앱과 웹의 Apple 계정은 같은 사람으로 이어져요.
+- 앱의 카카오·Google 로그인: `GET /v1/auth/start?p=…&ret=app`을 iOS 로그인 창에서 열고, 끝나면 `gukjang://auth#gjauth=…`로 돌아와요. 초기화와 계정 지우기도 같은 창에서 끝나요.
 
 어떻게 돌아가나
 - 로그인은 서버(Worker)가 받는 OAuth 코드 방식이에요. 서버는 회원 번호를 비밀 값과 섞은 익명 계정 번호(`u` + 31자리)만 저장하고 이메일·이름은 받지 않아요. 게임은 돌아온 주소의 한 번 쓰는 코드(`#gjauth`, 10분)를 확인값과 함께 바꿔 계정 열쇠(토큰, 400일, 30일마다 새로)를 받아요.
@@ -403,7 +413,7 @@ Claude가 못 하는 일: Run workflow 누르기, 저장소 Settings(Pages, Secr
 - [ ] 웹: `test: true`에서 보상형 3종, 전면(5판째), 휴장일 보험이 끝까지 돌아가고 보상이 들어오는지
 - [ ] 웹: 광고를 중간에 닫으면 보상이 **안** 들어오는지
 - [ ] 웹: 로비 아래 디스플레이(쓰는 경우)가 게임 버튼에서 충분히 떨어져 있는지
-- [ ] 앱: Test mode 배너·전면·보상형, 그리고 광고 실패 때 직판 광고로 넘어가는지
+- [ ] 앱: 시험 배너·전면·보상형, 그리고 광고를 못 받았을 때 게임 소식 5초로 넘어가는지
 - [ ] 정식 데이터: 메뉴 > 데이터 탭 맨 아래 '출처'에 금융위원회 주식시세정보·지수시세정보·증권상품시세정보(원자료 한국거래소)와 미국 EIA만 나오고, 이용허락범위 확인 날짜와 '시세 파일 이용 조건' 링크가 보이는지
 - [ ] 상품: 메뉴 > 데이터 > '그 외'에 코스피·코스닥·코스피200, 원자재 선물 ETF 5개, WTI 원유가 있는지, 메뉴 > 데이터에 '업데이트 예정: 코인' 안내가 보이는지(로비에는 안 나와요)
 - [ ] 튜토리얼: 이야기 6줄 → 작전 화면 코치 4번(롱, 걸 돈 50%, 2배, 진입) → 판 중간 코치 1번 → 결과 화면에서 직접 '계속' → 마무리 2줄 → 두 가지 판 장면(객장 벽에 건 안내판 두 개, 대사 2줄이 한쪽씩 켬) → 닉네임 장면 → 마지막 줄 → 로비 순서인지, 로딩부터 로비까지 19번쯤 누르면 끝나는지, 이야기를 건너뛰어도 연습 판은 하는지
@@ -460,7 +470,7 @@ Claude가 못 하는 일: Run workflow 누르기, 저장소 Settings(Pages, Secr
 - [ ] 개발용 페이지(2-7, 쓰는 경우): 숨은 주소가 열리는지, 개발용에서 잔고를 늘려도 공개 사이트 잔고는 그대로인지
 - [ ] 공개 사이트 메뉴에 운영자 화면, 테스트 도구가 **없는지**, 광고주가 없을 때 로비에 객장 TV가 안 보이는지, 전광판 왼쪽에 '12/16 종가'처럼 기준일이 붙어 있는지
 - [ ] 운영 통계 (12/18 서버로 옮김): 게임을 한 판 하고 탭을 옮긴 뒤 `stats.html`(7단계)의 오늘 줄 숫자가 늘어나는지, 메뉴 > 설정에서 '익명 이용 통계 보내기'를 끄면 더 안 늘어나는지
-- [ ] 출시 전: `test: false`, ads.txt / app-ads.txt 상태가 애드센스·AdMob에서 "승인됨"인지
+- [ ] 출시 전: `app/ads.json`의 `test: false`, ads.txt / app-ads.txt 상태가 애드센스·AdMob에서 "승인됨"인지
 - [ ] 출시 전: 웹 버전 게임물 등급분류를 받았는지, 주식시세정보·지수시세정보·증권상품시세정보 화면(이용허락범위 칸과 안내문) 캡처와 KRX 답장 메일을 보관했는지
 
 ## 자주 막히는 곳
