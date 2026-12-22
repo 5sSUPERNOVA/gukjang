@@ -10,9 +10,7 @@
 name: 아이폰 앱 올리기 (TestFlight)
 
 on:
-  workflow_dispatch:
-  push:
-    tags: ['ios-*']
+  workflow_dispatch:          # 사람이 Actions 탭에서 'Run workflow'를 누를 때만 돌아요
 
 permissions:
   contents: read
