@@ -1657,6 +1657,7 @@ const RCK='gukjang-rc',RECENT=53,RC=(()=>{const o={t:0,at:0,days:[],seen:new Set
 let RCP=null;function rcLoad(){const t=todayKey();if(RCP||(RC.t===t&&Date.now()-RC.at<6*3600e3))return RCP||Promise.resolve(RC);let api='';try{api=RKAPI}catch(e){}if(!api)return Promise.resolve(RC);
  return RCP=fetch(api+'/v1/pin?recent=1').then(r=>r.ok?r.json():null).then(x=>{if(x&&x.ok&&Array.isArray(x.days)&&Array.isArray(x.seen)){RC.t=+x.today||t;RC.at=Date.now();RC.days=x.days.filter(d=>Array.isArray(d)&&Number.isInteger(d[0])&&d[0]<RC.t);RC.seen=new Set(x.seen.map(String));RC.ok=true;try{localStorage.setItem(RCK,JSON.stringify({t:RC.t,at:RC.at,days:RC.days,seen:[...RC.seen]}))}catch(e){}}return RC}).catch(()=>RC).finally(()=>{RCP=null})}
 function safeScen(){const t=todayKey(),o=new Set(TUTS);for(const [d,id] of RC.days)if(d<t&&kDiff(d,t)<=RECENT)o.add(id);return o}   // 미리 볼 걱정 없는 사건 차트
+const safeL=()=>{const ok=safeScen(),L=SCEN.filter(x=>ok.has(x.id));return L.length?L:[tutSc()]};
 function okWin(s,e){if(e<H+61||e>s.n-P-2)return false;let halts=0;
  for(let i=e-H-20;i<e+P;i++){if(!(s.c[i]>0&&s.l[i]>0))return false;if((s.kind==='stock'||s.kind==='etf')&&!isHalt(s,i)&&!isHalt(s,i-1)&&Math.abs(chg(s,i))>.305)return false;if(i>=e-H&&isHalt(s,i))halts++}
  return halts<=6&&!isHalt(s,e)&&!locked(s,e)}
@@ -1667,7 +1668,7 @@ async function randomWin(){for(let t=0;t<6;t++){let s=null;
   if(Math.random()<.8&&STK.length){try{s=await ensureSeries(pick(STK).id)}catch(e){continue}}
   else{const WK={index:1.5,future:1.5,crypto:2,fx:1.5,cmdty:1.5,etf:1},W=SL.filter(x=>x.kind!=='stock'&&WK[x.kind]).map(x=>[x.id,WK[x.kind]]);if(!W.length)continue;let q=Math.random()*W.reduce((a,b)=>a+b[1],0),k=0;while(q>W[k][1]&&k<W.length-1){q-=W[k][1];k++}s=SER[W[k][0]]}
   const e=winIn(s);if(e!=null)return {sid:s.id,e,scen:null}}
- return fromScen(pick(SCEN))}
+ return fromScenL(pick(safeL()))}   // 여섯 번 다 못 고르면 미리 볼 걱정 없는 사건 차트로
 async function pickRound(){if(Math.random()<.35){const ok=safeScen(),seen=S.st.seen||{},pool=SCEN.filter(x=>ok.has(x.id)&&!S.recent.includes(x.id)),fresh=pool.filter(x=>!seen[x.id]);if(pool.length)return fromScenL(pick(fresh.length?fresh:pool))}return randomWin()}   // 지나간 오늘의 차트 중 안 겪은 것부터
 async function startRound(mode,force,opt){opt=opt||{};if(S.open&&!R&&mode!=='tut'&&await settleOpen())return;   // 마치지 않은 지난 판을 먼저 정리해요
  roll();if(mode==='quick'&&S.bal<MINM){broke();return}
@@ -1679,7 +1680,7 @@ async function startRound(mode,force,opt){opt=opt||{};if(S.open&&!R&&mode!=='tut
  const gk=mode==='gday'?(opt.gk||gDay()):0,sh=mode==='gday'&&!!opt.sh;if(sh){const pl=sdPlayed(gk);if(pl){if(pl.sid)ensureSeries(pl.sid).then(()=>shareModal(pl)).catch(()=>{});else toast(`${dayLbl(gk)} 차트는 이미 해 봄`,'n');return}}   // 공유받은 지난 차트도 날마다 한 번
  if(mode==='gday'&&!sh){const g=S.gday;if(g&&g.day===dk&&g.res){const r0=g.res;ensureSeries(r0.sid).then(()=>shareModal(r0)).catch(()=>toast('차트 불러오기 실패. 인터넷 연결을 확인하고 다시 시도','n'));return}}   // 손님 지난 차트도 하루 한 번
  if(BUSY)return;BUSY=true;const lt=setTimeout(()=>toast('차트 불러오는 중…','n'),300);let pk=null;
- try{pk=await (force||(mode==='daily'?dailyRound(dk):mode==='gday'?dailyRound(gk):mode==='tut'?fromScen(tutSc()):pickRound()))}catch(e){if(!isDly(mode)){const L=SCEN.filter(x=>SER[x.s]);if(L.length)pk=fromScen(pick(L))}}finally{clearTimeout(lt);BUSY=false}
+ try{pk=await (force||(mode==='daily'?dailyRound(dk):mode==='gday'?dailyRound(gk):mode==='tut'?fromScen(tutSc()):pickRound()))}catch(e){if(!isDly(mode)){const L=safeL().filter(x=>SER[x.s]);if(L.length)pk=fromScen(pick(L))}}finally{clearTimeout(lt);BUSY=false}
  if(!pk){toast(isDly(mode)?`${mode==='gday'?gdName(gk):'오늘의 차트'} 불러오기 실패. 인터넷 연결을 확인하고 다시 누르기`:'차트 불러오기 실패. 다시 누르기','n');return}   // 오늘의 차트는 다른 차트로 바꿔 시작하지 않아요(순위표가 달라져요)
  if(mode==='gday'&&SER[pk.sid]&&SER[pk.sid].mask){toast(`${gdName(gk)}는 새벽 3시에 그날 순위표가 닫힌 뒤에 열림. 잠시 뒤 다시 누르기`,'n');return}   // 아직 순위표가 열린 날(기기 시계가 조금 빠를 때): 진입 전에 가린 차트라 지난 차트로는 못 해요
  const s=SER[pk.sid],rd=mode==='tut'?1:Math.random()<.5?1:-1;IDX=isDly(mode)&&s.c[pk.e-1]>0?{s,b:s.c[pk.e-1]}:null;
@@ -3327,7 +3328,8 @@ const BOOT=(()=>{const el=$('#boot'),cv=$('#btCv'),bar=$('#btBar'),pc=$('#btPct'
   fail(){dead=true;gob.classList.remove('on');el.classList.add('fail');face('s')}}})();
 let META={},META_LIST=[],STK=[],STATS={stocks:0,kospi:0,kosdaq:0,other:0,scenOnly:0,candles:0,d0:'',d1:''};
 const PEND={};
-function ensureSeries(id){if(SER[id]&&!SER[id].mask)return Promise.resolve(SER[id]);if(/^D\d{8}$/.test(id)){const d=+id.slice(1);return dailyPin(d).then(()=>SER[id]&&SER[id].mask?dailyFull(d):0).then(()=>{if(!SER[id]||SER[id].mask)throw new Error('no daily '+id);return SER[id]})}   // 가린 차트면 적어 둔 진입으로 진짜 차트를 받아요const m=META[id];if(!m||!m.f||m.f==='core')return Promise.reject(new Error('no series '+id));if(PEND[id])return PEND[id];
+function ensureSeries(id){if(SER[id]&&!SER[id].mask)return Promise.resolve(SER[id]);if(/^D\d{8}$/.test(id)){const d=+id.slice(1);return dailyPin(d).then(()=>SER[id]&&SER[id].mask?dailyFull(d):0).then(()=>{if(!SER[id]||SER[id].mask)throw new Error('no daily '+id);return SER[id]})}   // 가린 차트면 적어 둔 진입으로 진짜 차트를 받아요
+ const m=META[id];if(!m||!m.f||m.f==='core')return Promise.reject(new Error('no series '+id));if(PEND[id])return PEND[id];
  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});return PEND[id]=get(durl(m.f)+vq()).catch(e=>{if(DB)return get(m.f+vq());throw e}).then(r=>{r.hint=String(r.hint||m.ind||'');const s=decode(r);SER[s.id]=s;delete PEND[id];return s}).catch(e=>{delete PEND[id];throw e})}
 async function fetchJSON(url,prog){const res=await fetch(url);if(!res.ok)throw new Error(url+' HTTP '+res.status);const rd=prog&&res.body&&res.body.getReader?res.body.getReader():null;if(!rd)return res.json();
  const ch=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;BOOT.bytes(got)}

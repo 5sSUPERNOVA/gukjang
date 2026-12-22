@@ -28,6 +28,9 @@ ap.add_argument("--out", help="저장할 파일 경로")
 a = ap.parse_args()
 
 src = open(os.path.join(here, "index.src.html"), encoding="utf-8").read()
+# 줄 끝 주석(//)이 그 줄의 코드를 삼키지 않았는지 봐요. 12/21에 주석 뒤에 줄바꿈이 빠져서 종목 200개 중 192개를 못 불러온 적이 있어요(문법 오류가 아니라 빌드가 못 잡았어요)
+eaten = [f"{i}번째 줄: {m.group(0)[:80]}" for i, l in enumerate(src.split("\n"), 1) for m in [re.search(r"(?<![:'\"\w/])//\s.*?(?:(?:const|let) \w+=|;(?:if|for)\(|;return |function \w+\().*", l)] if m]
+if eaten: sys.exit("주석이 코드를 삼킨 줄이 있어요\n" + "\n".join(eaten))
 scen = json.load(open(os.path.join(here, "scenarios.json"), encoding="utf-8"))
 ttl = json.load(open(os.path.join(here, "titles.json"), encoding="utf-8"))   # 순위표 서버(worker/)가 받는 칭호 목록
 m = re.search(r"const ACH=\[(.*?)\nconst ACHM=", src, re.S)
