@@ -87,11 +87,11 @@ final class AppUITests: XCTestCase {
         button("화면을 눌러 시작").tap()
     }
 
-    /// 추적 허락 창이 뜨면 허용을 눌러요
-    private func answerTracking(name: String) {
+    /// 추적 허락 창이 뜨면 허용을 눌러요. iOS는 이 창을 앱마다 한 번만 띄워서, 앞 시험에서 이미 답했으면 안 떠요(`must`가 아니면 그냥 넘어가요).
+    private func answerTracking(name: String, must: Bool = false) {
         let alert = springboard.alerts.firstMatch
-        guard alert.waitForExistence(timeout: 12) else {
-            XCTFail("추적 허락 창이 안 떴어요")
+        guard alert.waitForExistence(timeout: must ? 20 : 5) else {
+            if must { XCTFail("추적 허락 창이 안 떴어요") }
             return
         }
         shot(name)
@@ -113,7 +113,7 @@ final class AppUITests: XCTestCase {
     func testB_lobby() {
         open("lobby", state: player(bal: 23_450_000, played: 12))
         enter()
-        answerTracking(name: "03-tracking")
+        answerTracking(name: "03-tracking", must: true)
         pause(12)
         shot("04-lobby")
         press("메뉴")
@@ -132,7 +132,7 @@ final class AppUITests: XCTestCase {
         shot("07-entry")
         press("롱")
         pause(1)
-        press("롱")
+        press("롱 3배")   // 방향을 고르면 진입 버튼이 '롱 3배로 진입'으로 바뀌어요
         pause(3)
         shot("08-play")
         guard button("한 판 더").waitForExistence(timeout: 90) else {
