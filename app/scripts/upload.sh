@@ -15,7 +15,7 @@ team="$(trim "$APPLE_TEAM_ID")"
 tmp="$(mktemp -d)"            # 키 파일은 여기에 잠깐만 두고, 끝나면 폴더째 지워요
 trap 'rm -rf "$tmp"' EXIT
 umask 077
-printf '%s\n' "$ASC_KEY_P8" > "$tmp/AuthKey.p8"
+node "$(dirname "$0")/asc-key.mjs" > "$tmp/AuthKey.p8"
 cat > "$tmp/export.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

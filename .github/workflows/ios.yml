@@ -6,7 +6,7 @@ name: 아이폰 앱 시험
 on:
   push:
     branches: [main, claude/ios-app]
-    paths: ['app/**', 'src/index.src.html', 'src/build.py', 'web/app-config.js', '.github/workflows/ios.yml']
+    paths: ['app/**', '!app/scripts/asc-key.mjs', '!app/scripts/check-asc.mjs', '!app/scripts/upload.sh', 'src/index.src.html', 'src/build.py', 'web/app-config.js', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 permissions:

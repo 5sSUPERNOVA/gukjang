@@ -6,8 +6,9 @@
 //
 // 보는 것: 값 네 개가 다 있는지, 모양이 맞는지, 그 키로 App Store Connect에 들어가지는지, 앱을 만들어 뒀는지.
 // 앱 목록을 읽기만 하고 아무것도 바꾸지 않아요. 저장소가 공개라 값은 찍지 않아요.
-import { createPrivateKey, sign } from 'node:crypto';
+import { sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { readKey } from './asc-key.mjs';
 
 const API = process.env.ASC_API || 'https://api.appstoreconnect.apple.com';   // 시험할 때만 바꿔요
 const APP = JSON.parse(readFileSync(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
@@ -22,9 +23,8 @@ const bad = [];
 if (!/^[A-Z0-9]{10}$/.test(val('APPLE_TEAM_ID'))) bad.push('APPLE_TEAM_ID는 영어 대문자와 숫자 10자리예요');
 if (!/^[A-Z0-9]{10}$/.test(val('ASC_KEY_ID'))) bad.push('ASC_KEY_ID는 영어 대문자와 숫자 10자리예요');
 if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(val('ASC_ISSUER_ID'))) bad.push('ASC_ISSUER_ID는 줄표(-)가 네 개 든 36자예요. App Store Connect API 화면 위쪽의 Issuer ID를 복사해요');
-let key = null;
-try { key = createPrivateKey(val('ASC_KEY_P8')); } catch (e) {}
-if (!key || key.asymmetricKeyType !== 'ec') bad.push('ASC_KEY_P8에는 .p8 파일을 텍스트 편집기로 열어 나온 글자를 BEGIN 줄부터 END 줄까지 그대로 넣어요');
+const { key, why } = readKey(val('ASC_KEY_P8'));
+if (!key) bad.push('ASC_KEY_P8을 열쇠로 읽지 못했어요. ' + why + '. 맥 터미널에서 pbcopy < 뒤에 .p8 파일을 끌어다 놓고 엔터를 누르면 파일 내용이 통째로 복사돼요. 그걸 붙여 넣어요');
 if (bad.length) stop(...bad);
 
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
