@@ -94,7 +94,7 @@ jobs:
   # 앱스토어에 올릴 때와 같은 방법(ios-release.yml)으로 실제 아이폰용 앱을 만들어 봐요. 서명과 올리기는 안 해요.
   release-build:
     name: 올릴 앱 만들어 보기
-    runs-on: macos-26
+    runs-on: macos-15-intel   # ios-release.yml이 기본으로 쓰는 맥
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -103,6 +103,11 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - name: Xcode 26 고르기
+        run: |
+          app="$(ls -d /Applications/Xcode_26.*.app | grep -E '/Xcode_26(\.[0-9]+)+\.app$' | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          echo "$app"
       - name: 게임을 앱에 넣기
         working-directory: app
         run: npm ci --no-audit --no-fund && npm run sync

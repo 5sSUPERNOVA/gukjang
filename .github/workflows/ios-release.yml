@@ -7,10 +7,19 @@
 #   ASC_KEY_P8     내려받은 .p8 파일 내용 전체
 #   APPLE_TEAM_ID  애플 개발자 계정의 팀 ID (10자리)
 # 인증서와 프로비저닝 프로파일은 애플이 맡아 두는 것(클라우드 서명)을 써서 따로 만들지 않아요.
+#
+# 깃허브의 맥은 종류마다 따로 줄을 서요. 빈 맥이 없으면 15분 기다리다 'not acquired by Runner'로 멈춰요(앱이나 설정 문제가 아니에요).
+# 2026-12-23에 재 보니 macos-26은 줄이 길고 macos-15-intel은 5초 만에 잡혀서, 그쪽을 기본으로 써요. 멈추면 다른 맥을 골라 다시 눌러요.
 name: 아이폰 앱 올리기 (TestFlight)
 
 on:
   workflow_dispatch:          # 사람이 Actions 탭에서 'Run workflow'를 누를 때만 돌아요
+    inputs:
+      mac:
+        description: 앱을 만들 맥 (빈 맥이 없어서 멈췄을 때만 바꿔요)
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-26, macos-26-intel]
 
 permissions:
   contents: read
@@ -20,28 +29,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: 애플 값 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: 깃허브 Secrets의 애플 값이 맞는지, 앱을 만들어 뒀는지 확인
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node app/scripts/check-asc.mjs
+
   upload:
-    runs-on: macos-26
+    name: 앱 만들어 올리기
+    needs: check
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 60
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
-      - name: 비밀 값이 다 있는지 확인
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          miss=""
-          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!n}" ] || miss="$miss $n"; done
-          if [ -n "$miss" ]; then echo "::error::깃허브 Secrets에 아직 없는 값:$miss"; exit 1; fi
-          case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*) ;; *) echo "::error::ASC_KEY_P8에는 .p8 파일을 열어 나온 글자를 처음부터 끝까지 넣어요"; exit 1 ;; esac
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - name: Xcode 26 고르기
+        run: |
+          app="$(ls -d /Applications/Xcode_26.*.app | grep -E '/Xcode_26(\.[0-9]+)+\.app$' | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          echo "$app"
       - name: 게임을 앱에 넣기
         working-directory: app
         run: npm ci --no-audit --no-fund && npm run sync
@@ -49,33 +69,15 @@ jobs:
         run: bash app/scripts/archive.sh "$RUNNER_TEMP/App.xcarchive"
       - name: 서명해서 App Store Connect에 올리기
         env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash app/scripts/upload.sh "$RUNNER_TEMP/App.xcarchive"
+      - name: 결과 적기
         run: |
-          set -o pipefail
-          umask 077
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
-          cat > "$RUNNER_TEMP/export.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>$APPLE_TEAM_ID</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/out" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            2>&1 | tail -60
           {
             echo "### 올리기 끝"
             echo "- 버전: $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/App.xcarchive/Info.plist") ($GITHUB_RUN_NUMBER)"
             echo "- 광고: $(node -p "require('./app/ads.json').test === false ? '진짜 광고' : '구글 시험 광고'")"
             echo "- App Store Connect > 앱 > TestFlight에서 '처리 중'이 끝나면(보통 몇 분) 아이폰의 TestFlight 앱에 떠요."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: 키 파일 지우기
-        if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

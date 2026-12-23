@@ -267,6 +267,8 @@ gukjang-release/
    - 앱 올리기: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API에서 팀 키(권한은 관리자. 애플이 맡아 두는 인증서로 서명하려면 관리자 키여야 해요). `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(내려받은 .p8 내용 전체), `APPLE_TEAM_ID`.
    - Apple 로그인: 개발자 사이트 > Keys에서 Sign in with Apple 키. `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(.p8 내용 전체). 넣은 뒤 Actions > '순위표 서버 배포'를 한 번 돌리면 앱에 Apple 로그인이 켜져요.
 5. Actions > **아이폰 앱 올리기 (TestFlight)** > Run workflow. 몇 분 뒤 아이폰의 TestFlight 앱으로 깔아 볼 수 있어요. 앱스토어에 공개되는 건 아니에요.
+   - 맥을 기다리기 전에 열쇠와 앱이 준비됐는지 먼저 봐요(`app/scripts/check-asc.mjs`). 틀린 게 있으면 1분 안에 멈추고 실행 화면의 Annotations에 고칠 곳이 나와요. 올리다 멈춰도(`app/scripts/upload.sh`) 이유가 같은 곳에 나와요.
+   - `not acquired by Runner`로 멈추면 깃허브에 빈 맥이 없던 거예요(2026년 11월부터 잦아요). Run workflow를 다시 누르고 '앱을 만들 맥'에서 다른 것을 골라요. Re-run은 예전 설정 그대로 다시 돌아서 맥이 안 바뀌어요.
 6. App Store Connect에 소개 글, 화면 그림, 개인정보 답, 연령 등급 답을 채우고 **심사에 추가 > 제출**.
 7. 통과하면 출시하고, AdMob에서 앱을 스토어의 앱과 연결해요. AdMob 앱 심사가 끝나야 광고가 제대로 나와요.
 
@@ -285,7 +287,7 @@ gukjang-release/
 - 게임 머니를 돈·상품권·기프티콘으로 바꿔 주는 기능은 넣지 마세요. 게임산업법의 환전 금지, 애플 심사, AdMob 정책(보상은 앱 안 아이템만)에 모두 걸려요.
 
 ### 앱 시험
-- 앱이나 게임 원본을 고쳐 올리면 Actions의 **아이폰 앱 시험**이 맥에서 앱을 만들어 아이폰 13 미니와 큰 아이폰 시뮬레이터에서 켜 보고, 찍은 화면을 `ios-shots-mini`·`ios-shots-big` 브랜치에 덮어써요. 시험 광고 보기, 카카오 로그인 창 열기, 공유 창도 해 봐요. 오늘의 차트와 순위표는 찍지 않아요. '올릴 앱 만들어 보기'는 앱스토어에 올릴 때와 같은 방법(`app/scripts/archive.sh`)으로 만들어지는지만 봐요.
+- 앱이나 게임 원본을 고쳐 올리면 Actions의 **아이폰 앱 시험**이 맥에서 앱을 만들어 아이폰 13 미니와 큰 아이폰 시뮬레이터에서 켜 보고, 찍은 화면을 `ios-shots-mini`·`ios-shots-big` 브랜치에 덮어써요. 시험 광고 보기, 카카오 로그인 창 열기, 공유 창도 해 봐요. 오늘의 차트와 순위표는 찍지 않아요. '올릴 앱 만들어 보기'는 앱스토어에 올릴 때와 같은 맥과 방법(`app/scripts/archive.sh`)으로 만들어지는지만 봐요.
 - 맥에서 직접 보려면: `cd app && npm ci && npm run sync && npx cap open ios` (Node 24 이상, Xcode 26 이상).
 - 스토어 그림은 `cd app && npm ci && npm run sync && npm i --no-save playwright && node scripts/store-shots.mjs 저장할폴더`로 두 크기를 한 번에 만들어요. 게임 화면이 바뀌면 심사에 내기 전에 다시 돌려요. 판 그림에 사건 차트가 섞이면 멈춰요(오늘의 차트로 나올 수 있어서).
 - 앱 버전은 `app/ios/App/App.xcodeproj`의 `MARKETING_VERSION`, 빌드 번호는 올리기 작업의 실행 번호가 자동으로 들어가요.

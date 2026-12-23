@@ -112,7 +112,7 @@ jobs:
           json.dump(d, open(sys.argv[1], 'w'))
           names = ', '.join(d) or '없음'
           print('넣을 비밀 값: ' + names)
-          for p, ks in [('구글', K[0:2]), ('카카오', K[2:3]), ('애플', K[4:8])]:
+          for p, ks in [('구글', K[0:2]), ('카카오', K[2:3]), ('애플', K[5:8])]:   # APPLE_SERVICES_ID는 웹에서도 켤 때만 필요해요(앱은 나머지 셋이면 돼요)
               have = [k for k in ks if k in d]
               if have and len(have) < len(ks): print('::warning::' + p + ' 로그인 비밀 값이 ' + str(len(ks) - len(have)) + '개 모자라요(' + ', '.join(k for k in ks if k not in d) + '). 다 넣어야 그 로그인이 켜져요 (README 10단계)')
           PY
