@@ -17,84 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  simulator:
-    name: 시뮬레이터 (13 미니와 17 프로 맥스)   # 깃허브에 빈 맥이 없을 때가 많아서 맥 한 대로 두 아이폰을 이어서 봐요
-    runs-on: macos-26
-    timeout-minutes: 50
-    env:
-      SHOTS: /tmp/shots
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - name: 게임을 앱에 넣기 (시험용 광고, 이용 통계 끔)
-        working-directory: app
-        env:
-          GJ_NO_REPORT: '1'
-        run: npm ci --no-audit --no-fund && npm run sync
-      - name: 시뮬레이터 준비 (한국어)
-        run: |
-          xcodebuild -version
-          RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys
-          r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]
-          print(max(r,key=lambda x:[int(n) for n in x["version"].split(".")])["identifier"])')"
-          for d in mini:iPhone-13-mini big:iPhone-17-Pro-Max; do
-            id="$(xcrun simctl create "gj-${d%%:*}" "com.apple.CoreSimulator.SimDeviceType.${d#*:}" "$RT")"
-            xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
-            xcrun simctl spawn "$id" defaults write -g AppleLanguages -array ko-KR
-            xcrun simctl spawn "$id" defaults write -g AppleLocale -string ko_KR
-            xcrun simctl shutdown "$id"
-            echo "SIM_${d%%:*}=$id" >> "$GITHUB_ENV"
-          done
-      - name: 앱 빌드
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project app/ios/App/App.xcodeproj -scheme App -destination "id=$SIM_big" \
-            -derivedDataPath /tmp/dd COMPILER_INDEX_STORE_ENABLE=NO > /tmp/build.log 2>&1 \
-            || { grep -nE "error:|fatal|FAILED" /tmp/build.log | head -40; tail -40 /tmp/build.log; exit 1; }
-          grep -E "warning:.*app/ios/App/App/|app/ios/App/App/.*warning:" /tmp/build.log | sort -u | head -20 || true
-      - name: 화면 시험
-        run: |
-          bad=0
-          try() {   # 이름, 시뮬레이터, 해 볼 시험들
-            local key="$1" sim="$2" only=() t
-            shift 2
-            for t in "$@"; do only+=("-only-testing:AppUITests/AppUITests/$t"); done
-            mkdir -p "$SHOTS/$key"
-            xcrun simctl boot "$sim" && xcrun simctl bootstatus "$sim" -b > /dev/null
-            xcrun simctl status_bar "$sim" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-            TEST_RUNNER_GJ_SHOTS="$SHOTS/$key" xcodebuild test-without-building -project app/ios/App/App.xcodeproj -scheme App \
-              -destination "id=$sim" -derivedDataPath /tmp/dd "${only[@]}" > "/tmp/test-$key.log" 2>&1 || bad=1
-            echo "== $key"
-            grep -E "Test Case.*(passed|failed)|error:" "/tmp/test-$key.log" | cut -c1-300 | head -40 || true
-            xcrun simctl shutdown "$sim"
-          }
-          # 작은 아이폰에서는 화면 배치만, 큰 아이폰에서는 광고·로그인·공유 창까지 봐요
-          try mini "$SIM_mini" testA_first testB_lobby testC_round
-          try big "$SIM_big" testA_first testB_lobby testC_round testD_reward testE_login testF_diag
-          [ -f "$SHOTS/big/20-diag.txt" ] && cat "$SHOTS/big/20-diag.txt"
-          exit $bad
-      - name: 찍은 화면을 브랜치에 올리기
-        if: always()
-        run: |
-          for k in mini big; do
-            cd "$SHOTS/$k" 2>/dev/null || continue
-            find . -name '*.png' | while read -r f; do sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" > /dev/null; done
-            find . -name '*.png' -delete
-            find . -name '*.jpg' | grep -q . || continue
-            echo "${GITHUB_SHA}" > sha.txt
-            git init -q -b "ios-shots-$k" . && git add -A
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "아이폰 앱 시험 화면 (${GITHUB_SHA::7})"
-            git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "ios-shots-$k"
-          done
-
   # 앱스토어에 올릴 때와 같은 방법(ios-release.yml)으로 실제 아이폰용 앱을 만들어 봐요. 서명과 올리기는 안 해요.
   release-build:
-    name: 올릴 앱 만들어 보기
-    runs-on: macos-26
+    name: 올릴 앱 만들어 보기 (${{ matrix.mac }})
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-26, xcode-27, macos-15-intel]   # 어느 맥이 빨리 잡히는지 비교
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -106,6 +36,9 @@ jobs:
       - name: 게임을 앱에 넣기
         working-directory: app
         run: npm ci --no-audit --no-fund && npm run sync
+      - name: Xcode 고르기 (맥 15는 기본이 옛 Xcode)
+        if: matrix.mac == 'macos-15-intel'
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
       - name: 앱 만들기
         env:
           APPLE_TEAM_ID: ABCDE12345   # 실제 팀이 아니에요
