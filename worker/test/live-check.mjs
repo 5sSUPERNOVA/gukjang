@@ -73,7 +73,7 @@ if (+t.j.v >= 8) {
     if (pg.s !== 200 || pp || !pm || pm.day !== today || pm.mask !== 1 || ['id', 's', 'e', 'th'].some(k => k in pm) || !Number.isInteger(pm.ke) || !pm.k || pm.k.n !== pm.ke || pm.k.d0 !== '20000103') { console.error('::error::오늘의 가린 차트(/v1/pin)가 이상해요(정체가 보이거나 모양이 달라요)', pg.s, pg.j && pg.j.err); process.exit(1); }
     const ms = decode(pm.k);
     if (Math.abs(ms.c[pm.ke - 1] - 100) > 1e-9 || ms.n !== pm.ke) { console.error('::error::가린 차트 구간이 이상해요'); process.exit(1); }
-    console.log('pin today: 가린 차트', ms.n + '일');
+    console.log('pin today: 가린 차트');   // 공개 기록이라 캔들 수는 안 찍어요(어느 차트인지 맞혀 보는 힌트가 돼요)
   } else {
   if (pg.s !== 200 || !pp || pp.day !== today || !SC.some(x => x.id === pp.id) || !Number.isInteger(pp.ke) || !pp.k) { console.error('::error::오늘의 차트(/v1/pin)를 못 받았어요', pg.s, pg.j && pg.j.err); process.exit(1); }
   const ps = decode(pp.k), sce = SC.find(x => x.id === pp.id);
