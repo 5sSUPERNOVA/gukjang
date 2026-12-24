@@ -34,6 +34,7 @@ jobs:
         working-directory: app
         env:
           GJ_NO_REPORT: '1'
+          GJ_TEST_ADS: '1'   # app/ads.json이 진짜 광고여도 시뮬레이터에서는 구글 시험 광고만
         run: npm ci --no-audit --no-fund && npm run sync
       - name: 시뮬레이터 준비 (한국어)
         run: |

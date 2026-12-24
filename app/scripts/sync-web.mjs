@@ -24,6 +24,7 @@ function stop(message) {
 const ads = JSON.parse(readFileSync(resolve(app, 'ads.json'), 'utf8'));
 const ios = ads.ios || {};
 const UNITS = ['rewarded', 'interstitial', 'banner'];
+const testAds = ads.test !== false || !!process.env.GJ_TEST_ADS;   // GJ_TEST_ADS: 시뮬레이터 자동 시험이 내 진짜 광고를 부르지 않게 해요
 if (ios.appId && !/^ca-app-pub-\d{16}~\d{10}$/.test(ios.appId)) stop('ads.json의 appId 모양이 달라요. 가운데가 ~인 번호예요.');
 for (const kind of UNITS) {
   if (ios[kind] && !/^ca-app-pub-\d{16}\/\d{10}$/.test(ios[kind])) stop(`ads.json의 ${kind} 모양이 달라요. 가운데가 /인 번호예요.`);
@@ -70,7 +71,7 @@ const report = process.env.GJ_NO_REPORT ? "\nwindow.GUKJANG_ADS.report = '';   /
 writeFileSync(resolve(www, 'app-config.js'), `${readFileSync(resolve(web, 'app-config.js'), 'utf8')}
 /* 앱에서만 다른 값. app/scripts/sync-web.mjs가 붙였어요. 광고 번호는 app/ads.json에서 바꿔요. */
 window.GUKJANG_ADS.mode = 'network';
-window.GUKJANG_ADS.test = ${ads.test !== false};
+window.GUKJANG_ADS.test = ${testAds};
 Object.assign(window.GUKJANG_ADS.app.ios, ${JSON.stringify(units)});
 window.GUKJANG_DATA_BASE = '${SITE}';${report}
 `);
@@ -79,4 +80,4 @@ window.GUKJANG_DATA_BASE = '${SITE}';${report}
 writeFileSync(resolve(app, 'ios/App/Ads.xcconfig'), `// app/scripts/sync-web.mjs가 app/ads.json에서 만들어요. 여기서 고치면 다음에 덮여요.
 ADMOB_APP_ID = ${ios.appId || TEST_APP_ID}
 `);
-console.log(`www 준비 완료. 광고: ${ads.test !== false ? '시험용' : '진짜'}${ios.appId ? '' : ' (앱 번호 아직 없음)'}`);
+console.log(`www 준비 완료. 광고: ${testAds ? '시험용' : '진짜'}${ios.appId ? '' : ' (앱 번호 아직 없음)'}`);

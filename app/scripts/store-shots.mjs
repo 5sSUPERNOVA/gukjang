@@ -46,7 +46,7 @@ function fakeApp() {   // 앱인 척: 광고는 못 받은 것으로 하고, 나
   const quiet = own => new Proxy(own, { get: (o, k) => o[k] || (async () => ({})) }), noAd = async () => { throw new Error('no ad'); };
   const Plugins = {
     AdMob: quiet({ prepareBanner: noAd, prepareInterstitial: noAd, prepareRewardVideoAd: noAd, trackingAuthorizationStatus: async () => ({ status: 'denied' }) }),
-    GJNative: quiet({ info: async () => ({ ver: '1.0.0', build: 1 }), remind: async () => ({ status: 'denied' }) }),
+    GJNative: quiet({ info: async () => ({ ver: '1.0', build: 1 }), remind: async () => ({ status: 'denied' }) }),
   };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins, registerPlugin: name => Plugins[name] };
 }
