@@ -1,0 +1,71 @@
+Attributes: Application, 0x117464500, pid: 21733, label: '국장생존기'
+Element subtree:
+ →Application, 0x117464500, pid: 21733, label: '국장생존기'
+    Window (Main), 0x117464640, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x117464780, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1174648c0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x117464a00, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x117464b40, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x117464c80, {{0.0, 0.0}, {440.0, 956.0}}
+            WebView, 0x117464dc0, {{0.0, 0.0}, {440.0, 956.0}}
+              WebView, 0x117464f00, {{0.0, 0.0}, {440.0, 956.0}}
+                WebView, 0x117465040, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x117465180, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1174652c0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x117465400, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x117465540, {{0.0, 0.0}, {440.0, 956.0}}, Focused
+                          Link, 0x117465680, {{22.0, 97.0}, {85.0, 86.0}}, Focused
+                          Other, 0x1174657c0, {{129.0, 97.0}, {311.0, 35.0}}, Focused
+                            Link, 0x117465900, {{129.0, 98.0}, {63.0, 33.0}}, label: 'Flood', Focused
+                              StaticText, 0x117465a40, {{129.0, 98.0}, {63.0, 33.0}}, label: 'Flood', value: Flood, Focused
+                          Link, 0x117465b80, {{129.0, 134.0}, {107.0, 19.0}}, label: 'Congratulations!', Focused
+                            Link, 0x117465cc0, {{129.0, 134.0}, {107.0, 19.0}}, label: 'Congratulations!', Focused
+                              StaticText, 0x117465e00, {{129.0, 134.0}, {107.0, 19.0}}, label: 'Congratulations!', value: Congratulations!, Focused
+                          Link, 0x117465f40, {{129.0, 167.0}, {48.0, 16.0}}, Focused
+                          Link, 0x117466080, {{75.0, 212.0}, {72.0, 51.0}}, label: 'DOWNLOADS Downloads', Focused
+                          Link, 0x1174661c0, {{194.0, 212.0}, {60.0, 51.0}}, label: 'CATEGORY Games', Focused
+                          Link, 0x117466300, {{300.0, 212.0}, {66.0, 51.0}}, label: 'DEVELOPER AdMob, Inc.', Focused
+                          Link, 0x117466440, {{193.0, 563.0}, {54.0, 19.0}}, label: 'Flood It!', Focused
+                            Link, 0x117466580, {{193.0, 563.0}, {54.0, 19.0}}, label: 'Flood It!', Focused
+                              StaticText, 0x1174666c0, {{193.0, 563.0}, {54.0, 19.0}}, label: 'Flood It!', value: Flood It!, Focused
+                          Link, 0x117466800, {{206.0, 741.0}, {28.0, 21.0}}, label: '받기', Focused
+                            Link, 0x117466940, {{206.0, 741.0}, {28.0, 21.0}}, label: '받기', Focused
+                              StaticText, 0x117466a80, {{206.0, 741.0}, {28.0, 21.0}}, label: '받기', value: 받기, Focused
+                          Link, 0x117466bc0, {{166.0, 341.0}, {108.0, 108.0}}, Focused
+                          Link, 0x117466d00, {{166.0, 469.0}, {108.0, 35.0}}, label: 'Flood–It!', Focused
+                            Link, 0x117466e40, {{166.0, 469.0}, {108.0, 35.0}}, label: 'Flood–It!', Focused
+                              StaticText, 0x117466f80, {{166.0, 469.0}, {108.0, 35.0}}, label: 'Flood–It!', value: Flood–It!, Focused
+                          Link, 0x1174670c0, {{184.0, 524.0}, {72.0, 23.0}}, Focused
+                          Link, 0x117467200, {{206.0, 608.0}, {28.0, 21.0}}, label: '받기', Focused
+                            Link, 0x117467340, {{206.0, 608.0}, {28.0, 21.0}}, label: '받기', Focused
+                              StaticText, 0x117467480, {{206.0, 608.0}, {28.0, 21.0}}, label: '받기', value: 받기, Focused
+                          Link, 0x1174675c0, {{55.0, 304.0}, {330.0, 224.0}}, Focused
+                          Other, 0x117467700, {{77.0, 298.0}, {59.0, 59.0}}, Focused
+                          Other, 0x117467840, {{6.0, 298.0}, {59.0, 59.0}}, Focused
+                            Other, 0x117467980, {{22.0, 314.0}, {26.0, 26.0}}, Focused
+                          Other, 0x117467ac0, {{0.0, 292.0}, {440.0, 248.0}}, Focused
+                          Other, 0x117467c00, {{286.0, 40.0}, {177.0, 92.0}}, Focused
+                          StaticText, 0x117467d40, {{332.0, 78.0}, {66.0, 15.0}}, label: '리워드 지급됨', value: 리워드 지급됨, Focused
+                          Other, 0x117467e80, {{372.0, 42.0}, {88.0, 88.0}}, Focused
+                          Button, 0x117457ac0, {{404.0, 74.0}, {24.0, 24.0}}, label: 'Close', Focused
+                Other, 0x117468000, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x117468140, {{434.0, 58.7}, {3.0, 838.3}}
+                Other, 0x117468280, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x1174683c0, {{59.0, 950.0}, {322.0, 3.0}}
+                Other, 0x117468500, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x117468640, {{434.0, 58.7}, {3.0, 838.3}}
+                Other, 0x117468780, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x1174688c0, {{59.0, 950.0}, {322.0, 3.0}}
+              StaticText, 0x117468a00, {{168.3, 66.0}, {103.7, 34.0}}, label: 'Test mode'
+            Other, 0x117468b40, {{0.0, 292.0}, {441.0, 249.0}}
+          Button, 0x117468c80, {{0.0, 62.0}, {52.0, 52.0}}, label: 'Close Advertisement', Disabled
+    Window, 0x117468dc0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x117468f00, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x117469040, {{0.0, 0.0}, {440.0, 956.0}}
+Path to element:
+ →Application, 0x117464500, pid: 21733, label: '국장생존기'
+Query chain:
+ →Find: Target Application 'net.gukjang.app'
+  Output: {
+    Application, 0x117469180, pid: 21733, label: '국장생존기'
+  }

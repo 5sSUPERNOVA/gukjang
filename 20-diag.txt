@@ -1,0 +1,1 @@
+diag {"secure":true,"subtle":true,"share":"function","clip":true,"at":"capacitor://localhost","safe":"0px","size":"440x956x3","app":200,"data":200,"login":200,"info":{"ver":"1.0","build":1},"sha":"ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"}

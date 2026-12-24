@@ -1,0 +1,215 @@
+Attributes: Application, 0x108847700, pid: 19837, label: '국장생존기'
+Element subtree:
+ →Application, 0x108847700, pid: 19837, label: '국장생존기'
+    Window (Main), 0x108847840, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1088475c0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x108847ac0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x108847e80, {{0.0, 0.0}, {440.0, 956.0}}
+          WebView, 0x108847980, {{0.0, 0.0}, {440.0, 956.0}}
+            WebView, 0x108847480, {{0.0, 0.0}, {440.0, 956.0}}
+              WebView, 0x108847c00, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x108847d40, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x10888c000, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x10888c140, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x10888c280, {{0.0, 0.0}, {440.0, 1309.0}}, label: '국장생존기: 실제 국장 차트로 하는 1분 모의투자 게임', Focused
+                        Other, 0x10888c3c0, {{0.0, 0.0}, {440.0, 188.0}}, label: '배너', Focused
+                          Other, 0x10888c500, {{16.0, 80.0}, {304.0, 32.0}}, label: '국장생존기', value: 1, Focused
+                            StaticText, 0x10888c640, {{16.0, 80.0}, {130.0, 32.0}}, label: '국장생존기', value: 국장생존기, Focused
+                          Button, 0x10888c780, {{328.0, 74.0}, {44.0, 44.0}}, label: '소리 켜고 끄기', Focused
+                          Button, 0x10888c8c0, {{380.0, 74.0}, {44.0, 44.0}}, label: '메뉴', Focused
+                          Button, 0x10888ca00, {{16.0, 132.0}, {63.0, 42.0}}, label: '연속 출석 5일', Focused
+                          StaticText, 0x10888cb40, {{401.0, 127.0}, {23.0, 17.0}}, label: '잔고', value: 잔고, Focused
+                          StaticText, 0x10888cc80, {{292.0, 144.0}, {132.0, 28.0}}, label: '2,843만 원', value: 2,843만 원, Focused
+                        Other, 0x10888cdc0, {{0.0, 188.0}, {440.0, 1121.0}}, label: '메인', Focused
+                          Image, 0x10888cf00, {{16.0, 192.0}, {120.0, 129.0}}, label: '개미 캐릭터', Focused
+                          Other, 0x10888d040, {{144.0, 218.0}, {280.0, 31.0}}, label: '익절은 언제나 옳다', value: 2, Focused
+                            StaticText, 0x10888d180, {{144.0, 218.0}, {230.0, 31.0}}, label: '익절은 언제나 옳다', value: 익절은 언제나 옳다, Focused
+                          Other, 0x10888d2c0, {{144.0, 253.0}, {280.0, 35.0}}, Focused
+                            StaticText, 0x10888d400, {{144.0, 253.0}, {155.0, 35.0}}, label: '+498만 원', value: +498만 원, Focused
+                          StaticText, 0x10888d540, {{144.0, 292.0}, {161.0, 18.0}}, label: '롱 3배, 증거금 대비 +84.9%', value: 롱 3배, 증거금 대비 +84.9%⁠, Focused
+                          StaticText, 0x10888d680, {{16.0, 348.0}, {196.0, 18.0}}, label: '2023.07.07 ~ 2023.08.03 (일봉)', value: 2023.07.07 ~ 2023...., Focused
+                          Other, 0x10888d7c0, {{16.0, 369.0}, {408.0, 28.0}}, label: '에코프로', value: 3, Focused
+                            StaticText, 0x10888d900, {{16.0, 369.0}, {96.0, 28.0}}, label: '에코프로', value: 에코프로, Focused
+                          StaticText, 0x10888da40, {{16.0, 405.0}, {128.0, 18.0}}, label: '2차전지 · 2차전지 광풍', value: 2차전지 · 2차전지 광풍, Focused
+                          Other, 0x10888db80, {{16.0, 437.0}, {408.0, 220.0}}, label: '정체가 공개된 전체 차트', Focused
+                          Other, 0x10888dcc0, {{16.0, 667.0}, {408.0, 64.0}}, Focused
+                            StaticText, 0x10888de00, {{28.0, 678.0}, {98.0, 19.0}}, label: '이 판 20일 동안', value: 이 판 20일 동안 , Focused
+                            StaticText, 0x10888df40, {{125.0, 678.0}, {58.0, 19.0}}, label: '+28.4%', value: +28.4%⁠, Focused
+                            StaticText, 0x10888e080, {{182.0, 678.0}, {115.0, 19.0}}, label: ', 끝나고 20일 뒤엔', value: , 끝나고 20일 뒤엔 , Focused
+                            StaticText, 0x10888e1c0, {{296.0, 678.0}, {44.0, 19.0}}, label: '-2.3%', value: -2.3%⁠, Focused
+                            StaticText, 0x10888e300, {{339.0, 678.0}, {70.0, 19.0}}, label: ', 60일 뒤엔', value: , 60일 뒤엔, Focused
+                            StaticText, 0x10888e440, {{28.0, 701.0}, {52.0, 19.0}}, label: '-47.2%', value: -47.2%⁠, Focused
+                            StaticText, 0x10888e580, {{79.0, 701.0}, {30.0, 19.0}}, label: '였다.', value: 였다., Focused
+                          Other, 0x10888e6c0, {{16.0, 737.0}, {408.0, 100.0}}, Focused
+                            StaticText, 0x10888e800, {{16.0, 739.0}, {403.0, 95.0}}, label: '2023년 에코프로는 연초 대비 한때 14배 가까이 올라 1주 가격이 100만원을 넘는 '황제주'가 됐다. 7월 26일 장중 고점을 찍은 뒤 다음 날 하루에만 19.8% 급락했다. 차트는 이후 액면분할을 반영한 수정주가다.', value: 2023년 에코프로는 연초 대비 ..., Focused
+                          Other, 0x10888e940, {{16.0, 849.0}, {408.0, 68.0}}, Focused
+                            StaticText, 0x10888ea80, {{34.0, 862.0}, {346.0, 41.0}}, label: '모두가 아는 테마의 끝은 보통 거래량이 가장 터진 날 근처에 있다.', value: 모두가 아는 테마의 끝은 보통 거..., Focused
+                          Other, 0x10888ebc0, {{16.0, 923.0}, {408.0, 81.0}}, Focused
+                            StaticText, 0x10888ed00, {{35.0, 935.0}, {36.0, 14.0}}, label: '기준선', value: 기준선, Focused
+                            StaticText, 0x10888ee40, {{83.0, 933.0}, {169.0, 18.0}}, label: '롱 1배로 끝까지 들고 있었다면', value: 롱 1배로 끝까지 들고 있었다면 , Focused
+                            StaticText, 0x10888ef80, {{251.0, 933.0}, {54.0, 18.0}}, label: '+28.4%', value: +28.4%⁠, Focused
+                            StaticText, 0x10888f0c0, {{29.0, 933.0}, {371.0, 39.0}}, label: '. 같은 3배로 가장 잘한 매매는 롱을 13일째 종가에 정리하는 것(', value: . 같은 3배로 가장 잘한 매매는..., Focused
+                            StaticText, 0x10888f200, {{275.0, 954.0}, {58.0, 18.0}}, label: '+112.4%', value: +112.4%⁠, Focused
+                            StaticText, 0x10888f340, {{29.0, 954.0}, {368.0, 39.0}}, label: '). 내 수익은 그 최고치의', value: ). 내 수익은 그 최고치의 , Focused
+                            StaticText, 0x10888f480, {{96.0, 975.0}, {31.0, 18.0}}, label: '76%', value: 76%⁠, Focused
+                            StaticText, 0x10888f5c0, {{126.0, 975.0}, {5.0, 18.0}}, label: '.', value: ., Focused
+                          StaticText, 0x10888f700, {{16.0, 1017.0}, {37.0, 18.0}}, label: '진입가', value: 진입가, Focused
+                          StaticText, 0x10888f840, {{357.0, 1017.0}, {67.0, 18.0}}, label: '184,432원', value: 184,432원, Focused
+                          StaticText, 0x10888f980, {{16.0, 1042.0}, {52.0, 18.0}}, label: '정리 가격', value: 정리 가격, Focused
+                          StaticText, 0x10888fac0, {{358.0, 1042.0}, {66.0, 18.0}}, label: '236,819원', value: 236,819원, Focused
+                          StaticText, 0x10888fc00, {{16.0, 1067.0}, {123.0, 18.0}}, label: '수수료 (+고배율 비용)', value: 수수료 (+고배율 비용), Focused
+                          StaticText, 0x10888fd40, {{353.0, 1067.0}, {71.0, 18.0}}, label: '1만 7,588원', value: 1만 7,588원, Focused
+                          StaticText, 0x10888fe80, {{16.0, 1092.0}, {65.0, 18.0}}, label: '정확한 손익', value: 정확한 손익, Focused
+                          StaticText, 0x10891c000, {{335.0, 1092.0}, {89.0, 18.0}}, label: '+4,978,055원', value: +4,978,055원, Focused
+                          StaticText, 0x10891c140, {{16.0, 1117.0}, {86.0, 18.0}}, label: '지라시 (오른다)', value: 지라시 (오른다), Focused
+                          StaticText, 0x10891c280, {{399.0, 1117.0}, {25.0, 18.0}}, label: '적중', value: 적중, Focused
+                          StaticText, 0x10891c3c0, {{16.0, 1142.0}, {25.0, 18.0}}, label: '잔고', value: 잔고, Focused
+                          StaticText, 0x10891c500, {{357.0, 1142.0}, {67.0, 18.0}}, label: '2,843만 원', value: 2,843만 원, Focused
+                          Button, 0x10891c640, {{16.0, 860.0}, {95.0, 52.0}}, label: '로비', Focused
+                          Button, 0x10891c780, {{118.0, 860.0}, {128.0, 52.0}}, label: '공유하기', Focused
+                          Button, 0x10891c8c0, {{253.0, 860.0}, {171.0, 52.0}}, label: '한 판 더', Focused
+                        Other, 0x10891ca00, {{0.0, 78.0}, {440.0, 878.0}}, label: '결과 공유, 웹 대화상자', Focused
+                          Button, 0x10891cb40, {{380.0, 96.0}, {44.0, 44.0}}, label: '닫기', Focused
+                          Other, 0x10891cc80, {{16.0, 95.0}, {408.0, 28.0}}, label: '결과 공유', value: 2, Focused
+                            StaticText, 0x10891cdc0, {{16.0, 95.0}, {106.0, 28.0}}, label: '결과 공유', value: 결과 공유, Focused
+                          Other, 0x10891cf00, {{16.0, 129.0}, {408.0, 21.0}}, Focused
+                            StaticText, 0x10891d040, {{16.0, 130.0}, {323.0, 18.0}}, label: '공유하기를 누르면 공유 창이 열림. 이미지 저장도 그 창에서', value: 공유하기를 누르면 공유 창이 열림..., Focused
+                          Image, 0x10891d180, {{16.0, 160.0}, {408.0, 510.0}}, label: '결과 카드', Focused
+                          TextView, 0x10891d2c0, {{16.0, 670.0}, {408.0, 150.0}}, value: 국장생존기 빠른 매매
+롱 3배 +..., Focused
+                            Other, 0x10891d400, {{28.0, 682.0}, {384.0, 198.0}}, Focused
+                              StaticText, 0x10891d540, {{28.0, 683.0}, {125.0, 19.0}}, label: '국장생존기 빠른 매매', value: 국장생존기 빠른 매매, Focused
+                              StaticText, 0x10891d680, {{28.0, 705.0}, {126.0, 19.0}}, label: '롱 3배 +84.9% 생존', value: 롱 3배 +84.9% 생존, Focused
+                              StaticText, 0x10891d7c0, {{28.0, 727.0}, {203.0, 19.0}}, label: '이번 판 날마다 손익 (20일 끝까지)', value: 이번 판 날마다 손익 (20일 끝..., Focused
+                              StaticText, 0x10891d900, {{28.0, 749.0}, {210.0, 19.0}}, label: '🟥🟦🟥🟦🟥🟥🟥🟥🟦🟦', value: 🟥🟦🟥🟦🟥🟥🟥🟥🟦🟦, Focused
+                              StaticText, 0x10891da40, {{28.0, 771.0}, {210.0, 19.0}}, label: '🟥🟥🟥🟦🟦🟥🟥🟥🟦🟥', value: 🟥🟥🟥🟦🟦🟥🟥🟥🟦🟥, Focused
+                              StaticText, 0x10891db80, {{28.0, 793.0}, {165.0, 19.0}}, label: '🟥 번 날 13 · 🟦 잃은 날 7', value: 🟥 번 날 13 · 🟦 잃은 ..., Focused
+                              StaticText, 0x10891dcc0, {{28.0, 815.0}, {82.0, 19.0}}, label: '연속 출석 5일', value: 연속 출석 5일, Focused
+                              StaticText, 0x10891de00, {{28.0, 837.0}, {227.0, 19.0}}, label: '정체: 에코프로 2023.07 2차전지 광풍', value: 정체: 에코프로 2023.07 2..., Focused
+                              StaticText, 0x10891df40, {{28.0, 859.0}, {133.0, 19.0}}, label: 'https://gukjang.net/', value: https://gukjang.net/, Focused
+                            StaticText, 0x10891e080, {{28.0, 683.0}, {125.0, 19.0}}, label: '국장생존기 빠른 매매', value: 국장생존기 빠른 매매, Focused
+                            StaticText, 0x10891e1c0, {{28.0, 705.0}, {126.0, 19.0}}, label: '롱 3배 +84.9% 생존', value: 롱 3배 +84.9% 생존, Focused
+                            StaticText, 0x10891e300, {{28.0, 727.0}, {203.0, 19.0}}, label: '이번 판 날마다 손익 (20일 끝까지)', value: 이번 판 날마다 손익 (20일 끝..., Focused
+                            StaticText, 0x10891e440, {{28.0, 749.0}, {210.0, 19.0}}, label: '🟥🟦🟥🟦🟥🟥🟥🟥🟦🟦', value: 🟥🟦🟥🟦🟥🟥🟥🟥🟦🟦, Focused
+                            StaticText, 0x10891e580, {{28.0, 771.0}, {210.0, 19.0}}, label: '🟥🟥🟥🟦🟦🟥🟥🟥🟦🟥', value: 🟥🟥🟥🟦🟦🟥🟥🟥🟦🟥, Focused
+                            StaticText, 0x10891e6c0, {{28.0, 793.0}, {165.0, 19.0}}, label: '🟥 번 날 13 · 🟦 잃은 날 7', value: 🟥 번 날 13 · 🟦 잃은 ..., Focused
+                            StaticText, 0x10891e800, {{28.0, 815.0}, {82.0, 19.0}}, label: '연속 출석 5일', value: 연속 출석 5일, Focused
+                            StaticText, 0x10891e940, {{28.0, 837.0}, {227.0, 19.0}}, label: '정체: 에코프로 2023.07 2차전지 광풍', value: 정체: 에코프로 2023.07 2..., Focused
+                            StaticText, 0x10891ea80, {{28.0, 859.0}, {133.0, 19.0}}, label: 'https://gukjang.net/', value: https://gukjang.net/, Focused
+                          Button, 0x10891ebc0, {{16.0, 840.0}, {408.0, 56.0}}, label: '공유하기', Focused
+                          Button, 0x10891ed00, {{16.0, 904.0}, {408.0, 44.0}}, label: '텍스트 복사', Focused
+                        Other, 0x10891ee40, {{0.0, 0.0}, {440.0, 10.0}}, Focused
+                        Other, 0x10891ef80, {{0.0, 0.0}, {440.0, 10.0}}, Focused
+              Other, 0x10891f0c0, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 2페이지', value: 0%
+                Other, 0x10891f200, {{434.0, 65.0}, {3.0, 826.0}}
+              Other, 0x10891f340, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                Other, 0x10891f480, {{65.0, 950.0}, {310.0, 3.0}}
+              Other, 0x10891f5c0, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 2페이지', value: 0%
+                Other, 0x10891f700, {{434.0, 65.0}, {3.0, 826.0}}
+              Other, 0x10891f840, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                Other, 0x10891f980, {{65.0, 950.0}, {310.0, 3.0}}
+      Other, 0x10891fac0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10891fc00, {{0.0, 0.0}, {440.0, 956.0}}, identifier: 'PopoverDismissRegion', label: '팝업 닫기'
+        Popover, 0x10891fd40, {{9.0, 565.0}, {422.0, 381.7}}
+          Image, 0x10891fe80, {{-141.0, 415.0}, {722.0, 681.7}}
+          Other, 0x1089c0000, {{9.0, 565.0}, {422.0, 381.7}}
+            Other, 0x1089c0140, {{9.0, 565.0}, {422.0, 381.7}}
+              Other, 0x1089c0280, {{9.0, 565.0}, {422.0, 381.7}}
+                Other, 0x1089c03c0, {{9.0, 565.0}, {422.0, 381.7}}
+                  Other, 0x1089c0500, {{9.0, 565.0}, {422.0, 381.7}}
+                    Other, 0x1089c0640, {{9.0, 565.0}, {422.0, 381.7}}
+                      Other, 0x1089c0780, {{9.0, 565.0}, {0.0, 0.0}}
+                        Other, 0x1089c08c0, {{9.0, 565.0}, {422.0, 381.7}}
+                          Other, 0x1089c0a00, {{9.0, 565.0}, {422.0, 381.7}}
+                            Other, 0x1089c0b40, {{9.0, 565.0}, {422.0, 381.7}}
+                              Other, 0x1089c0c80, {{9.0, 565.0}, {422.0, 381.7}}
+            Other, 0x1089c0dc0, {{9.0, 565.0}, {422.0, 381.7}}
+              Other, 0x1089c0f00, {{9.0, 565.0}, {422.0, 381.7}}, identifier: 'ActivityListView'
+                Other, 0x1089c1040, {{9.0, 565.0}, {422.0, 381.7}}, identifier: 'ShareSheet.RemoteContainerView'
+                  Other, 0x1089c1180, {{9.0, 565.0}, {422.0, 381.7}}
+                    Other, 0x1089c12c0, {{9.0, 565.0}, {422.0, 381.7}}
+                      Other, 0x1089c1400, {{9.0, 565.0}, {422.0, 381.7}}
+                        Other, 0x1089c1540, {{9.0, 565.0}, {422.0, 381.7}}
+                          Other, 0x1089c1680, {{9.0, 565.0}, {422.0, 381.7}}
+                            Other, 0x1089c17c0, {{9.0, 565.0}, {422.0, 381.7}}
+                              Other, 0x1089c1900, {{9.0, 565.0}, {422.0, 381.7}}
+                                Other, 0x1089c1a40, {{9.0, 565.0}, {422.0, 381.7}}
+                                  NavigationBar, 0x1089c1b80, {{9.0, 565.0}, {422.0, 107.3}}, identifier: 'UIActivityContentView'
+                                    Image, 0x1089c1cc0, {{36.3, 592.3}, {64.0, 64.0}}, identifier: 'doc', label: '문서'
+                                    Other, 0x1089c1e00, {{115.3, 614.3}, {288.3, 20.0}}, identifier: 'LP.CaptionBar.BottomCaption', label: 'gukjang-20261224.png'
+                                  Other, 0x1089c1f40, {{9.0, 565.0}, {422.0, 381.7}}
+                                    Other, 0x1089c2080, {{9.0, 565.0}, {422.0, 381.7}}
+                                      Other, 0x1089c21c0, {{9.0, 565.0}, {422.0, 381.7}}, identifier: 'shareSheet.activity.contentView'
+                                        CollectionView, 0x1089c2300, {{9.0, 565.0}, {422.0, 381.7}}, identifier: 'activityCollectionView'
+                                          Other, 0x1089c2440, {{9.0, 565.0}, {422.0, 381.7}}
+                                            Other, 0x1089c2580, {{9.0, 565.0}, {422.0, 162.1}}
+                                          Other, 0x1089c26c0, {{9.0, 565.0}, {422.0, 381.7}}
+                                          ScrollView, 0x1089c2800, {{33.3, 672.3}, {373.3, 129.0}}
+                                            Cell, 0x1089c2940, {{33.3, 672.3}, {82.0, 128.3}}, identifier: 'shareCell', label: '미리 알림'
+                                              Other, 0x1089c2a80, {{33.3, 672.3}, {82.0, 128.3}}
+                                                Other, 0x1089c2bc0, {{33.3, 770.3}, {82.0, 14.3}}
+                                                  StaticText, 0x1089c2d00, {{33.3, 770.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '미리 알림'
+                                                  StaticText, 0x1089c2e40, {{33.3, 770.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x1089c2f80, {{33.3, 770.3}, {82.0, 14.3}}
+                                                Image, 0x1089c30c0, {{37.3, 688.3}, {74.0, 74.0}}, identifier: 'activityImageView'
+                                            Cell, 0x1089c3200, {{130.7, 672.3}, {82.0, 128.3}}, identifier: 'shareCell', label: '미리보기'
+                                              Other, 0x1089c3340, {{130.7, 672.3}, {82.0, 128.3}}
+                                                Other, 0x1089c3480, {{130.7, 770.3}, {82.0, 14.3}}
+                                                  StaticText, 0x1089c35c0, {{130.7, 770.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '미리보기'
+                                                  StaticText, 0x1089c3700, {{130.7, 770.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x1089c3840, {{130.7, 770.3}, {82.0, 14.3}}
+                                                Image, 0x1089c3980, {{134.7, 688.3}, {74.0, 74.0}}, identifier: 'activityImageView'
+                                            Cell, 0x1089c3ac0, {{228.0, 672.3}, {82.0, 128.3}}, identifier: 'shareCell', label: '더 보기'
+                                              Other, 0x1089c3c00, {{228.0, 672.3}, {82.0, 128.3}}
+                                                Other, 0x1089c3d40, {{228.0, 770.3}, {82.0, 14.3}}
+                                                  StaticText, 0x1089c3e80, {{228.0, 770.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '더 보기'
+                                                  StaticText, 0x108914000, {{228.0, 770.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x108914140, {{228.0, 770.3}, {82.0, 14.3}}
+                                                Image, 0x108914280, {{232.0, 688.3}, {74.0, 74.0}}, identifier: 'activityImageView', label: 'gukjang-20261224.png'
+                                          ScrollView, 0x1089143c0, {{33.3, 802.3}, {373.3, 144.3}}
+                                            Cell, 0x108914500, {{33.3, 802.3}, {82.0, 144.3}}, identifier: 'actionGroupCell', label: '복사'
+                                              Other, 0x108914640, {{33.3, 802.3}, {82.0, 144.3}}
+                                                Other, 0x108914780, {{33.3, 900.3}, {82.0, 14.3}}
+                                                  StaticText, 0x1089148c0, {{33.3, 900.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '복사'
+                                                  StaticText, 0x108914a00, {{33.3, 900.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x108914b40, {{33.3, 900.3}, {82.0, 14.3}}
+                                                Other, 0x108914c80, {{36.3, 818.3}, {76.0, 76.0}}
+                                                Image, 0x108914dc0, {{58.3, 838.0}, {32.0, 36.7}}, identifier: 'activityImageView', label: '복사'
+                                            Cell, 0x108914f00, {{130.7, 802.3}, {82.0, 144.3}}, identifier: 'actionGroupCell', label: '이미지 저장'
+                                              Other, 0x108915040, {{130.7, 802.3}, {82.0, 144.3}}
+                                                Other, 0x108915180, {{130.7, 900.3}, {82.0, 14.3}}
+                                                  StaticText, 0x1089152c0, {{130.7, 900.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '이미지 저장'
+                                                  StaticText, 0x108915400, {{130.7, 900.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x108915540, {{130.7, 900.3}, {82.0, 14.3}}
+                                                Other, 0x108915680, {{133.7, 818.3}, {76.0, 76.0}}
+                                                Image, 0x1089157c0, {{155.7, 837.3}, {32.0, 34.3}}, identifier: 'activityImageView', label: '다운로드'
+                                            Cell, 0x108915900, {{228.0, 802.3}, {82.0, 144.3}}, identifier: 'actionGroupCell', label: '연락처에 지정'
+                                              Other, 0x108915a40, {{228.0, 802.3}, {82.0, 144.3}}
+                                                Other, 0x108915b80, {{228.0, 900.3}, {82.0, 14.3}}
+                                                  StaticText, 0x108915cc0, {{228.0, 900.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '연락처에 지정'
+                                                  StaticText, 0x108915e00, {{228.0, 900.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x108915f40, {{228.0, 900.3}, {82.0, 14.3}}
+                                                Other, 0x108916080, {{231.0, 818.3}, {76.0, 76.0}}
+                                                Image, 0x1089161c0, {{253.0, 841.0}, {32.0, 30.7}}, identifier: 'activityImageView', label: '계정'
+                                            Cell, 0x108916300, {{325.3, 802.3}, {82.0, 144.3}}, identifier: 'actionGroupCell', label: '더 보기'
+                                              Other, 0x108916440, {{325.3, 802.3}, {82.0, 144.3}}
+                                                Other, 0x108916580, {{325.3, 900.3}, {82.0, 14.3}}
+                                                  StaticText, 0x1089166c0, {{325.3, 900.3}, {82.0, 14.3}}, identifier: 'cellTitleLabel', label: '더 보기'
+                                                  StaticText, 0x108916800, {{325.3, 900.3}, {32.7, 30.3}}, identifier: 'cellTitleLabel', label: 'Apple Inc'
+                                                  Other, 0x108916940, {{325.3, 900.3}, {82.0, 14.3}}
+                                                Other, 0x108916a80, {{328.3, 818.3}, {76.0, 76.0}}
+                                                Image, 0x108916bc0, {{350.3, 848.0}, {32.0, 17.7}}, identifier: 'activityImageView', label: '아래로 이동'
+                                          Other, 0x108916d00, {{36.3, 801.3}, {367.3, 1.0}}, identifier: 'collectionView.footerView'
+                                        Other, 0x108916e40, {{36.3, 672.3}, {367.3, 1.0}}
+                                  Other, 0x108916f80, {{9.0, 565.0}, {422.0, 381.7}}
+                                    Other, 0x1089170c0, {{9.0, 565.0}, {422.0, 381.7}}
+    Window, 0x108917200, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x108917340, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x108917480, {{0.0, 0.0}, {440.0, 956.0}}
+Path to element:
+ →Application, 0x108847700, pid: 19837, label: '국장생존기'
+Query chain:
+ →Find: Target Application 'net.gukjang.app'
+  Output: {
+    Application, 0x1089175c0, pid: 19837, label: '국장생존기'
+  }
