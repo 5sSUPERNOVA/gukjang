@@ -126,7 +126,8 @@ if (+t.j.v >= 11) {   // 서버 11판부터: 판 하루치씩(/v1/step). 토큰 
   const s1 = await sp({ day: today, k: 1, acts: [] }), s2 = await sp({ day: addDay(today, 1), k: 1, acts: [] }), s3 = await sp({ day: st.ST_FRZ, k: 1, acts: [] });
   console.log('step check', s1.s, JSON.stringify(s1.j), '/', s2.s, JSON.stringify(s2.j), '/', s3.s, JSON.stringify(s3.j), 'cors', s1.acao);
   const ok1 = masked ? s1.j && ['login', 'dev'].includes(s1.j.err) && !s1.j.run : s1.j && s1.j.err === 'day';   // 12/24까지는 오늘도 'day'(공개 일정이라 하루치씩이 없어요)
-  if (!ok1 || !s2.j || s2.j.err !== 'day' || !s3.j || s3.j.err !== 'day' || s1.acao !== 'https://gukjang.net') { console.error('::error::판 하루치씩 길(/v1/step)이 예상과 달라요'); process.exit(1); }
+  const ok2 = s2.j && !s2.j.ok && !s2.j.run && !s2.j.pin && ['day', 'none', ...(t.j.fut ? ['login', 'dev'] : [])].includes(s2.j.err);   // 내일: 밤 9시부터는 시계가 빠른 기기를 봐주느라 날짜는 지나가고 '아직 차트가 없음'(none)으로 막혀요. 자정 2분 전부터는 내일 차트가 열려서 오늘처럼 계정을 물어요
+  if (!ok1 || !ok2 || !s3.j || s3.j.err !== 'day' || s1.acao !== 'https://gukjang.net') { console.error('::error::판 하루치씩 길(/v1/step)이 예상과 달라요'); process.exit(1); }
 }
 if (+t.j.v >= 3) {   // 서버 3판부터: 닉네임 맡기 길. 틀린 기기 번호와 쓸 수 없는 이름만 보내서 아무것도 저장하지 않아요
   const nb = async b => { const r = await fetch(base + '/v1/nick?chk=1', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8', origin: 'https://gukjang.net' }, body: JSON.stringify(b) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j, acao: r.headers.get('access-control-allow-origin') }; };
