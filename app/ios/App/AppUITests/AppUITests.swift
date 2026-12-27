@@ -104,7 +104,7 @@ final class AppUITests: XCTestCase {
     func testA_first() {
         open("first")
         XCTAssertTrue(button("화면을 눌러 시작").waitForExistence(timeout: 40))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "등급분류번호")).firstMatch.exists, "첫 화면에 이용등급 표시가 없어요")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "이용가")).firstMatch.exists, "첫 화면에 이용등급 표시가 없어요")
         shot("01-boot")
         button("화면을 눌러 시작").tap()
         pause(3)
@@ -123,6 +123,9 @@ final class AppUITests: XCTestCase {
         app.swipeUp()
         pause(1)
         shot("06-menu-bottom")
+        press("게임 정보")
+        XCTAssertTrue(app.staticTexts["이용등급"].waitForExistence(timeout: 5), "게임 정보 창에 이용등급이 없어요")
+        shot("06b-game-info")
     }
 
     func testC_round() {

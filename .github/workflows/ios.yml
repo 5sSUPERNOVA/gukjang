@@ -35,7 +35,6 @@ jobs:
         env:
           GJ_NO_REPORT: '1'
           GJ_TEST_ADS: '1'   # app/ads.json이 진짜 광고여도 시뮬레이터에서는 구글 시험 광고만
-          GJ_TEST_MARK: '1'  # 등급분류번호가 나오기 전에는 견본 값으로 이용등급 표시 자리를 봐요
         run: npm ci --no-audit --no-fund && npm run sync
       - name: 시뮬레이터 준비 (한국어)
         run: |
