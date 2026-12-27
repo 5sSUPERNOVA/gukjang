@@ -37,7 +37,8 @@
                       기록 맡기기 때 게임이 보낸 익명 기기 번호로 봐요) 먼저 낸 계정만 순위표·시즌 점수에 들어가고, 늦게 낸 계정은 '했으면 몇 등'만 받아요(xdev).
                       계정 초기화로 기기 번호가 바뀌어도 그날(과 전날) 기록은 새 기기 번호로 옮겨 둬요(ndev). 이 기록(날짜, 기기 번호, 계정 번호, 먼저 냈는지)은 사흘 뒤 지워요
    - GET  /health, /v1/selftest   배포 확인용
-   - GET  /v1/pin?day=YYYYMMDD   그날의 오늘의 차트(시나리오와 플레이·정산에 쓰는 차트 구간). 그날(한국 시간)이 와야 줘요. 앞날은 403 future
+   - GET  /v1/pin?day=YYYYMMDD   그날의 오늘의 차트(시나리오와 플레이·정산에 쓰는 차트 구간). 그날(한국 시간)이 와야 줘요. 앞날은 403 future.
+                      진짜 차트에는 그 차트의 이야기(sc)도 같이 들어 있어요(12/27, 서버 16판, 진입·다음 날 답도 같아요): 옛 앱도 나중에 넣은 차트의 판을 끝낼 수 있게
    - GET  /v1/pin?recent=1       지난 53일의 오늘의 차트와 지금까지 나온 차트 목록(빠른 매매·시세판이 앞으로 나올 차트를 피하는 데 써요). 순위표가 열린 날은 빼요
    - POST /v1/entry              판 앞 가리기(12/21, 서버 10판, 12/25부터 순위표가 열린 날): GET /v1/pin은 가린 차트(진입 앞 100일, 이름·날짜 없이, 직전 종가 100)만 주고,
                       진입(방향·배율, 관망은 0)을 여기 먼저 적어야 진짜 차트를 줘요. 계정마다 그날 처음 적은 것만 남고(again), get: 1이면 적은 진입과 차트만 다시 줘요.
@@ -67,8 +68,8 @@ import SCEN from '../../src/scenarios.json';
 import TITLES from '../../src/titles.json';
 import { b64u, b64uStr, unb64uStr, hmacKey, hmac, sha256u, sameStr, provOn, provList, appList, appleApp, authOn, authURL, exchange, unlink, authDiag } from './auth.js';
 
-const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, ST, ST_FRZ } = settle;
-const VERSION = 15, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
+const { stSim, stNick, stDaily, stPlan, stMixU, stScenList, stSeaPts, stNnBad, stNnKey, stSeaDays, stTierPts, stTier, stMaster, stThemeIdx, ST, ST_FRZ } = settle;
+const VERSION = 16, H = 40, P = ST.P, DAY = 864e5, KEEP = 35, IPMAX = 40, BODYMAX = 32768;
 const LEVS = [1, 2, 3, 5, 10, 20, 50], ACTS = ['x', 'h', 'g', 'm', 'sl', 'tp'];
 const DLEVS = [1, 2, 3, 5], DLEV_FROM = 20261219;   // 12/19부터 오늘의 차트는 5배까지 (게임의 DLEV와 같은 규칙, 그 전 날짜 결과는 예전 규칙)
 const ORIGINS = ['https://gukjang.net', 'https://www.gukjang.net', 'http://gukjang.net', 'http://www.gukjang.net', 'capacitor://localhost', 'ionic://localhost', 'https://localhost'];   // 게임 사이트(https·http), 앱(iOS capacitor://, Android https://localhost)
@@ -152,7 +153,7 @@ const LIVE = day => day > ST_FRZ && day >= kst(Date.now() - GRACE);
 const MD0 = 20000103;   // 가린 차트의 가짜 첫날(날짜는 하루씩 늘려요. 휴장일 간격도 안 보여요)
 function maskK(ent, upto) {   // 가린 차트의 앞 upto개 캔들(진입 앞 ke개 + 판 캔들). 판 하루치씩(서버 11판)도 같은 값으로 이어 붙여요
   const r = ent.k, I = unpackInts(r), e = ent.ke, C0 = I.C[e - 1];
-  if (!(e >= 61 && C0 > 0 && upto >= e && upto <= e + P && upto <= r.n)) throw new Error('mask ' + ent.day);
+  if (!(e >= H && C0 > 0 && upto >= e && upto <= e + P && upto <= r.n)) throw new Error('mask ' + ent.day);   // H: 자를 때(pinMake), 게임(maskOk)과 같은 기준. 예전엔 여기만 61개라, 진입 앞이 41~51개뿐인 차트가 뽑히면 그날 오늘의 차트가 안 열릴 뻔했어요(12/27)
   const sc = Math.max(10000, 10 ** Math.ceil(Math.log10(C0 / 100))), f = 100 * sc / C0, q = x => Math.round(x * f);   // 진입 직전 종가가 100이 되게. 단위를 넉넉히 잡아 서로 다른 값이 같아지지 않게 해요
   const pos = I.vq.slice(0, e).filter(x => x > 0).sort((a, b) => a - b), vs = pos.length ? 96 - pos[pos.length >> 1] : 0;   // 거래량: 가운데 값이 100만이 되게 옮겨요(날마다 비율은 그대로)
   const out = [], put = x => { if (!Number.isSafeInteger(x) || x < 0) throw new Error('mask pack ' + x); while (x >= 128) { out.push((x % 128) | 128); x = Math.floor(x / 128); } out.push(x); };
@@ -218,13 +219,15 @@ async function pinSeedAll(env) {
   }
   MEM.seeded = true;
 }
-/* 정한 차트의 구간을 잘라요: 진입 앞 100일 + 판 20일 + 뒤 60일(결과 화면의 '그 뒤'). tools/daily.mjs와 같은 모양이고, 잘라도 정산이 전체 차트와 같은지 확인해요 */
+/* 정한 차트의 구간을 잘라요: 진입 앞 100일 + 판 20일 + 뒤 60일(결과 화면의 '그 뒤'). tools/daily.mjs와 같은 모양이고, 잘라도 정산이 전체 차트와 같은지, 가린 차트로도 만들어지는지 확인해요.
+   차트마다 다 되는지는 올리기 전에 worker/test/charts-check.mjs가 한꺼번에 봐요 */
 async function pinMake(env, day, r) {
   const sc = SC.get(r.id); if (!sc) throw new Error('scen ' + r.id);
   const rec = await seriesRec(env, sc.s), I = unpackInts(rec), full = decode(rec), e = full.d.indexOf(kNum(+sc.e));
   if (e < H || e + P > full.n) throw new Error('range ' + r.id);
   const a = Math.max(0, e - 100), b = Math.min(full.n, e + P + 60);
   const j = { v: 1, day, id: sc.id, s: sc.s, e: sc.e, nw: r.nw ? 1 : 0, th: r.th || '', ke: e - a, k: packSlice(rec, I, a, b), dv: String(MEM.ver || '').slice(0, 40), made: new Date().toISOString().slice(0, 16) + 'Z' };
+  maskK(j, j.ke + P);   // 가린 차트로도 만들어지는지
   const s = decode(j.k);
   for (const f of ['d', 'o', 'h', 'l', 'c', 'v']) for (let i = 0; i < s.n; i++) if (s[f][i] !== full[f][a + i]) throw new Error('slice ' + f);
   for (const [dir, lev, A] of [[1, 1, []], [-1, 5, [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]], [1, 3, [{ k: -1, t: 0, a: 'sl', v: -0.3 }, { k: 5, t: 0.4, a: 'g' }]]])
@@ -529,12 +532,17 @@ async function entryPost(req, env) {
   if (out.ok) runAttach(out, ent);
   const res = json(req, out, out.ok ? 200 : out.err === 'auth' || out.err === 'login' ? 401 : out.err === 'noent' ? 404 : 400); res.gj = out.ok ? (out.again ? 'again' : 'new') : out.err; return res;
 }
+/* 진짜 차트를 내줄 때는 그 차트의 이야기(sc: 제목, 결과 글, 그날 뉴스, 주제 묶음 th)도 같이 줘요(12/27, 서버 16판).
+   깔린 앱과 열어 둔 창은 만들 때 들어 있던 사건 차트만 알아서, 그 뒤에 넣은 차트가 나온 날에는 판을 끝내지 못했어요 */
+function pinPub(ent) {
+  const { ch, ...pub } = ent, sc = SC.get(ent.id);
+  return sc ? { ...pub, sc: { ...sc, th: stThemeIdx()[sc.id] || '' } } : pub;
+}
 /* 판 하루치씩(12/21, 서버 11판): 12/25부터(ST_FRZ 뒤) 진입한 판은 끝날 때까지 진짜 차트를 안 주고, 가린 차트를 받은 캔들 수(k)만큼만 줘요 */
 function runAttach(out, ent) {
-  const { ch, ...pub } = ent;
-  if (!out.run) { out.pin = pub; return out; }   // 12/24까지(공개 일정) 진입: 예전처럼 진짜 차트
+  if (!out.run) { out.pin = pinPub(ent); return out; }   // 12/24까지(공개 일정) 진입: 예전처럼 진짜 차트
   Object.assign(out.run, runOut(ent, out.run.k));
-  if (out.run.fin) out.pin = pub;   // 끝난 판(관망 포함): 정체와 '그 뒤'까지
+  if (out.run.fin) out.pin = pinPub(ent);   // 끝난 판(관망 포함): 정체와 '그 뒤'까지
   return out;
 }
 async function stepPost(req, env) {
@@ -567,7 +575,7 @@ async function pinView(req, env, url) {
   if (key) { try { const h = await C.match(key); if (h) return new Response(await h.text(), { status: 200, headers: hdr(age) }); } catch (e) {} }
   const ent = await pinFor(env, day);
   if (!ent) return json(req, { ok: false, err: 'none' }, 404, { 'cache-control': 'public, max-age=60' });
-  const { ch, ...pub } = ent, body = JSON.stringify(lv ? { ok: true, mask: pinMask(ent) } : { ok: true, pin: pub });   // 열린 날은 가린 차트만
+  const body = JSON.stringify(lv ? { ok: true, mask: pinMask(ent) } : { ok: true, pin: pinPub(ent) });   // 열린 날은 가린 차트만
   if (key) { try { await C.put(key, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=86400' } })); } catch (e) {} }
   return new Response(body, { status: 200, headers: hdr(age) });
 }
@@ -575,7 +583,7 @@ async function selftest(req, env) {   // 배포 뒤 깃허브 Actions가 불러�
   const sc = SC.get('covid_ss') || SCEN[0], { s, e } = await chart(env, sc);
   const a = stSim(s, e, 1, 5, []), b = stSim(s, e, -1, 10, [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]);
   const sl = await scenList(env), today = kst(Date.now()), pin = {};
-  for (const d of [addDay(today, -1), today]) { let x = null; try { x = await pinFor(env, d); } catch (e) { console.error('pin ' + d + ': ' + e.message); } pin[d] = !!x; }   // 차트 이름은 안 보여요(누구나 여는 주소)
+  for (const d of [addDay(today, -1), today]) { let x = null; try { x = await pinFor(env, d); if (x) pinMask(x); } catch (e) { x = null; console.error('pin ' + d + ': ' + e.message); } pin[d] = !!x; }   // 차트 이름은 안 보여요(누구나 여는 주소)
   const tp = pin[today] ? await pinFor(env, today) : null, fut = pinOpen(addDay(today, 1));   // fut: 내일 차트를 벌써 내주는지(자정 2분 전부터만 true)
   let pin_ok = null;   // 오늘 고정 구간과 지금 시세 파일의 같은 차트가 똑같이 정산되는지(수정주가로 시세가 바뀌면 false일 수 있어요. 그래도 그날은 고정 구간으로 정산해요)
   if (tp) { const P1 = tp.ch, P2 = await chart(env, SC.get(tp.id)), A = [{ k: 3, t: 0.5, a: 'h' }, { k: 8, t: 0.25, a: 'x' }]; pin_ok = [[1, 2, []], [-1, 5, A]].every(([d, l, x]) => JSON.stringify(stSim(P1.s, P1.e, d, l, x)) === JSON.stringify(stSim(P2.s, P2.e, d, l, x))); }

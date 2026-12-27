@@ -83,6 +83,10 @@ if (+t.j.v >= 8) {
   const f1 = await get('/v1/pin?day=' + addDay(today, 1) + '&chk=1'), f2 = await get('/v1/pin?day=' + addDay(today, 2) + '&chk=1');
   console.log('pin cors', pg.acao, '/ 내일', f1.s, f1.j && f1.j.err, '/ 모레', f2.s, f2.j && f2.j.err, t.j.fut ? '(자정 직전이라 내일 차트가 열려 있어요)' : '');
   if ((!t.j.fut && (f1.s !== 403 || f1.j.err !== 'future')) || f2.s !== 403 || f2.j.err !== 'future') { console.error('::error::서버가 앞날 오늘의 차트를 내줘요(내주면 안 돼요)'); process.exit(1); }
+  // 순위표가 닫힌 날의 답에는 그 차트의 이야기도 같이 와야 해요(서버 16판). 이야기가 없으면, 나중에 넣은 차트가 나온 날 깔린 앱의 결과 화면에 제목과 설명이 비어요
+  const old = await get('/v1/pin?day=' + addDay(today, -2) + '&chk=1'), oldPin = old.j && old.j.pin, story = !!(oldPin && oldPin.sc && oldPin.sc.id === oldPin.id && oldPin.sc.t && oldPin.sc.st);
+  console.log('pin 지난 날', old.s, story ? '이야기까지 있음' : '이야기 없음');   // 차트 이름은 안 찍어요
+  if (+t.j.v >= 16 && !story) { console.error('::error::지난 오늘의 차트 답에 이야기(sc)가 없어요'); process.exit(1); }
   const rc = await get('/v1/pin?recent=1&chk=1');
   const rcOk = rc.s === 200 && rc.j && rc.j.ok && rc.j.today === today && Array.isArray(rc.j.days) && rc.j.days.every(([d, id]) => d < today && SC.some(x => x.id === id)) && Array.isArray(rc.j.seen);
   console.log('recent', rc.s, rcOk ? rc.j.days.length + '일, 지나간 차트 ' + rc.j.seen.length + '개' : JSON.stringify(rc.j).slice(0, 200));
