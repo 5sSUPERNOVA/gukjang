@@ -197,6 +197,7 @@ final class AppUITests: XCTestCase {
     }
 
     /// 웹뷰에서 되는 것과 안 되는 것, 서버와 사이트에 닿는지를 기록에 남겨요.
+    /// 시험하는 맥의 인터넷이 막혀도 나머지 점검은 끝나야 해서, 주소마다 15초까지만 기다리고 걸린 시간(ms)도 적어요.
     func testF_diag() {
         open("diag", state: player(bal: 23_450_000, played: 1), script: """
         addEventListener('load', async function () {
@@ -207,7 +208,12 @@ final class AppUITests: XCTestCase {
           o.safe = getComputedStyle(p).padding;
           o.size = [innerWidth, innerHeight, devicePixelRatio].join('x');
           var list = { app: 'https://gukjang.net/app.json', data: 'https://gukjang.net/manifest.json', login: 'https://api.gukjang.net/v1/auth/cfg' };
-          for (var k in list) { try { o[k] = (await fetch(list[k], { cache: 'no-store' })).status; } catch (e) { o[k] = 'fail ' + e.message; } }
+          await Promise.all(Object.keys(list).map(async function (k) {
+            var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 15000), from = Date.now();
+            try { o[k] = (await fetch(list[k], { cache: 'no-store', signal: stop.signal })).status; } catch (e) { o[k] = 'fail ' + e.message; }
+            clearTimeout(timer);
+            o[k + 'Ms'] = Date.now() - from;
+          }));
           try { o.info = await Capacitor.Plugins.GJNative.info(); } catch (e) { o.info = 'fail ' + e.message; }
           try { o.sha = (await Capacitor.Plugins.GJNative.sha256({ text: 'abc' })).b64u; } catch (e) { o.sha = 'fail ' + e.message; }
           var b = document.createElement('button');

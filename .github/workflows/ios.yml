@@ -77,7 +77,13 @@ jobs:
           # 작은 아이폰에서는 화면 배치만, 큰 아이폰에서는 광고·로그인·공유 창까지 봐요
           try mini "$SIM_mini" testA_first testB_lobby testC_round
           try big "$SIM_big" testA_first testB_lobby testC_round testD_reward testE_login testF_diag
-          [ -f "$SHOTS/big/20-diag.txt" ] && cat "$SHOTS/big/20-diag.txt"
+          diag="$SHOTS/big/20-diag.txt"
+          if [ -f "$diag" ]; then
+            cat "$diag"; echo
+            for k in app data login; do
+              grep -q "\"$k\":200" "$diag" || echo "::warning::시험하는 맥에서 $k 주소에 못 닿았어요(app·data: gukjang.net, login: api.gukjang.net). 사이트와 서버가 열리는지 봐 주세요"
+            done
+          fi
           exit $bad
       - name: 찍은 화면을 브랜치에 올리기
         if: always()
