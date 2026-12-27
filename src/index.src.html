@@ -156,7 +156,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 </style>
 <div id="boot">
 <div class="bt-hero">
- <!--@app--><section class="bt-mark" id="btMark" aria-label="이용등급 표시" hidden></section><!--@/app-->
  <i class="bt-sp1" aria-hidden="true"></i>
  <div class="bt-led" aria-hidden="true"><span id="btLed"><i class="u">코스피 ▲</i> 실제 국장 과거 차트 · <i class="d">코스닥 ▼</i> 종목과 날짜는 비밀 · <i class="w">롱 / 숏 · 레버리지</i> · 상한가 · VI · 서킷브레이커 · <i class="u">강제청산 주의</i> · 오늘도 살아남자 · </span></div>
  <p class="bt-tag">국장, 탈출 말고 정복</p>
@@ -168,7 +167,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
  <button id="btGo" type="button">화면을 눌러 시작</button>
  <i class="bt-sp2" aria-hidden="true"></i>
  <div class="bt-foot"><p class="bt-tip" id="btTip"></p>
- <p class="bt-src"><span class="bt-mock">모의투자 게임이며 투자 권유가 아님. 게임머니는 실제 돈이나 상품으로 바꿀 수 없음.</span><br>시세: 금융위원회, 공공데이터포털 (공공누리 제1유형)</p><!--@pub--><a class="bt-more" href="#btIntro">게임 소개와 국장 공부 글 보기 <span aria-hidden="true">↓</span></a><!--@/pub--></div>
+ <p class="bt-src"><span class="bt-mock">모의투자 게임이며 투자 권유가 아님. 게임머니는 실제 돈이나 상품으로 바꿀 수 없음.</span><br>시세: 금융위원회, 공공데이터포털 (공공누리 제1유형)<!--@app--><span class="bt-mark" id="btMark" hidden></span><!--@/app--></p><!--@pub--><a class="bt-more" href="#btIntro">게임 소개와 국장 공부 글 보기 <span aria-hidden="true">↓</span></a><!--@/pub--></div>
 </div>
 <!--@pub-->
 <section class="bt-intro" id="btIntro" aria-labelledby="btIntroH"><div class="bi-in">
@@ -1011,18 +1010,10 @@ body.noscroll{overflow:hidden}
 .app #toasts{top:calc(10px + var(--sat))}
 .app #modal{padding-top:calc(16px + var(--sat))}
 .app .sheet{max-height:min(92vh,calc(100vh - 16px - var(--sat)));padding-bottom:calc(22px + var(--sab))}
-/* 이용등급 표시: 로딩 화면 맨 위에 노치 자리를 빼고도 화면의 1/4을 차지해요. 그만큼 전광판과 팁을 빼고, 낮은 폰은 아래 차트 그림을 줄여요 */
-#boot.mk .bt-hero{padding-top:0}
-#boot.mk .bt-led,#boot.mk .bt-tip{display:none}
-#boot.mk .bt-foot{padding-top:12px}
-#boot.mk .bt-stage{height:clamp(96px,calc(75vh - var(--ins) - 372px),168px)}
-#boot .bt-mark{flex:none;align-self:stretch;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;min-height:calc(25vh + var(--sat));margin:0 -22px;padding:calc(var(--sat) + 10px) 18px 12px;background:#07080c;border-bottom:2px solid #2c303d;text-align:left}
-.bm-why{margin:0 0 9px;font:700 clamp(15px,3.9vw,17px)/1.4 var(--tx);word-break:keep-all;text-wrap:balance}
-.bm-tb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;font:clamp(12.5px,3.2vw,14px)/1.35 var(--tx)}
-.bm-tb dt{color:rgba(255,255,255,.6)}.bm-tb dd{margin:0;overflow-wrap:anywhere}
-.bm-age{width:clamp(92px,25.5vw,116px);box-sizing:border-box;padding:13px 0 10px;border:3px solid #fff;border-radius:10px;background:#1f63d6;text-align:center}
-.bm-age b{display:block;font:700 44px/1 var(--px)}.bm-age span{display:block;margin-top:7px;font:700 13px/1.2 var(--tx);letter-spacing:-.02em}
-.bm-age.a0{background:#178a45}.bm-age.a15{background:#b86e00}.bm-age.a19{background:#c9252d}
+/* 이용등급 표시: 로딩 화면 맨 아래 작은 글씨에 같은 모양으로 이어 써요. 늘어난 두 줄(33px)만큼 아래 글만 위로 올려서 제목·차트·시작 버튼은 원래 자리예요 */
+#boot .bt-mark{display:block}.bt-mark b{font-weight:inherit;color:rgba(255,255,255,.85)}.bt-mark span{white-space:nowrap}
+#boot.mk .bt-foot{margin-top:-33px}#boot.mk .bt-sp2{min-height:25px}
+@media (min-height:601px) and (max-height:660px){#boot.mk .bt-stage{height:148px}}   /* 확대해서 보는 아이폰 SE: 마지막 줄이 화면 밖으로 안 나가게 */
 .tgm{display:flex;flex-wrap:wrap;gap:8px;padding:10px 2px 12px;border-bottom:1px solid var(--line)}
 .appv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:14px 2px 0;font-size:13px;color:var(--ink2)}.appv a{color:inherit;text-underline-offset:3px}
 .app body.has-banner #lobby{padding-bottom:calc(var(--ban,0px) + var(--sab) + 24px)}
@@ -2909,12 +2900,13 @@ async function remSet(m){const ask=!remOn()&&m>0;S.set.rem=m;const st=await remS
  save();setModal('set')}
 /* 사이트의 app.json: 앱을 새로 심사받지 않고도 광고를 끄거나(ads: 0), 너무 오래된 앱에 업데이트를 안내해요(min보다 낮은 빌드) */
 let APPV=null,APPT=0;
-/* 이용등급 표시(게임산업법 시행령 별표 3): 앱의 첫 화면 오른쪽 위에 화면의 1/4 이상, 3초 이상 보여요. 값은 web/app.json의 ios.mark예요.
-   앱에 같이 들어 있고(app/scripts/sync-web.mjs), 사이트에서 바꾸면 그다음에 켤 때부터 새 값을 써요. 값이 없으면 안 보여요 */
-const AGES={0:['ALL','전체이용가','누구나 이용할 수 있는 게임물'],12:['12','12세이용가','12세 미만이 이용하기에 부적절한 게임물'],15:['15','15세이용가','15세 미만이 이용하기에 부적절한 게임물'],19:['19','청소년이용불가','청소년이 이용할 수 없는 게임물']};
+/* 이용등급 표시(게임산업법 시행령 별표 3): 앱의 로딩 화면 맨 아래 작은 글씨에 3초 넘게 글자로 보여요. 원래는 오른쪽 위에 큰 표시와 화면 1/4 크기의 설명이 기본이고,
+   모바일게임은 그게 안 되면 첫 화면에 글자로 적을 수 있다는 예외가 있어요. 큰 칸은 화면 디자인을 해쳐서 뺐어요(12/27).
+   값은 web/app.json의 ios.mark예요. 앱에 같이 들어 있고(app/scripts/sync-web.mjs), 사이트에서 바꾸면 그다음에 켤 때부터 새 값을 써요. 값이 없으면 안 보여요 */
+const AGES={0:'전체이용가',12:'12세이용가',15:'15세이용가',19:'청소년이용불가'};
 const MARKK='gukjang-mark',markOk=m=>!!(m&&m.no&&AGES[m.age]),MARK=CAPN?(()=>{let m=null;try{m=JSON.parse(localStorage.getItem(MARKK)||'null')}catch(e){}return [m,window.GUKJANG_MARK].find(markOk)||null})():null;
-function markHTML(m){const [n,name,why]=AGES[m.age],rows=[['제명','국장생존기'],['상호',m.co],['등급분류번호',m.no],['등록번호',m.reg],['제작연월일',m.made],['내용정보',(m.info||[]).join(', ')]];
- return `<div><p class="bm-why">${why}</p><dl class="bm-tb">${rows.filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div><div class="bm-age a${m.age}"><b>${n}</b><span>${name}</span></div>`}
+const markHTML=m=>{const info=(m.info||[]).join(', '),kv=(k,v)=>v?`<span>${k} ${esc(v)}</span>`:'';
+ return [[`<b>${AGES[m.age]}${info?` (${esc(info)})`:''}</b>`,kv('등급분류번호',m.no)],[kv('상호',m.co),kv('등록번호',m.reg),kv('제작',m.made)]].map(r=>r.filter(Boolean).join(', ')).filter(Boolean).join('<br>')};
 async function appCheck(){if(!GJN||Date.now()-APPT<30*60e3)return;APPT=Date.now();
  try{if(!APPV)APPV=await GJN.info();const r=await fetch(SITE+'app.json?t='+Date.now(),{cache:'no-store'}),j=r.ok?await r.json():null,c=j&&j[PLAT];if(!c)return;
   if(markOk(c.mark))try{localStorage.setItem(MARKK,JSON.stringify(c.mark))}catch(e){}
