@@ -156,6 +156,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 </style>
 <div id="boot">
 <div class="bt-hero">
+ <!--@app--><section class="bt-mark" id="btMark" aria-label="이용등급 표시" hidden></section><!--@/app-->
  <i class="bt-sp1" aria-hidden="true"></i>
  <div class="bt-led" aria-hidden="true"><span id="btLed"><i class="u">코스피 ▲</i> 실제 국장 과거 차트 · <i class="d">코스닥 ▼</i> 종목과 날짜는 비밀 · <i class="w">롱 / 숏 · 레버리지</i> · 상한가 · VI · 서킷브레이커 · <i class="u">강제청산 주의</i> · 오늘도 살아남자 · </span></div>
  <p class="bt-tag">국장, 탈출 말고 정복</p>
@@ -1010,6 +1011,18 @@ body.noscroll{overflow:hidden}
 .app #toasts{top:calc(10px + var(--sat))}
 .app #modal{padding-top:calc(16px + var(--sat))}
 .app .sheet{max-height:min(92vh,calc(100vh - 16px - var(--sat)));padding-bottom:calc(22px + var(--sab))}
+/* 이용등급 표시: 로딩 화면 맨 위에 노치 자리를 빼고도 화면의 1/4을 차지해요. 그만큼 전광판과 팁을 빼고, 낮은 폰은 아래 차트 그림을 줄여요 */
+#boot.mk .bt-hero{padding-top:0}
+#boot.mk .bt-led,#boot.mk .bt-tip{display:none}
+#boot.mk .bt-foot{padding-top:12px}
+#boot.mk .bt-stage{height:clamp(96px,calc(75vh - var(--ins) - 372px),168px)}
+#boot .bt-mark{flex:none;align-self:stretch;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;min-height:calc(25vh + var(--sat));margin:0 -22px;padding:calc(var(--sat) + 10px) 18px 12px;background:#07080c;border-bottom:2px solid #2c303d;text-align:left}
+.bm-why{margin:0 0 9px;font:700 clamp(15px,3.9vw,17px)/1.4 var(--tx);word-break:keep-all;text-wrap:balance}
+.bm-tb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;font:clamp(12.5px,3.2vw,14px)/1.35 var(--tx)}
+.bm-tb dt{color:rgba(255,255,255,.6)}.bm-tb dd{margin:0;overflow-wrap:anywhere}
+.bm-age{width:clamp(92px,25.5vw,116px);box-sizing:border-box;padding:13px 0 10px;border:3px solid #fff;border-radius:10px;background:#1f63d6;text-align:center}
+.bm-age b{display:block;font:700 44px/1 var(--px)}.bm-age span{display:block;margin-top:7px;font:700 13px/1.2 var(--tx);letter-spacing:-.02em}
+.bm-age.a0{background:#178a45}.bm-age.a15{background:#b86e00}.bm-age.a19{background:#c9252d}
 .tgm{display:flex;flex-wrap:wrap;gap:8px;padding:10px 2px 12px;border-bottom:1px solid var(--line)}
 .appv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:14px 2px 0;font-size:13px;color:var(--ink2)}.appv a{color:inherit;text-underline-offset:3px}
 .app body.has-banner #lobby{padding-bottom:calc(var(--ban,0px) + var(--sab) + 24px)}
@@ -1683,7 +1696,7 @@ async function fromScenL(sc){await ensureSeries(sc.s);return fromScen(sc)}   // 
    서버도 같은 구간으로 확인·정산해요. 한 번 정한 날은 바뀌지 않아서 시세가 갱신돼도 그날은 모두 같은 차트·같은 가격으로 해요.
    2026-12-25부터는 서버가 서버만 아는 비밀 값으로 그날이 되어서야 정하고, 앞날 차트는 누구에게도 안 줘요(src/settle.js stPlan). 그래서 서버에 못 닿으면 시작하지 않아요.
    2026-12-24까지는 서버에 못 닿으면 사이트에 공개한 고정 파일(daily/날짜.json), 그것도 없으면 settle.js 규칙(stDaily)으로 해요 */
-const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.k&&Number.isInteger(x.ke)&&SCALL.some(y=>y.id===x.id)),
+const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.id&&x.k&&Number.isInteger(x.ke)),
  maskOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.mask===1&&x.k&&Number.isInteger(x.ke)&&x.ke>=H&&x.k.n===x.ke&&Number.isInteger(x.cy));   // 가린 차트(12/25부터 순위표가 열린 날): 진입 앞만, 이름·날짜 없이
 async function dailyPin(day){const c=DPIN[day];if(c&&(c.j&&!c.j.mask||Date.now()-c.at<(c.j?60e3:5e3)))return c.j;let j=null,api='';try{api=RKAPI}catch(e){}   // 가린 차트는 1분만 기억해요(새벽 3시에 어제 순위표가 닫히면 진짜 차트를 받아요)
  if(api)try{const r=await fetch(api+'/v1/pin?day='+day);if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin;else if(x&&x.ok&&maskOk(x.mask,day))j=x.mask}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}
@@ -1692,7 +1705,11 @@ async function dailyPin(day){const c=DPIN[day];if(c&&(c.j&&!c.j.mask||Date.now()
  else if(j)j=pinSer(j,day);
  DPIN[day]={j,at:Date.now()};return j}
 function pinSer(j,day){const o=SER[pinId(day)];if(o&&!o.mask)return j;   // 깨진 구간은 없는 것으로 봐요(null). 가린 차트가 있으면 진짜 차트로 바꿔요
- try{const k=Object.assign({},j.k);k.hint=String(k.hint||(META[k.id]||{}).ind||'').replace(/\s*·\s*/g,', ');const sr=decode(k);if(!(j.ke>=H&&j.ke+P<=sr.n&&sr.d[j.ke]===kNum(+j.e)))throw new Error('bad slice');sr.pin=day;SER[pinId(day)]=sr;return j}catch(e){return null}}
+ try{const k=Object.assign({},j.k);k.hint=String(k.hint||(META[k.id]||{}).ind||'').replace(/\s*·\s*/g,', ');const sr=decode(k);if(!(j.ke>=H&&j.ke+P<=sr.n&&sr.d[j.ke]===kNum(+j.e)))throw new Error('bad slice');sr.pin=day;scenAdd(j);SER[pinId(day)]=sr;return j}catch(e){return null}}
+/* 깔린 앱과 열어 둔 창은 만들 때 들어 있던 사건 차트만 알아요. 그 뒤에 넣은 차트가 나오면 서버가 진짜 차트와 같이 보낸 이야기(sc)를 목록에 더해요(12/27, 서버 16판).
+   예전엔 모르는 차트라고 답을 버려서, 그런 날엔 옛 앱에서 판이 끝나지 않았어요. 이야기가 안 왔어도 판은 끝나야 해서, 이름과 날짜만으로 더해요(결과 글은 시세로 만든 문장) */
+function scenAdd(j){if(SCALL.some(y=>y.id===j.id))return;const x=j.sc&&j.sc.id===j.id?j.sc:{id:j.id,s:j.k.id,e:String(j.e),t:'',st:'',ls:'',nw:[]},T=ST_THEME[x.th];
+ SCALL.push(x);SCEN.push(...stScenList([x],id=>SER[id]||null,id=>!!META[id],H));if(T&&!T.ids.includes(x.id))T.ids.push(x.id)}
 function maskSer(j){const k=Object.assign({},j.k,{id:pinId(j.day)});k.hint=String(k.hint||'').replace(/\s*·\s*/g,', ');const sr=decode(k);
  if(!(sr.n===j.ke&&Math.abs(sr.c[j.ke-1]-100)<1e-9))throw new Error('bad mask');sr.pin=j.day;sr.mask=1;sr.cy=j.cy;return sr}   // cy: 시작한 해(분석기는 그해 전에 끝난 과거 차트만 봐요)
 /* 판 앞 가리기(12/25부터 순위표가 열린 날): 진입 전엔 가린 차트만 받고, 진입(관망 포함)을 서버에 먼저 적어야 진짜 차트(판 20일, 정체, 그 뒤)를 받아요.
@@ -2060,7 +2077,7 @@ function result(res){const s=R.s,sc=R.scen;show('result');topBar();$('#toasts').
  $('#rName').textContent=(sc&&sc.nm)||s.name;$('#rScen').textContent=sc?[s.kind==='stock'?s.hint:'',sc.t+(sc.tag?' ('+sc.tag+' 모드)':'')].filter(Boolean).join(' · '):[s.mkt,s.hint].filter(Boolean).join(', ');
  const mx=(()=>{let a=-1,b=1;for(let i=i0;i<=i1;i++){a=Math.max(a,s.h[i]/s.o[i0]-1);b=Math.min(b,s.l[i]/s.o[i0]-1)}return[a,b]})();
  const ixs=s.kind==='stock'?SER[s.mkt==='코스닥'?'KOSDAQ':'KOSPI']:null,ixr=ixs?(()=>{const a=ixs.d.indexOf(s.d[i0]),b=ixs.d.indexOf(s.d[i1]);return a>=0&&b>a?ixs.c[b]/ixs.o[a]-1:null})():null;
- $('#rStory').textContent=sc?sc.st:`${s.kind==='stock'&&s.hint?`${s.hint} 업종 종목이다. `:''}이 기간 ${pct(res.ret)} 움직였고, 장중 최고 ${pct(mx[0])}, 최저 ${pct(mx[1])}까지 갔다.${ixr!=null?` 같은 기간 ${ixs.name}${josa2(ixs.name)} ${pct(ixr)}였다.`:''}`;
+ $('#rStory').textContent=sc&&sc.st?sc.st:`${s.kind==='stock'&&s.hint?`${s.hint} 업종 종목이다. `:''}이 기간 ${pct(res.ret)} 움직였고, 장중 최고 ${pct(mx[0])}, 최저 ${pct(mx[1])}까지 갔다.${ixr!=null?` 같은 기간 ${ixs.name}${josa2(ixs.name)} ${pct(ixr)}였다.`:''}`;
  const aEnd=Math.min(s.n-1,i1+AFTER);const cvR=$('#cvR');const mk=[];if(res.dir){mk.push({i:i0,p:R.fills[0].p,c:res.dir>0?'#e5323b':'#1d5fe6',t:'진입',up:true});mk.push({i:i0+Math.min(res.exK,P-1),p:R.exP,c:'#000',t:res.liq?'청산':'정리',up:false})}
  R.VR={s,from:i0-H,slots:aEnd-(i0-H)+1,last:aEnd,dimFrom:i1+1,mk,marks:R.marks.filter(m=>m.t!=='VI'),noTag:true,dates:[[i0,'left'],[aEnd,'right']],legend:res.dir?[['진입',res.dir>0?'#e5323b':'#1d5fe6'],[res.liq?'강제청산':'정리','#000'],['흐린 구간은 게임 이후','#c9cad2']]:[['흐린 구간은 게임 이후','#c9cad2']]};drawChart(cvR,R.VR);
  const after=(n)=>{const j=i1+n;return j<s.n?s.c[j]/s.c[i1]-1:null};const a20=after(20),a60=after(60);
@@ -2074,7 +2091,7 @@ function result(res){const s=R.s,sc=R.scen;show('result');topBar();$('#toasts').
  else if(R.auto&&res.dir){const alt=res.alt||stSim(s,R.e,R.dir,R.lev,R.log.filter(x=>x.a!=='sl'&&x.a!=='tp'));tip=`${R.auto==='sl'?'손절선':'익절선'}에서 자동으로 정리했다. 그 선이 없었다면 이 판은 ${alt.liq?'강제청산('+pct(alt.roi)+')':pct(alt.roi)}${alt.liq?'이었다.':'였다.'} ${R.auto==='sl'?(alt.roi<res.roi?'손절이 더 큰 손실을 막았다.':'이번엔 버텼으면 나았다. 손절은 큰 손실을 막는 보험이다.'):(alt.roi>res.roi?'더 들고 있었으면 더 벌었다.':'익절이 수익을 지켰다.')}`}
  else if(R.blockedSeen&&!res.watch)tip='점하한가나 거래정지 때는 팔고 싶어도 체결이 안 된다. 레버리지는 출구가 막힐 때 가장 위험하다.';
  else if(res.dir&&res.lev>=10&&res.roi>0)tip=(R.near!=null&&R.near<.6/res.lev?`이번엔 살았지만, 가장 위험했던 순간엔 청산가까지 ${(Math.max(0,R.near)*100).toFixed(1)}%밖에 안 남았었다. `:'이번엔 맞혔지만, ')+`반대로 갔다면 ${(100/res.lev).toFixed(1)}% 움직임에 청산이었다.`;
- else tip=sc?sc.ls:pick(TIPS);$('#rTip').textContent=tip;
+ else tip=sc&&sc.ls||pick(TIPS);$('#rTip').textContent=tip;
  const dl=[];if(res.dir){dl.push(['진입가',ptxt(s,R.fills[0].p)]);if(R.fills.length>1)dl.push(['물타기 후 평단',ptxt(s,avgP())]);if(R.used.half)dl.push(['절반 정리 가격',ptxt(s,R.halfP)]);if(R.auto)dl.push(['자동 정리',R.auto==='sl'?'손절선 '+pct(R.sl,0):'익절선 '+pct(R.tp,0)]);if(res.liq&&R.gapLine)dl.push(['청산선',ptxt(s,R.gapLine)]);dl.push([res.liq?(R.gapLine?'실제 청산 가격 (갭)':'강제청산가'):'정리 가격',ptxt(s,R.exP)]);dl.push(['수수료 (+고배율 비용)',manR(res.fees,false)]);if(R.ex)dl.push(['추가 증거금',manR(R.ex,false)]);dl.push(['정확한 손익',sgnWon(res.pnl)])}
  dl.push(['지라시 ('+(R.rumor.d>0?'오른다':'내린다')+')',res.hit?'적중':'빗나감']);if(R.mode!=='tut')dl.push(['잔고',man(S.bal)]);
  $('#rDl').innerHTML=dl.map(x=>`<span>${esc(x[0])}</span><b>${esc(x[1])}</b>`).join('');
@@ -2891,8 +2908,15 @@ async function remSet(m){const ask=!remOn()&&m>0;S.set.rem=m;const st=await remS
  save();setModal('set')}
 /* 사이트의 app.json: 앱을 새로 심사받지 않고도 광고를 끄거나(ads: 0), 너무 오래된 앱에 업데이트를 안내해요(min보다 낮은 빌드) */
 let APPV=null,APPT=0;
+/* 이용등급 표시(게임산업법 시행령 별표 3): 앱의 첫 화면 오른쪽 위에 화면의 1/4 이상, 3초 이상 보여요. 값은 web/app.json의 ios.mark예요.
+   앱에 같이 들어 있고(app/scripts/sync-web.mjs), 사이트에서 바꾸면 그다음에 켤 때부터 새 값을 써요. 값이 없으면 안 보여요 */
+const AGES={0:['ALL','전체이용가','누구나 이용할 수 있는 게임물'],12:['12','12세이용가','12세 미만이 이용하기에 부적절한 게임물'],15:['15','15세이용가','15세 미만이 이용하기에 부적절한 게임물'],19:['19','청소년이용불가','청소년이 이용할 수 없는 게임물']};
+const MARKK='gukjang-mark',markOk=m=>!!(m&&m.no&&AGES[m.age]),MARK=CAPN?(()=>{let m=null;try{m=JSON.parse(localStorage.getItem(MARKK)||'null')}catch(e){}return [m,window.GUKJANG_MARK].find(markOk)||null})():null;
+function markHTML(m){const [n,name,why]=AGES[m.age],rows=[['제명','국장생존기'],['상호',m.co],['등급분류번호',m.no],['등록번호',m.reg],['제작연월일',m.made],['내용정보',(m.info||[]).join(', ')]];
+ return `<div><p class="bm-why">${why}</p><dl class="bm-tb">${rows.filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div><div class="bm-age a${m.age}"><b>${n}</b><span>${name}</span></div>`}
 async function appCheck(){if(!GJN||Date.now()-APPT<30*60e3)return;APPT=Date.now();
  try{if(!APPV)APPV=await GJN.info();const r=await fetch(SITE+'app.json?t='+Date.now(),{cache:'no-store'}),j=r.ok?await r.json():null,c=j&&j[PLAT];if(!c)return;
+  if(markOk(c.mark))try{localStorage.setItem(MARKK,JSON.stringify(c.mark))}catch(e){}
   APPC.adOff=c.ads===0;banSync();if(APPV.build>0&&APPV.build<(c.min|0)&&/^https:\/\/apps\.apple\.com\//.test(c.url||''))appOld(c.url)}catch(e){APPT=0}}
 function appOld(url){if(R||TUT.on||mOpen||!$('#boot').hidden){setTimeout(()=>appOld(url),5000);return}
  modal(`<h2>새 버전이 나왔음</h2><p>지금 버전은 너무 오래돼서 순위표와 계정 연동이 안 될 수 있음. 업데이트해도 기록은 그대로.</p><div class="mrow"><button class="big" id="upGo" type="button">앱스토어에서 업데이트</button></div>`);$('#upGo').onclick=()=>window.open(url,'_blank')}
@@ -3395,6 +3419,8 @@ const BOOT=(()=>{const el=$('#boot'),cv=$('#btCv'),bar=$('#btBar'),pc=$('#btPct'
   TP=TIPS.concat(['상한가와 하한가는 하루 ±30%까지. 막히면 팔고 싶어도 못 판다.','지수가 8% 넘게 빠지면 서킷브레이커로 시장 전체가 20분간 멈춘다.','한 종목이 10% 넘게 움직이면 VI가 걸려 2분간 단일가 매매로 바뀐다.','레버리지 10배는 10%만 반대로 가도 증거금이 사라진다.']);
  let est=480000;try{est=+localStorage.getItem('gukjang-boot-bytes')||est}catch(e){}
  let target=.03,shown=0,last=t0,on=false,ok=false,cb=null,tapped=false,gone=false,dead=false,lastN=0,hop=-1e9,parts=[],ti=Math.floor(Math.random()*TP.length),tipAt=0;
+ const mk=MARK?$('#btMark'):null;let mkT=0;   // mkT: 이용등급 표시를 보여 준 시간(ms)
+ if(mk){mk.innerHTML=markHTML(MARK);mk.hidden=false;el.classList.add('mk')}
  let seed=Math.floor(Date.now()/864e5)%9973+11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;   // 날마다 조금씩 다른 상승 차트
  const C=[];{let p=100;for(let i=0;i<N;i++){const end=i===N-1,o=p*(1+(rnd()-.5)*.012),ch=end?.11:(rnd()-.4)*.055,c=o*(1+ch);C.push({o,c,h:Math.max(o,c)*(1+rnd()*.016),l:Math.min(o,c)*(1-rnd()*.016),v:.25+rnd()*.6+(end?.9:0)});p=c}}
  const LO=Math.min(...C.map(x=>x.l)),HI=Math.max(...C.map(x=>x.h));
@@ -3415,11 +3441,11 @@ const BOOT=(()=>{const el=$('#boot'),cv=$('#btCv'),bar=$('#btBar'),pc=$('#btPct'
  function done(at){ok=true;face('h');msg.textContent='준비 완료!';gob.textContent=matchMedia('(hover:hover) and (pointer:fine)').matches?'클릭해서 시작':'화면을 눌러 시작';gob.classList.add('on');
   if(!still)for(let i=0;i<22;i++)parts.push({x:at[0],y:at[1]-18,vx:(Math.random()*2-1)*2.4,vy:-(2.4+Math.random()*3.4),r:3+Math.random()*3,coin:i%3!==0,c:i%2?'#ff4b55':'#4d8bff',life:1});
   if(tapped)setTimeout(go,still?0:450)}
- function frame(now){if(!on)return;const dt=Math.min(64,now-last);last=now;
-  if(!dead){const gap=target-shown;shown=still?target:Math.min(target,shown+Math.min(dt/900,Math.max(gap*(1-Math.exp(-dt/240)),dt/7000)));
+ function frame(now){if(!on)return;const past=now-last,dt=Math.min(64,past);last=now;if(mk)mkT+=Math.min(400,past);   // 앱을 잠깐 내렸다 온 시간은 안 세요
+  if(!dead){const aim=mk?Math.min(target,mkT/2600):target,gap=aim-shown;shown=still?aim:Math.min(aim,shown+Math.min(dt/900,Math.max(gap*(1-Math.exp(-dt/240)),dt/7000)));
    const v=Math.round(shown*100);bar.style.width=v+'%';pc.textContent=v+'%'}
   if(now-tipAt>3400&&!dead){tipAt=now;nextTip()}
-  const at=draw(now);if(!ok&&!dead&&target>=1&&shown>=1&&(still||now-t0>1300))done(at||[0,0]);
+  const at=draw(now);if(!ok&&!dead&&target>=1&&shown>=1&&(still||now-t0>1300)&&(!mk||mkT>=3000))done(at||[0,0]);
   requestAnimationFrame(frame)}
  function go(){if(dead||gone)return;if(!ok){tapped=true;msg.textContent='곧 시작';return}gone=true;sfx.coin();el.classList.add('out');
   setTimeout(()=>{on=false;el.hidden=true;el.classList.remove('out');const f=cb;cb=null;if(f)f()},still?0:520)}
@@ -3430,7 +3456,7 @@ const BOOT=(()=>{const el=$('#boot'),cv=$('#btCv'),bar=$('#btBar'),pc=$('#btPct'
  addEventListener('keydown',e=>{if(el.hidden||!ok||gone||(e.key!=='Enter'&&e.key!==' '))return;const a=document.activeElement;
   if(a&&el.contains(a)&&a.closest('a,button,.bt-intro'))return;if(e.key===' '&&el.scrollTop>40)return;   // 링크·버튼에선 원래 동작, 소개 글을 읽는 중엔 스페이스로 스크롤
   e.preventDefault();go()});
- return {begin(){face('n');tipAt=performance.now();nextTip();on=true;try{if(sessionStorage.getItem('gukjang-upd-go')){sessionStorage.removeItem('gukjang-upd-go');tapped=true;UPGO=1}}catch(e){}requestAnimationFrame(frame)},
+ return {begin(){face('n');last=tipAt=performance.now();nextTip();on=true;try{if(sessionStorage.getItem('gukjang-upd-go')){sessionStorage.removeItem('gukjang-upd-go');tapped=true;UPGO=1}}catch(e){}requestAnimationFrame(frame)},
   step(p,m,asof){target=Math.max(target,p);if(m&&!dead)msg.textContent=m;if(asof&&!led.dataset.d){led.dataset.d=1;led.insertAdjacentHTML('afterbegin',`<i class="w">시세 ${String(asof).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1.$2.$3')} 기준</i> · `)}},
   bytes(got){if(dead)return;target=Math.max(target,.12+.74*Math.min(1,got/est));msg.textContent='차트 불러오는 중'},
   loaded(got){try{localStorage.setItem('gukjang-boot-bytes',String(got))}catch(e){}},

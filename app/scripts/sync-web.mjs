@@ -34,6 +34,14 @@ if (new Set(filled.map(kind => ios[kind])).size !== filled.length) stop('ads.jso
 if (!ads.test && (!ios.appId || filled.length < UNITS.length)) stop('ads.json의 test를 false로 바꾸려면 번호 4개가 다 있어야 해요.');
 if (!ads.test && /3940256099942544/.test(JSON.stringify(ios))) stop('ads.json에 구글 시험용 번호가 들어 있어요.');
 
+/* 이용등급 표시: web/app.json의 ios.mark. 게임 첫 화면에 법으로 정해진 항목을 다 보여야 해서, 하나라도 빠지면 앱을 안 만들어요 */
+const SAMPLE_MARK = { co: '시험용 상호', age: 12, no: '시험-000000-000', reg: '제0000-000000호', made: '2026.12.24', info: ['언어의 부적절성'] };   // GJ_TEST_MARK: 번호가 나오기 전에 시뮬레이터에서 자리만 봐요
+const mark = JSON.parse(readFileSync(resolve(web, 'app.json'), 'utf8')).ios.mark || (process.env.GJ_TEST_MARK ? SAMPLE_MARK : null);
+if (mark) {
+  const missing = ['co', 'no', 'reg', 'made'].filter(key => typeof mark[key] !== 'string' || !mark[key].trim());
+  if (missing.length || ![0, 12, 15, 19].includes(mark.age)) stop(`web/app.json의 이용등급 표시에 빠지거나 잘못된 값이 있어요: ${missing.join(', ') || 'age'}`);
+}
+
 /* www 폴더 */
 rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });
@@ -73,11 +81,13 @@ writeFileSync(resolve(www, 'app-config.js'), `${readFileSync(resolve(web, 'app-c
 window.GUKJANG_ADS.mode = 'network';
 window.GUKJANG_ADS.test = ${testAds};
 Object.assign(window.GUKJANG_ADS.app.ios, ${JSON.stringify(units)});
-window.GUKJANG_DATA_BASE = '${SITE}';${report}
+window.GUKJANG_DATA_BASE = '${SITE}';
+window.GUKJANG_MARK = ${JSON.stringify(mark)};${report}
 `);
 
 /* 아이폰 설정: Info.plist의 GADApplicationIdentifier가 이 값을 읽어요 */
 writeFileSync(resolve(app, 'ios/App/Ads.xcconfig'), `// app/scripts/sync-web.mjs가 app/ads.json에서 만들어요. 여기서 고치면 다음에 덮여요.
 ADMOB_APP_ID = ${ios.appId || TEST_APP_ID}
 `);
-console.log(`www 준비 완료. 광고: ${testAds ? '시험용' : '진짜'}${ios.appId ? '' : ' (앱 번호 아직 없음)'}`);
+const markText = !mark ? '없음 (web/app.json의 ios.mark가 비어 있어요)' : mark === SAMPLE_MARK ? '시험용 견본' : `${mark.age}세, ${mark.no}`;
+console.log(`www 준비 완료. 광고: ${testAds ? '시험용' : '진짜'}${ios.appId ? '' : ' (앱 번호 아직 없음)'}. 이용등급 표시: ${markText}`);
