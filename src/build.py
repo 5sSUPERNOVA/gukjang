@@ -16,7 +16,7 @@ src/index.src.html(게임 원본), src/scenarios.json(시나리오), src/settle.
   /*@hook*/ ... /*@/hook*/     개발용과 자동 테스트(--hook)에만 남는 부분
   <!--@pub--> ... <!--@/pub--> 공개용(사이트)에만 남는 부분 (애드센스 불러오기, 첫 화면 아래 소개 글, 글 링크, 검색용 태그)
   <!--@app--> ... <!--@/app--> 앱용에만 남는 부분 (노치 자리 스타일)
-  <!--@web--> ... <!--@/web--> 앱용에서만 빠지는 부분 (로딩 화면 맨 아래 글. 앱에는 더 짧은 글이 @app으로 있어요)
+  <!--@web--> ... <!--@/web--> 앱용에서만 빠지는 부분 (로딩 화면 맨 아래 글. 앱에는 이용등급이 같이 있는 글이 @app으로 있어요)
 
 공개용(web/index.html)을 만들 때는 글 페이지(src/pages/ → web/guide/, web/learn/ …)와
 sitemap.xml, robots.txt도 src/pages.py로 같이 만들고 링크가 깨졌는지 확인해요.
