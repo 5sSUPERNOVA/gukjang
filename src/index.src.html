@@ -1699,7 +1699,8 @@ async function fromScenL(sc){await ensureSeries(sc.s);return fromScen(sc)}   // 
 const DPIN={},pinId=day=>'D'+day,pinOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.id&&x.k&&Number.isInteger(x.ke)),
  maskOk=(x,day)=>!!(x&&x.v===1&&x.day===day&&x.mask===1&&x.k&&Number.isInteger(x.ke)&&x.ke>=H&&x.k.n===x.ke&&Number.isInteger(x.cy));   // 가린 차트(12/25부터 순위표가 열린 날): 진입 앞만, 이름·날짜 없이
 async function dailyPin(day){const c=DPIN[day];if(c&&(c.j&&!c.j.mask||Date.now()-c.at<(c.j?60e3:5e3)))return c.j;let j=null,api='';try{api=RKAPI}catch(e){}   // 가린 차트는 1분만 기억해요(새벽 3시에 어제 순위표가 닫히면 진짜 차트를 받아요)
- if(api)try{const r=await fetch(api+'/v1/pin?day='+day);if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin;else if(x&&x.ok&&maskOk(x.mask,day))j=x.mask}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}
+ if(api){const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);   // 12초: 진입(entPost)과 같아요. 답이 안 오면 실패를 알리고 다시 누를 수 있게 해요
+  try{const r=await fetch(api+'/v1/pin?day='+day,{signal:c.signal});if(r.ok){const x=await r.json();if(x&&x.ok&&pinOk(x.pin,day))j=x.pin;else if(x&&x.ok&&maskOk(x.mask,day))j=x.mask}else ops('pin:'+(r.status===403?'future':r.status===404?'none':'http'))}catch(e){ops('pin:net')}finally{clearTimeout(tm)}}
  if(!j&&day<=ST_FRZ)try{const r=await fetch((DB?DB+'/':'')+'daily/'+day+'.json');if(r.ok){const x=await r.json();if(pinOk(x,day))j=x}}catch(e){}   // 12/24까지만: 서버에 못 닿으면 사이트의 공개 파일
  if(j&&j.mask){if(!SER[pinId(day)])try{SER[pinId(day)]=maskSer(j)}catch(e){j=null}}   // 진짜 차트가 이미 있으면(진입한 뒤) 그대로 둬요
  else if(j)j=pinSer(j,day);
@@ -3466,10 +3467,16 @@ let META={},META_LIST=[],STK=[],STATS={stocks:0,kospi:0,kosdaq:0,other:0,scenOnl
 const PEND={};
 function ensureSeries(id){if(SER[id]&&!SER[id].mask)return Promise.resolve(SER[id]);if(/^D\d{8}$/.test(id)){const d=+id.slice(1);return dailyPin(d).then(()=>SER[id]&&SER[id].mask?dailyFull(d):0).then(()=>{if(!SER[id]||SER[id].mask)throw new Error('no daily '+id);return SER[id]})}   // 가린 차트면 적어 둔 진입으로 진짜 차트를 받아요
  const m=META[id];if(!m||!m.f||m.f==='core')return Promise.reject(new Error('no series '+id));if(PEND[id])return PEND[id];
- const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});return PEND[id]=get(durl(m.f)+vq()).catch(e=>{if(DB)return get(m.f+vq());throw e}).then(r=>{r.hint=String(r.hint||m.ind||'');const s=decode(r);SER[s.id]=s;delete PEND[id];return s}).catch(e=>{delete PEND[id];throw e})}
-async function fetchJSON(url,prog){const res=await fetch(url);if(!res.ok)throw new Error(url+' HTTP '+res.status);const rd=prog&&res.body&&res.body.getReader?res.body.getReader():null;if(!rd)return res.json();
- const ch=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;BOOT.bytes(got)}
- BOOT.loaded(got);const buf=new Uint8Array(got);let o=0;for(const c of ch){buf.set(c,o);o+=c.length}return JSON.parse(new TextDecoder().decode(buf))}
+ return PEND[id]=fetchJSON(durl(m.f)+vq()).catch(e=>{if(DB)return fetchJSON(m.f+vq());throw e}).then(r=>{r.hint=String(r.hint||m.ind||'');const s=decode(r);SER[s.id]=s;delete PEND[id];return s}).catch(e=>{delete PEND[id];throw e})}
+/* 연결은 됐는데 답이 안 오는 인터넷(막힌 와이파이, 지하철)에서는 브라우저가 1분 넘게 기다려요. 예전엔 그동안 로딩 화면이 멈추고 판 시작 버튼이 모두 안 눌렸어요.
+   그래서 받는 양이 netWait 동안 조금도 안 늘면 그만둬요(느려도 계속 오면 끝까지 받아요). 앱은 사이트의 새 시세를 받다가 막히면 앱에 들어 있는 시세로 넘어가서 짧게 기다려요(12/27) */
+const netWait=u=>DB&&/^https/.test(u)?5000:20000;
+async function fetchJSON(url,prog){const c=new AbortController();let tm=0;const wait=()=>{clearTimeout(tm);tm=setTimeout(()=>c.abort(),netWait(url))};
+ try{wait();const res=await fetch(url,{signal:c.signal});if(!res.ok)throw new Error(url+' HTTP '+res.status);
+  const rd=res.body&&res.body.getReader?res.body.getReader():null;if(!rd){clearTimeout(tm);return await res.json()}
+  const ch=[];let got=0;for(;;){wait();const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;if(prog)BOOT.bytes(got)}
+  if(prog)BOOT.loaded(got);const buf=new Uint8Array(got);let o=0;for(const x of ch){buf.set(x,o);o+=x.length}return JSON.parse(new TextDecoder().decode(buf));
+ }catch(e){throw c.signal.aborted?new Error(url.split('?')[0]+' 답 없음'):e}finally{clearTimeout(tm)}}
 function initMeta(list){META_LIST=list||[];for(const m of META_LIST)META[m.id]=m;STK=META_LIST.filter(m=>m.kind==='stock'&&m.rank&&m.f);
  const st=META_LIST.filter(m=>m.kind==='stock');
  STATS={stocks:st.length,kospi:st.filter(m=>m.mkt==='코스피').length,kosdaq:st.filter(m=>m.mkt==='코스닥').length,other:META_LIST.length-st.length,scenOnly:st.filter(m=>m.scenOnly).length,candles:META_LIST.reduce((a,m)=>a+(m.n||0),0),
@@ -3481,7 +3488,7 @@ function init(recs,meta){initMeta(meta);for(const r of recs){r.hint=String(r.hin
  $('#app').hidden=false;show('lobby');ops('g:open');setTimeout(fitOps,3500);authCfg();   // 로비는 로딩 화면 밑에 미리 그려 두고, 눌러서 시작하면 로딩 화면이 걷혀요
  BOOT.ready(()=>{acctBoot();if(UPGO)setTimeout(()=>toast('새 버전으로 업데이트함','n'),700);try{const rs=sessionStorage.getItem('gukjang-reset')||(sessionStorage.getItem('gukjang-stale')?'s':'');sessionStorage.removeItem('gukjang-stale');if(rs){sessionStorage.removeItem('gukjang-reset');if(rs==='2')ops('ac:reset');ops(rs==='s'?'ac:stale':'ac:fresh');const pv=rs==='2'&&UNRET?PVN[UNRET.p]:'';setTimeout(()=>{const t=$('#toasts');t.style.zIndex='90';toast(rs==='s'?'다른 창에서 계정을 초기화해서 새로 열었음':rs==='3'?'다른 기기에서 계정을 초기화해서 이 기기도 처음부터 다시 시작':pv?`계정 초기화 완료. ${pv} 쪽 연결도 끊음. 처음부터 다시 시작`:'계정 초기화 완료. 처음부터 다시 시작','n');setTimeout(()=>{t.style.zIndex=''},5000)},300)}}catch(e){}if(S.open)settleOpen();if(!S.story)setTimeout(()=>runTutorial(true),250);else if(sdGet())setTimeout(sdPend,50);else if(!attState().claimed&&!attFirst())setTimeout(attModal,300);else frPend()})}   // 공유 주소로 왔으면 그 차트부터(출석은 로비에서 받을 수 있어요)
 function start(hot){loadState(hot);try{ARV.splice(0).forEach(k=>ops(k))}catch(e){}applySkin();try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}BOOT.begin();updCheck(false);setInterval(()=>{if(document.visibilityState!=='hidden')updCheck(false)},10*60e3);
- const man=u=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),DB&&/^https/.test(u)?5000:20000);return fetch(u+'?t='+Date.now(),{cache:'no-store',signal:c.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm))};const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
+ const man=u=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),netWait(u));return fetch(u+'?t='+Date.now(),{cache:'no-store',signal:c.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm))};const dget=(p,pr)=>fetchJSON(durl(p)+vq(),pr).catch(e=>{if(DB)return fetchJSON(p+vq(),pr);throw e});
  (DB?Promise.all([man(durl('manifest.json')).catch(()=>null),man('manifest.json').catch(()=>null)]).then(([m,b])=>{if(!m||b&&b.asof===m.asof)DLOC=true;return m||b}):man('manifest.json')).catch(()=>null).then(mf=>{if(mf&&mf.asof)MAN=Object.assign(MAN,mf);BOOT.step(.12,'시세판 켜는 중',MAN.asof);return Promise.all([dget('data.json',true),dget('stocks.json').catch(()=>[])])}).then(([d,m])=>{BOOT.step(.9,'개미 출근하는 중');init(d,m)}).catch(bootFail)}
 /* 시세를 못 불러왔을 때: 파일을 더블클릭해서 연 경우와 내 컴퓨터 미리 보기에서 시세 파일이 아직 없는 경우는 따로 안내해요 */
 function bootFail(e){BOOT.fail();const msg=String(e&&e.message||e||''),m=$('#bootMsg'),file=location.protocol==='file:',local=location.protocol==='http:'&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
