@@ -1,0 +1,67 @@
+Attributes: Application, 0x116e90640, pid: 24972, label: '국장생존기'
+Element subtree:
+ →Application, 0x116e90640, pid: 24972, label: '국장생존기'
+    Window (Main), 0x116e90780, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x116e908c0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x116e90a00, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x116e90b40, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x116e90c80, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x116e90dc0, {{0.0, 0.0}, {440.0, 956.0}}
+            WebView, 0x116e90f00, {{0.0, 0.0}, {440.0, 956.0}}
+              WebView, 0x116e91040, {{0.0, 0.0}, {440.0, 956.0}}
+                WebView, 0x116e91180, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x116e912c0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x116e91400, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x116e91540, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x116e91680, {{0.0, 0.0}, {440.0, 956.0}}, Focused
+                          Other, 0x116e917c0, {{412.0, 78.0}, {24.0, 24.0}}, Focused
+                          Other, 0x116e91900, {{8.0, 112.0}, {424.0, 393.0}}, Focused
+                            Other, 0x116e91a40, {{8.0, 112.0}, {424.0, 393.0}}, Focused
+                              Other, 0x116e91b80, {{8.0, 112.0}, {424.0, 393.0}}, Focused
+                                Other, 0x116e91cc0, {{8.0, 112.0}, {424.0, 393.0}}, Focused
+                                  Link, 0x116e91e00, {{8.0, 110.0}, {255.0, 397.0}}, Focused
+                                  Other, 0x116e91f40, {{271.0, 218.0}, {157.0, 35.0}}, Focused
+                                    Link, 0x116e92080, {{271.0, 218.0}, {157.0, 34.0}}, label: 'Turn Notes & Ideas into
+a Complete Pitch Deck…', Focused
+                                  Other, 0x116e921c0, {{271.0, 252.0}, {154.0, 14.0}}, Focused
+                                    Link, 0x116e92300, {{321.0, 252.0}, {54.0, 14.0}}, label: 'a1office.co', Focused
+                                      StaticText, 0x116e92440, {{321.0, 252.0}, {54.0, 14.0}}, label: 'a1office.co', value: a1office.co, Focused
+                                  Link, 0x116e92580, {{303.0, 374.0}, {90.0, 17.0}}, label: '자세히 알아보기', Focused
+                                    Link, 0x116e926c0, {{303.0, 374.0}, {90.0, 17.0}}, label: '자세히 알아보기', Focused
+                                      StaticText, 0x116e92800, {{303.0, 374.0}, {90.0, 17.0}}, label: '자세히 알아보기', value: 자세히 알아보기, Focused
+                          Other, 0x116e92940, {{8.0, 521.0}, {424.0, 393.0}}, Focused
+                            Other, 0x116e92a80, {{8.0, 521.0}, {424.0, 393.0}}, Focused
+                              Other, 0x116e92bc0, {{8.0, 521.0}, {424.0, 393.0}}, Focused
+                                Other, 0x116e92d00, {{8.0, 521.0}, {424.0, 393.0}}, Focused
+                                  Link, 0x116e92e40, {{8.0, 519.0}, {255.0, 397.0}}, Focused
+                                  Link, 0x116e92f80, {{300.0, 591.0}, {96.0, 97.0}}, Focused
+                                  Other, 0x116e930c0, {{271.0, 691.0}, {154.0, 51.0}}, Focused
+                                    Link, 0x116e93200, {{290.0, 691.0}, {116.0, 50.0}}, label: 'Kickin It With
+Kalabrya', Focused
+                                  Other, 0x116e93340, {{271.0, 740.0}, {154.0, 14.0}}, Focused
+                                    Link, 0x116e93480, {{319.0, 740.0}, {58.0, 14.0}}, label: 'youtube.com', Focused
+                                      StaticText, 0x116e935c0, {{319.0, 740.0}, {58.0, 14.0}}, label: 'youtube.com', value: youtube.com, Focused
+                                  Link, 0x116e93700, {{312.0, 823.0}, {72.0, 17.0}}, label: 'Watch Now', Focused
+                                    Link, 0x116e93840, {{312.0, 823.0}, {72.0, 17.0}}, label: 'Watch Now', Focused
+                                      StaticText, 0x116e93980, {{312.0, 823.0}, {72.0, 17.0}}, label: 'Watch Now', value: Watch Now, Focused
+                Other, 0x116e93ac0, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x116e93c00, {{434.0, 58.7}, {3.0, 838.3}}
+                Other, 0x116e93d40, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x116e93e80, {{59.0, 950.0}, {322.0, 3.0}}
+                Other, 0x116dcfe80, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x116e94000, {{434.0, 58.7}, {3.0, 838.3}}
+                Other, 0x116e94140, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                  Other, 0x116e94280, {{59.0, 950.0}, {322.0, 3.0}}
+              StaticText, 0x116e943c0, {{168.3, 66.0}, {103.7, 34.0}}, label: 'Test mode'
+            Other, 0x116e94500, {{0.0, 112.0}, {441.0, 609.0}}
+          Button, 0x116e94640, {{0.0, 62.0}, {52.0, 52.0}}, label: 'Close Advertisement', Disabled
+    Window, 0x116e94780, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x116e948c0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x116e94a00, {{0.0, 0.0}, {440.0, 956.0}}
+Path to element:
+ →Application, 0x116e90640, pid: 24972, label: '국장생존기'
+Query chain:
+ →Find: Target Application 'net.gukjang.app'
+  Output: {
+    Application, 0x116e94b40, pid: 24972, label: '국장생존기'
+  }

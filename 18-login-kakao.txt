@@ -1,0 +1,231 @@
+Attributes: Application, 0x116f89680, pid: 26614, label: '국장생존기'
+Element subtree:
+ →Application, 0x116f89680, pid: 26614, label: '국장생존기'
+    Window (Main), 0x116f8af80, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x116f8abc0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x116f89cc0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x116f8a800, {{-440.0, -956.0}, {1320.0, 2868.0}}
+          WebView, 0x116f89b80, {{0.0, 0.0}, {440.0, 956.0}}
+            WebView, 0x116f8b840, {{0.0, 0.0}, {440.0, 956.0}}
+              WebView, 0x116f8be80, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x116f8b5c0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x116f8b0c0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x116f8ad00, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x116f89a40, {{0.0, 0.0}, {440.0, 956.0}}, label: '국장생존기: 실제 국장 차트로 하는 1분 모의투자 게임', Focused
+                        Other, 0x116f897c0, {{0.0, 0.0}, {440.0, 188.0}}, label: '배너', Focused
+                          Other, 0x116f89f40, {{16.0, 80.0}, {304.0, 32.0}}, label: '국장생존기', value: 1, Focused
+                            StaticText, 0x116f8b340, {{16.0, 80.0}, {130.0, 32.0}}, label: '국장생존기', value: 국장생존기, Focused
+                          Button, 0x116f8b480, {{328.0, 74.0}, {44.0, 44.0}}, label: '소리 켜고 끄기', Focused
+                          Button, 0x116f8bd40, {{380.0, 74.0}, {44.0, 44.0}}, label: '메뉴', Focused
+                          Button, 0x116f892c0, {{16.0, 132.0}, {63.0, 42.0}}, label: '연속 출석 5일', Focused
+                          StaticText, 0x116f8b980, {{401.0, 127.0}, {23.0, 17.0}}, label: '잔고', value: 잔고, Focused
+                          StaticText, 0x116f89900, {{292.0, 144.0}, {132.0, 28.0}}, label: '2,345만 원', value: 2,345만 원, Focused
+                        Other, 0x116f8bac0, {{0.0, 188.0}, {440.0, 696.0}}, label: '메인', Focused
+                          StaticText, 0x116f8a940, {{28.0, 199.0}, {71.0, 16.0}}, label: '객장 시세판', value: 객장 시세판, Focused
+                          StaticText, 0x116f8a300, {{305.0, 199.0}, {107.0, 16.0}}, label: '요즘 시세: 코스피', value: 요즘 시세: 코스피, Focused
+                          Other, 0x116f8b200, {{28.0, 215.0}, {384.0, 94.0}}, label: '과거 차트 다시보기', Focused
+                          Image, 0x116f89180, {{20.0, 282.0}, {128.0, 137.0}}, label: '개미 캐릭터', Focused
+                          Other, 0x116f8b700, {{154.0, 323.0}, {266.0, 42.0}}, Focused
+                            StaticText, 0x116f8c000, {{166.0, 334.0}, {179.0, 20.0}}, label: '물타기 전에 한 번만 더 생각해.', value: 물타기 전에 한 번만 더 생각해., Focused
+                          Other, 0x116f8c140, {{16.0, 440.0}, {408.0, 31.0}}, label: '시세 전광판', Focused
+                            StaticText, 0x116f8c280, {{23.0, 448.0}, {65.0, 15.0}}, label: '12/23 종가', value: 12/23 종가, Focused
+                            Other, 0x116f8c3c0, {{95.0, 440.0}, {329.0, 31.0}}, Focused
+                              StaticText, 0x116f8c500, {{228.0, 447.0}, {112.0, 17.0}}, label: '코스피 5,223.44', value: 코스피 5,223.44 , Focused
+                              StaticText, 0x116f8c640, {{338.0, 447.0}, {56.0, 17.0}}, label: '▲0.97%', value: ▲0.97%⁠, Focused
+                              StaticText, 0x116f8c780, {{392.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8c8c0, {{418.0, 447.0}, {98.0, 17.0}}, label: '코스닥 740.53', value: 코스닥 740.53 , Focused
+                              StaticText, 0x116f8ca00, {{514.0, 447.0}, {56.0, 17.0}}, label: '▼0.50%', value: ▼0.50%⁠, Focused
+                              StaticText, 0x116f8cb40, {{568.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8cc80, {{594.0, 447.0}, {131.0, 17.0}}, label: '삼성전자 180,800원', value: 삼성전자 180,800원 , Focused
+                              StaticText, 0x116f8cdc0, {{724.0, 447.0}, {53.0, 17.0}}, label: '▲1.06%', value: ▲1.06%⁠, Focused
+                              StaticText, 0x116f8cf00, {{776.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8d040, {{802.0, 447.0}, {158.0, 17.0}}, label: 'SK하이닉스 1,177,000원', value: SK하이닉스 1,177,000원 , Focused
+                              StaticText, 0x116f8d180, {{959.0, 447.0}, {55.0, 17.0}}, label: '▼0.42%', value: ▼0.42%⁠, Focused
+                              StaticText, 0x116f8d2c0, {{1013.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8d400, {{1039.0, 447.0}, {188.0, 17.0}}, label: 'KODEX 골드선물(H) 19,930원', value: KODEX 골드선물(H) 19,9..., Focused
+                              StaticText, 0x116f8d540, {{1226.0, 447.0}, {55.0, 17.0}}, label: '▼0.42%', value: ▼0.42%⁠, Focused
+                              StaticText, 0x116f8d680, {{1280.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8d7c0, {{1306.0, 447.0}, {215.0, 17.0}}, label: 'KODEX WTI원유선물(H) 25,245원', value: KODEX WTI원유선물(H) 2..., Focused
+                              StaticText, 0x116f8d900, {{1519.0, 447.0}, {56.0, 17.0}}, label: '▲2.77%', value: ▲2.77%⁠, Focused
+                              StaticText, 0x116f8da40, {{1574.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8db80, {{1599.0, 447.0}, {169.0, 17.0}}, label: 'KODEX 은선물(H) 6,545원', value: KODEX 은선물(H) 6,545원 , Focused
+                              StaticText, 0x116f8dcc0, {{1767.0, 447.0}, {53.0, 17.0}}, label: '▼1.87%', value: ▼1.87%⁠, Focused
+                              StaticText, 0x116f8de00, {{1819.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8df40, {{1845.0, 447.0}, {113.0, 17.0}}, label: 'WTI 원유 $77.73', value: WTI 원유 $77.73 , Focused
+                              StaticText, 0x116f8e080, {{1957.0, 447.0}, {53.0, 17.0}}, label: '▼1.84%', value: ▼1.84%⁠, Focused
+                              StaticText, 0x116f8e1c0, {{2009.0, 447.0}, {27.0, 17.0}}, value: 　　, Focused
+                              StaticText, 0x116f8e300, {{2034.0, 447.0}, {182.0, 17.0}}, label: 'KODEX 구리선물(H) 8,055원', value: KODEX 구리선물(H) 8,05..., Focused
+                              StaticText, 0x116f8e440, {{2215.0, 447.0}, {53.0, 17.0}}, label: '▼1.04%', value: ▼1.04%⁠, Focused
+                          Button, 0x116f8e580, {{16.0, 486.0}, {408.0, 84.0}}, label: '오늘의 차트 12월 27일 새 차트 계정 연동하면 순위표 도전 · 손님은 어제의 차트', Focused
+                          Button, 0x116f8e6c0, {{16.0, 579.0}, {408.0, 88.0}}, label: '빠른 매매 1분 한 판 · 몇 번이든', Focused
+                          Button, 0x116f8e800, {{16.0, 678.0}, {96.0, 77.0}}, label: '공모주', Focused
+                          Button, 0x116f8e940, {{120.0, 678.0}, {96.0, 77.0}}, label: '출석', Focused
+                          Button, 0x116f8ea80, {{224.0, 678.0}, {96.0, 77.0}}, label: '상점 (잠김, 상점은 2판 더 하면 열림)', Focused
+                          Button, 0x116f8ebc0, {{328.0, 678.0}, {96.0, 77.0}}, label: '기록', Focused
+                          Button, 0x116f8ed00, {{16.0, 764.0}, {200.0, 62.0}}, label: '다음 목표 상점 열기: 2판 더', Focused
+                          Button, 0x116f8ee40, {{224.0, 764.0}, {200.0, 62.0}}, label: '다음 목표 황금 시세판 스킨: 출석 2일 더', Focused
+                        Other, 0x116f8ef80, {{0.0, 346.0}, {440.0, 610.0}}, label: '계정 연동, 웹 대화상자', Focused
+                          Button, 0x116f8f0c0, {{380.0, 364.0}, {44.0, 44.0}}, label: '닫기', Focused
+                          Other, 0x116f8f200, {{16.0, 363.0}, {408.0, 28.0}}, label: '계정 연동', value: 2, Focused
+                            StaticText, 0x116f8f340, {{16.0, 363.0}, {106.0, 28.0}}, label: '계정 연동', value: 계정 연동, Focused
+                          Other, 0x116f8f480, {{16.0, 397.0}, {408.0, 19.0}}, Focused
+                            StaticText, 0x116f8f5c0, {{16.0, 398.0}, {163.0, 17.0}}, label: '지금 하던 기록은 그대로 이어짐.', value: 지금 하던 기록은 그대로 이어짐., Focused
+                          Other, 0x116f8f700, {{16.0, 430.0}, {408.0, 186.0}}, Focused
+                            Other, 0x116f8f840, {{16.0, 430.0}, {408.0, 58.0}}, Focused
+                              StaticText, 0x116f8f980, {{68.0, 440.0}, {111.0, 19.0}}, label: '오늘의 차트 순위표', value: 오늘의 차트 순위표, Focused
+                              StaticText, 0x116f8fac0, {{68.0, 460.0}, {169.0, 17.0}}, label: '하루 한 번, 모두 같은 차트로 승부', value: 하루 한 번, 모두 같은 차트로 승부, Focused
+                            Other, 0x116f8fc00, {{16.0, 494.0}, {408.0, 58.0}}, Focused
+                              StaticText, 0x116f8fd40, {{68.0, 504.0}, {56.0, 19.0}}, label: '기록 보관', value: 기록 보관, Focused
+                              StaticText, 0x116f8fe80, {{68.0, 524.0}, {174.0, 17.0}}, label: '폰을 바꿔도 잔고·업적·칭호 그대로', value: 폰을 바꿔도 잔고·업적·칭호 그대로, Focused
+                            Other, 0x116fa4000, {{16.0, 558.0}, {408.0, 58.0}}, Focused
+                              StaticText, 0x116fa4140, {{68.0, 568.0}, {125.0, 19.0}}, label: '연동 보상 +100만 원', value: 연동 보상 +100만 원, Focused
+                              StaticText, 0x116fa4280, {{68.0, 588.0}, {140.0, 17.0}}, label: '칭호 ‘주주명부 등재’도 함께', value: 칭호 ‘주주명부 등재’도 함께, Focused
+                          Button, 0x116fa43c0, {{16.0, 632.0}, {408.0, 52.0}}, label: '카카오 로그인', Focused
+                          Button, 0x116fa4500, {{16.0, 692.0}, {408.0, 52.0}}, label: 'Google 계정으로 로그인', Focused
+                          Button, 0x116fa4640, {{16.0, 752.0}, {408.0, 52.0}}, label: 'Apple로 로그인', Focused
+                          Other, 0x116fa4780, {{16.0, 816.0}, {408.0, 36.0}}, Focused
+                            StaticText, 0x116fa48c0, {{16.0, 817.0}, {384.0, 34.0}}, label: '이메일·이름·프로필 사진은 받지 않음. 로그인한 서비스의 회원 번호로 만든 익명 계정 번호만 저장.', value: 이메일·이름·프로필 사진은 받지 ..., Focused
+                            Link, 0x116fa4a00, {{104.0, 835.0}, {87.0, 16.0}}, label: '개인정보처리방침', Focused
+                              StaticText, 0x116fa4b40, {{104.0, 835.0}, {87.0, 16.0}}, label: '개인정보처리방침', value: 개인정보처리방침, Focused
+                          Button, 0x116fa4c80, {{201.0, 856.0}, {38.0, 44.0}}, label: '닫기', Focused
+                        Other, 0x116fa4dc0, {{0.0, 0.0}, {440.0, 10.0}}, Focused
+                        Other, 0x116fa4f00, {{0.0, 0.0}, {440.0, 10.0}}, Focused
+              Other, 0x116fa5040, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 1페이지', value: 0%
+                Other, 0x116fa5180, {{434.0, 65.0}, {3.0, 826.0}}
+              Other, 0x116fa52c0, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                Other, 0x116fa5400, {{65.0, 950.0}, {310.0, 3.0}}
+              Other, 0x116fa5540, {{407.0, 62.0}, {30.0, 832.0}}, label: '수직 스크롤 막대, 1페이지', value: 0%
+                Other, 0x116fa5680, {{434.0, 65.0}, {3.0, 826.0}}
+              Other, 0x116fa57c0, {{62.0, 923.0}, {316.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                Other, 0x116fa5900, {{65.0, 950.0}, {310.0, 3.0}}
+      Other, 0x116fa5a40, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x116fa5b80, {{-440.0, -956.0}, {1320.0, 2868.0}}
+        Other, 0x116fa5cc0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x116fa5e00, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x116fa5f40, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x116fa6080, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x116fa61c0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x116fa6300, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x116fa6440, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x116fa6580, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x116fa66c0, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x116fa6800, {{0.0, 72.0}, {440.0, 884.0}}
+                            Image, 0x116fa6940, {{-150.0, -78.0}, {740.0, 1184.0}}
+                            Other, 0x116fa6a80, {{0.0, 72.0}, {440.0, 884.0}}
+                              Other, 0x116fa6bc0, {{0.0, 72.0}, {440.0, 884.0}}
+                                Other, 0x116fa6d00, {{0.0, 72.0}, {440.0, 884.0}}
+                                  Other, 0x116fa6e40, {{0.0, 72.0}, {440.0, 884.0}}
+                                    Other, 0x116fa6f80, {{0.0, 72.0}, {440.0, 884.0}}, identifier: 'BrowserView?IsPageLoaded=true&WebViewProcessID=27317'
+                                      Other, 0x116fa70c0, {{0.0, 72.0}, {440.0, 70.0}}, identifier: 'TopBrowserBar'
+                                        Button, 0x116fa7200, {{16.0, 88.0}, {44.0, 44.0}}, identifier: '닫기', label: '취소'
+                                        Button, 0x116fa7340, {{26.0, 88.0}, {388.0, 44.0}}, identifier: 'URL', label: '주소', value: ‎accounts.kakao.com
+                                          Other, 0x116fa7480, {{137.7, 97.7}, {164.3, 20.3}}, identifier: 'URL', label: '주소', value: ‎accounts.kakao.com
+                                          Button, 0x116fa75c0, {{380.0, 88.0}, {44.0, 44.0}}, identifier: 'PageFormatMenuButton', label: '포맷 옵션'
+                                      Other, 0x116fa7700, {{0.0, 72.0}, {440.0, 884.0}}
+                                        Other, 0x116fa7840, {{0.0, 72.0}, {440.0, 884.0}}
+                                          WebView, 0x116fa7980, {{0.0, 72.0}, {440.0, 884.0}}
+                                            WebView, 0x116fa7ac0, {{0.0, 72.0}, {440.0, 884.0}}
+                                              Other, 0x116fa7c00, {{0.0, 72.0}, {440.0, 884.0}}
+                                              WebView, 0x116fa7d40, {{0.0, 72.0}, {440.0, 884.0}}
+                                                Other, 0x116fa7e80, {{0.0, 0.0}, {440.0, 884.0}}
+                                                  Other, 0x116fa8000, {{0.0, 0.0}, {440.0, 884.0}}
+                                                    Other, 0x116fa8140, {{0.0, 142.0}, {440.0, 884.0}}
+                                                      Other, 0x116fa8280, {{0.0, 142.0}, {440.0, 946.0}}, label: '카카오계정', Focused
+                                                        Other, 0x116fa83c0, {{0.0, 142.0}, {440.0, 946.0}}, Focused
+                                                          Other, 0x116fa8500, {{0.0, 142.0}, {440.0, 787.0}}, label: '메인', Focused
+                                                            Other, 0x116fa8640, {{0.0, 192.0}, {440.0, 27.0}}, label: 'Kakao', value: 1, Focused
+                                                              StaticText, 0x116fa8780, {{192.0, 193.0}, {56.0, 24.0}}, label: 'Kakao', value: Kakao, Focused
+                                                            Other, 0x116fa88c0, {{0.0, 219.0}, {440.0, 710.0}}, label: '카카오톡으로 로그인, 기사', Focused
+                                                              Other, 0x116fa8a00, {{0.0, 219.0}, {440.0, 10.0}}, label: '카카오톡으로 로그인', value: 2, Focused
+                                                                StaticText, 0x116fa8b40, {{0.0, 218.0}, {1.0, 2.0}}, label: '카카오톡으로 로그인', value: 2, Focused
+                                                              Other, 0x116fa8c80, {{20.0, 247.0}, {400.0, 49.0}}, Focused
+                                                                StaticText, 0x116fa8dc0, {{142.0, 248.0}, {156.0, 19.0}}, label: '계정과 비밀번호 입력 없이', value: 계정과 비밀번호 입력 없이, Focused
+                                                                StaticText, 0x116fa8f00, {{129.0, 270.0}, {182.0, 19.0}}, label: '카카오톡으로 로그인해 보세요.', value: 카카오톡으로 로그인해 보세요., Focused
+                                                              Button, 0x116fa9040, {{20.0, 326.0}, {400.0, 50.0}}, label: '카카오톡으로 로그인', Focused
+                                                              Other, 0x116fa9180, {{20.0, 470.0}, {400.0, 49.0}}, Focused
+                                                                StaticText, 0x116fa92c0, {{97.0, 470.0}, {246.0, 19.0}}, label: '계정 정보 입력으로도 로그인할 수 있어요.', value: 계정 정보 입력으로도 로그인할 수..., Focused
+                                                              Other, 0x116fa9400, {{20.0, 519.0}, {400.0, 214.0}}, label: '형식', Focused
+                                                                Other, 0x116fa9540, {{20.0, 519.0}, {400.0, 10.0}}, label: '계정 정보 입력', Focused
+                                                                  StaticText, 0x116fa9680, {{20.0, 518.0}, {1.0, 2.0}}, label: '계정 정보 입력', Focused
+                                                                TextField, 0x116fa97c0, {{20.0, 519.0}, {400.0, 43.0}}, label: '계정 정보 입력', placeholderValue: '카카오메일 아이디, 이메일, 전화번호 ', value: 카카오메일 아이디, 이메일, 전화..., Focused
+                                                                Other, 0x116fa9900, {{20.0, 566.0}, {400.0, 10.0}}, label: '비밀번호 입력', Focused
+                                                                  StaticText, 0x116fa9a40, {{20.0, 565.0}, {1.0, 2.0}}, label: '비밀번호 입력', Focused
+                                                                SecureTextField, 0x116fa9b80, {{20.0, 566.0}, {400.0, 43.0}}, label: '비밀번호 입력', placeholderValue: '비밀번호', value: 비밀번호, Focused
+                                                                Switch, 0x116fa9cc0, {{20.0, 633.0}, {145.0, 20.0}}, label: '간편로그인 정보 저장', value: 1, Focused
+                                                                Other, 0x116fa9e00, {{20.0, 633.0}, {145.0, 20.0}}, label: '간편로그인 정보 저장', Focused
+                                                                  StaticText, 0x116fa9f40, {{48.0, 634.0}, {117.0, 18.0}}, label: '간편로그인 정보 저장', value: 간편로그인 정보 저장, Focused
+                                                                Button, 0x116faa080, {{170.0, 634.0}, {19.0, 18.0}}, label: '도움말 보기', Focused
+                                                                Button, 0x116faa1c0, {{20.0, 683.0}, {400.0, 50.0}}, label: '로그인', Focused
+                                                              Other, 0x116faa300, {{20.0, 751.0}, {400.0, 18.0}}, Focused
+                                                                Other, 0x116faa440, {{134.0, 751.0}, {42.0, 18.0}}, Focused
+                                                                  Link, 0x116faa580, {{134.0, 752.0}, {42.0, 15.0}}, label: '회원가입', Focused
+                                                                    StaticText, 0x116faa6c0, {{134.0, 752.0}, {42.0, 15.0}}, label: '회원가입', value: 회원가입, Focused
+                                                                Other, 0x116faa800, {{175.0, 751.0}, {131.0, 18.0}}, Focused
+                                                                  Link, 0x116faa940, {{206.0, 752.0}, {100.0, 15.0}}, label: '계정 • 비밀번호 찾기', Focused
+                                                                    StaticText, 0x116faaa80, {{206.0, 752.0}, {100.0, 15.0}}, label: '계정 • 비밀번호 찾기', value: 계정 • 비밀번호 찾기, Focused
+                                                          Other, 0x116faabc0, {{0.0, 929.0}, {440.0, 159.0}}, label: '콘텐츠 정보', Focused
+                                                            Other, 0x116faad00, {{0.0, 929.0}, {440.0, 10.0}}, Focused
+                                                              StaticText, 0x116faae40, {{72.0, 974.0}, {8.0, 2.0}}, label: '서비스 이용 정보', Focused
+                                                            Other, 0x116faaf80, {{72.0, 969.0}, {66.0, 29.0}}, Focused
+                                                              Other, 0x116fab0c0, {{72.0, 969.0}, {66.0, 10.0}}, label: '언어 선택상자', Focused
+                                                                StaticText, 0x116fab200, {{105.0, 968.0}, {6.0, 2.0}}, label: '언어 선택상자', Focused
+                                                              Other, 0x116fab340, {{72.0, 969.0}, {66.0, 29.0}}, label: '언어 선택상자', value: 한국어, Focused
+                                                            Other, 0x116fab480, {{137.0, 969.0}, {231.0, 29.0}}, Focused
+                                                              Link, 0x116fab5c0, {{145.0, 975.0}, {46.0, 17.0}}, label: '이용약관', Focused
+                                                                StaticText, 0x116fab700, {{145.0, 975.0}, {46.0, 17.0}}, label: '이용약관', value: 이용약관, Focused
+                                                              Link, 0x116fab840, {{206.0, 975.0}, {93.0, 17.0}}, label: '개인정보 처리방침', Focused
+                                                                StaticText, 0x116fab980, {{206.0, 975.0}, {93.0, 17.0}}, label: '개인정보 처리방침', value: 개인정보 처리방침, Focused
+                                                              Link, 0x116fabac0, {{314.0, 975.0}, {46.0, 17.0}}, label: '고객센터', Focused
+                                                                StaticText, 0x116fabc00, {{314.0, 975.0}, {46.0, 17.0}}, label: '고객센터', value: 고객센터, Focused
+                                                            StaticText, 0x116fabd40, {{174.0, 1010.0}, {12.0, 17.0}}, label: '©', value: ©, Focused
+                                                            Link, 0x116fabe80, {{189.0, 1010.0}, {77.0, 17.0}}, label: 'Kakao Corp.', Focused
+                                                              StaticText, 0x116fac000, {{189.0, 1010.0}, {77.0, 17.0}}, label: 'Kakao Corp.', value: Kakao Corp., Focused
+                                                        Other, 0x116fac140, {{0.0, 1087.0}, {1.0, 1.0}}, label: '경고', Focused
+                                              Other, 0x116fac280, {{0.0, 72.0}, {440.0, 884.0}}
+                                                Other, 0x116fac3c0, {{0.0, 815.2}, {440.0, 140.8}}
+                                                  Image, 0x116fac500, {{-120.0, 820.0}, {680.0, 272.0}}, identifier: 'AdditionalDimmingOverlay'
+                                                  Other, 0x116fac640, {{0.0, 815.2}, {440.0, 140.8}}
+                                                    Other, 0x116fac780, {{0.0, 815.2}, {440.0, 140.8}}
+                                                  Other, 0x116fac8c0, {{0.0, 815.2}, {440.0, 140.8}}
+                                                    Other, 0x116faca00, {{0.0, 815.2}, {440.0, 140.8}}
+                                                    Other, 0x116facb40, {{0.0, 815.2}, {440.0, 140.8}}
+                                              Other, 0x116facc80, {{407.0, 142.0}, {30.0, 738.0}}, label: '수직 스크롤 막대, 2페이지', value: 0%
+                                                Other, 0x116facdc0, {{434.0, 870.0}, {3.0, 7.0}}
+                                              Other, 0x116facf00, {{0.0, 847.0}, {440.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                                                Other, 0x116fad040, {{430.0, 874.0}, {7.0, 3.0}}
+                                              Other, 0x116fad180, {{407.0, 142.0}, {30.0, 738.0}}, label: '수직 스크롤 막대, 2페이지', value: 0%
+                                                Other, 0x116fad2c0, {{434.0, 870.0}, {3.0, 7.0}}
+                                              Other, 0x116fad400, {{0.0, 847.0}, {440.0, 30.0}}, label: '수평 스크롤 막대, 1페이지', value: 0%
+                                                Other, 0x116fad540, {{430.0, 874.0}, {7.0, 3.0}}
+                                      Toolbar, 0x116fad680, {{7.0, 880.0}, {426.0, 48.0}}, identifier: 'BottomBrowserToolbar', label: '도구 막대'
+                                        Other, 0x116fad7c0, {{7.0, 880.0}, {426.0, 48.0}}
+                                          Other, 0x116fad900, {{27.0, 880.0}, {386.0, 48.0}}
+                                            Other, 0x116fada40, {{27.0, 880.0}, {386.0, 48.0}}
+                                              Other, 0x116fadb80, {{27.0, 880.0}, {0.0, 0.0}}
+                                                Other, 0x116fadcc0, {{27.0, 880.0}, {48.0, 48.0}}
+                                                  Other, 0x116fade00, {{27.0, 880.0}, {48.0, 48.0}}
+                                                    Other, 0x116fadf40, {{32.0, 885.0}, {38.0, 38.0}}
+                                                      Other, 0x116fae080, {{32.0, 885.0}, {38.0, 38.0}}
+                                                        Button, 0x116fae1c0, {{32.0, 885.0}, {38.0, 38.0}}, identifier: 'BackButton', label: '뒤로', Disabled
+                                                Other, 0x116fae300, {{309.3, 880.0}, {103.7, 48.0}}
+                                                  Other, 0x116fae440, {{309.3, 880.0}, {50.7, 48.0}}
+                                                    Other, 0x116fae580, {{314.3, 885.0}, {40.7, 38.0}}
+                                                      Other, 0x116fae6c0, {{314.3, 885.0}, {40.7, 38.0}}
+                                                        Button, 0x116fae800, {{314.3, 885.0}, {40.7, 38.0}}, identifier: 'ShareButton', label: '공유'
+                                                  Other, 0x116fae940, {{364.0, 880.0}, {49.0, 48.0}}
+                                                    Other, 0x116faea80, {{369.0, 885.0}, {39.0, 38.0}}
+                                                      Other, 0x116faebc0, {{369.0, 885.0}, {39.0, 38.0}}
+                                                        Button, 0x116faed00, {{369.0, 885.0}, {39.0, 38.0}}, identifier: 'ReloadButton', label: '다시 로드'
+                      Other, 0x116faee40, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x116faef80, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x116faf0c0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x116faf200, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x116faf340, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x116faf480, {{0.0, 0.0}, {440.0, 956.0}}
+Path to element:
+ →Application, 0x116f89680, pid: 26614, label: '국장생존기'
+Query chain:
+ →Find: Target Application 'net.gukjang.app'
+  Output: {
+    Application, 0x116faf5c0, pid: 26614, label: '국장생존기'
+  }
