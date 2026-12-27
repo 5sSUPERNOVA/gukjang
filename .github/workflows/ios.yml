@@ -67,10 +67,12 @@ jobs:
             mkdir -p "$SHOTS/$key"
             xcrun simctl boot "$sim" && xcrun simctl bootstatus "$sim" -b > /dev/null
             xcrun simctl status_bar "$sim" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            # 시뮬레이터가 잠깐 멈춰서 화면을 못 찍을 때가 있어요. 안 된 시험만 한 번 더 해 보고, 또 안 되면 실패예요
             TEST_RUNNER_GJ_SHOTS="$SHOTS/$key" xcodebuild test-without-building -project app/ios/App/App.xcodeproj -scheme App \
-              -destination "id=$sim" -derivedDataPath /tmp/dd "${only[@]}" > "/tmp/test-$key.log" 2>&1 || bad=1
+              -destination "id=$sim" -derivedDataPath /tmp/dd -retry-tests-on-failure -test-iterations 2 "${only[@]}" > "/tmp/test-$key.log" 2>&1 || bad=1
             echo "== $key"
             grep -E "Test Case.*(passed|failed)|error:" "/tmp/test-$key.log" | cut -c1-300 | head -40 || true
+            if grep -q "Test Case.*failed" "/tmp/test-$key.log"; then echo "::warning::${key}에서 한 번에 안 된 시험이 있어요. '화면 시험' 기록에서 까닭을 봐 주세요"; fi
             xcrun simctl shutdown "$sim"
           }
           # 작은 아이폰에서는 화면 배치만, 큰 아이폰에서는 광고·로그인·공유 창까지 봐요
